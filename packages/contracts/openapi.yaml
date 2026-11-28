@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: MegaJob API
+  version: 0.1.0
+  description: |
+    Source of truth for the MegaJob server and its clients (Go server,
+    TypeScript and Dart clients are generated from this file).
+    Every write carries an Idempotency-Key header (from increment 1.2 on).
+servers:
+  - url: /
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Liveness and schema versions
+      tags: [system]
+      responses:
+        "200":
+          description: The API is up and the database answers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: The database does not answer.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version, schema_version, kit_schema_version]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+          description: Build version of the API.
+        schema_version:
+          type: integer
+          format: int64
+          description: Applied MegaJob migration.
+        kit_schema_version:
+          type: integer
+          format: int64
+          description: Applied ol1n_platform_kit migration.
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Stable machine-readable error code.

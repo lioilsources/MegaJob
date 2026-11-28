@@ -1,0 +1,16 @@
+/**
+ * Typed MegaJob API client. Types come from `schema.d.ts`, which is
+ * generated from `openapi.yaml` by `npm run gen`; never edit it by hand.
+ */
+import createFetchClient, { type Client, type ClientOptions } from 'openapi-fetch';
+import type { components, paths } from './schema.d.ts';
+
+export type { components, paths };
+export type Schemas = components['schemas'];
+export type Health = Schemas['Health'];
+export type Problem = Schemas['Problem'];
+
+/** Creates a typed client for the MegaJob API. */
+export function createClient(options: ClientOptions = {}): Client<paths> {
+  return createFetchClient<paths>(options);
+}

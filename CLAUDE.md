@@ -1,0 +1,45 @@
+# MegaJob
+
+## Účel
+Nástroj pro koordinátory rekonstrukcí: osnova zakázky, šichty nabídnuté řemeslníkům, deník s fotkami a ověřená přítomnost bez sledování. Zákazník všechno sleduje na dálku.
+
+Plán je v `Prompts/01-MEGAJOB_PLAN.md` (v5). Rozhodnutí ke STOP bodům a přírůstky jsou v `Prompts/02+`; při rozporu platí novější. Stavíme JEN fázi uvedenou v plánu (teď Fáze 1, přírůstky 1.x).
+
+## Build a test
+```
+make setup
+make gen          # Go server + TS/Dart klienti z packages/contracts/openapi.yaml
+make gen-check
+make lint
+make test         # integrační testy jen s TEST_DATABASE_URL (PostGIS); CI má postgis/postgis:17-3.5
+make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
+```
+
+## Mapa
+- `packages/contracts/openapi.yaml`: zdroj pravdy API; `ts/` a `dart/` jsou generované klienty.
+- `services/api/`: Go (chi, pgx, oapi-codegen), `cmd/{api,migrate}`.
+- `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
+- `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
+- `docs/ADR/`: závazná rozhodnutí.
+
+## Tvrdá pravidla
+1. Souřadnice se NIKDY neukládají ani nelogují. Server ověří okruh a zahodí je.
+2. Poloha se sbírá jen během šichty (příchod, odchod, řídké kontroly).
+3. Média jen z fotoaparátu a mikrofonu appky, žádná galerie.
+4. Každý zápis má `Idempotency-Key` a `captured_at`. Klient je offline-first.
+5. `openapi.yaml` se mění první, pak `make gen`. Generovaný kód (`internal/api/gen`, `ts/schema.d.ts`, `dart/`) se needituje.
+6. Každá změna stavu a ruční zásah → auditní záznam s důvodem (`ol1n_platform_kit/audit`).
+7. Výpadek AI workeru nesmí blokovat žádnou akci uživatele.
+8. Systém řemeslníkovi práci nabízí, nepřiděluje. Odmítnutí nemá žádný dopad.
+9. Texty v ARB (cs, uk, en). Žádné řetězce v kódu.
+10. Jeden přírůstek = jedna izolovaná funkce s testem akceptačního kritéria.
+
+## Invarianty
+- Pracovní prostor je v DB `organizations` a jeho členové jsou `memberships`, protože to vyžaduje smlouva knihovny (ADR 0002). V kódu a UI se jim říká workspace a pracovní prostor.
+- Tabulka s daty pracovního prostoru má RLS `org_id IN (SELECT app_user_org_ids())`. Kód s daty pracovního prostoru běží přes `app.RLS.AsUser`.
+- Tabulky knihovny (`audit_events`, `feature_flags`, `push_devices`, `ruian_*`) mění jen migrace knihovny.
+- Nasazenou migraci needituj; přidej novou.
+- Role v produktu se jmenuje **koordinátor** (`coordinator`), ne architekt.
+
+## Kam dál
+`Prompts/`, `docs/ADR/`, knihovna: github.com/lioilsources/ol1n_platform_kit.
