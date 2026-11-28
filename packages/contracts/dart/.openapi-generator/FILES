@@ -1,5 +1,4 @@
 .gitignore
-.openapi-generator-ignore
 .travis.yml
 README.md
 analysis_options.yaml
@@ -20,6 +19,3 @@ lib/auth/oauth.dart
 lib/model/health.dart
 lib/model/problem.dart
 pubspec.yaml
-test/health_test.dart
-test/problem_test.dart
-test/system_api_test.dart
