@@ -55,8 +55,14 @@ String parameterToString(dynamic value) {
   if (value is DateTime) {
     return value.toUtc().toIso8601String();
   }
+  if (value is InviteKind) {
+    return InviteKindTypeTransformer().encode(value).toString();
+  }
   if (value is Locale) {
     return LocaleTypeTransformer().encode(value).toString();
+  }
+  if (value is MemberRole) {
+    return MemberRoleTypeTransformer().encode(value).toString();
   }
   return value.toString();
 }

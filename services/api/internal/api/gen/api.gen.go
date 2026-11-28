@@ -37,6 +37,45 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for InviteKind.
+const (
+	Member   InviteKind = "member"
+	Provider InviteKind = "provider"
+)
+
+// Valid indicates whether the value is a known member of the InviteKind enum.
+func (e InviteKind) Valid() bool {
+	switch e {
+	case Member:
+		return true
+	case Provider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvitePreviewStatus.
+const (
+	Accepted InvitePreviewStatus = "accepted"
+	Expired  InvitePreviewStatus = "expired"
+	Open     InvitePreviewStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the InvitePreviewStatus enum.
+func (e InvitePreviewStatus) Valid() bool {
+	switch e {
+	case Accepted:
+		return true
+	case Expired:
+		return true
+	case Open:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Locale.
 const (
 	Cs Locale = "cs"
@@ -73,6 +112,24 @@ func (e MeRoles) Valid() bool {
 	}
 }
 
+// Defines values for MemberRole.
+const (
+	MemberRoleCoordinator MemberRole = "coordinator"
+	MemberRoleViewer      MemberRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the MemberRole enum.
+func (e MemberRole) Valid() bool {
+	switch e {
+	case MemberRoleCoordinator:
+		return true
+	case MemberRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OtpVerifyClient.
 const (
 	Mobile OtpVerifyClient = "mobile"
@@ -93,19 +150,19 @@ func (e OtpVerifyClient) Valid() bool {
 
 // Defines values for WorkspaceRoleRole.
 const (
-	Coordinator WorkspaceRoleRole = "coordinator"
-	Owner       WorkspaceRoleRole = "owner"
-	Viewer      WorkspaceRoleRole = "viewer"
+	WorkspaceRoleRoleCoordinator WorkspaceRoleRole = "coordinator"
+	WorkspaceRoleRoleOwner       WorkspaceRoleRole = "owner"
+	WorkspaceRoleRoleViewer      WorkspaceRoleRole = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the WorkspaceRoleRole enum.
 func (e WorkspaceRoleRole) Valid() bool {
 	switch e {
-	case Coordinator:
+	case WorkspaceRoleRoleCoordinator:
 		return true
-	case Owner:
+	case WorkspaceRoleRoleOwner:
 		return true
-	case Viewer:
+	case WorkspaceRoleRoleViewer:
 		return true
 	default:
 		return false
@@ -128,6 +185,55 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// Invite defines model for Invite.
+type Invite struct {
+	AcceptedAt *time.Time         `json:"accepted_at,omitempty"`
+	CreatedAt  time.Time          `json:"created_at"`
+	ExpiresAt  time.Time          `json:"expires_at"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	Kind       InviteKind  `json:"kind"`
+	MemberRole *MemberRole `json:"member_role,omitempty"`
+	Phone      string      `json:"phone"`
+}
+
+// InviteAccepted defines model for InviteAccepted.
+type InviteAccepted struct {
+	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	Kind          InviteKind         `json:"kind"`
+	WorkspaceId   openapi_types.UUID `json:"workspace_id"`
+	WorkspaceName string             `json:"workspace_name"`
+}
+
+// InviteCreate defines model for InviteCreate.
+type InviteCreate struct {
+	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	Kind       InviteKind  `json:"kind"`
+	Locale     *Locale     `json:"locale,omitempty"`
+	MemberRole *MemberRole `json:"member_role,omitempty"`
+	Phone      string      `json:"phone"`
+}
+
+// InviteKind provider = craftsman or crew; member = colleague in the workspace.
+type InviteKind string
+
+// InvitePreview defines model for InvitePreview.
+type InvitePreview struct {
+	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	Kind InviteKind `json:"kind"`
+
+	// PhoneHint The invited number with the middle digits hidden.
+	//
+	// Example: +420 *** *** 456
+	PhoneHint     string              `json:"phone_hint"`
+	Status        InvitePreviewStatus `json:"status"`
+	WorkspaceName string              `json:"workspace_name"`
+}
+
+// InvitePreviewStatus defines model for InvitePreview.Status.
+type InvitePreviewStatus string
+
 // Locale defines model for Locale.
 type Locale string
 
@@ -145,6 +251,9 @@ type Me struct {
 
 // MeRoles defines model for Me.Roles.
 type MeRoles string
+
+// MemberRole defines model for MemberRole.
+type MemberRole string
 
 // OtpRequest defines model for OtpRequest.
 type OtpRequest struct {
@@ -202,6 +311,11 @@ type Session struct {
 	Token string `json:"token"`
 }
 
+// WorkspaceCreate defines model for WorkspaceCreate.
+type WorkspaceCreate struct {
+	Name string `json:"name"`
+}
+
 // WorkspaceRole defines model for WorkspaceRole.
 type WorkspaceRole struct {
 	Id   openapi_types.UUID `json:"id"`
@@ -215,6 +329,12 @@ type WorkspaceRoleRole string
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// InviteToken defines model for InviteToken.
+type InviteToken = string
+
+// Workspace defines model for Workspace.
+type Workspace = openapi_types.UUID
+
 // RequestOtpParams defines parameters for RequestOtp.
 type RequestOtpParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
@@ -227,11 +347,35 @@ type VerifyOtpParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// AcceptInviteParams defines parameters for AcceptInvite.
+type AcceptInviteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateInviteParams defines parameters for CreateInvite.
+type CreateInviteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateWorkspaceParams defines parameters for CreateWorkspace.
+type CreateWorkspaceParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // RequestOtpJSONRequestBody defines body for RequestOtp for application/json ContentType.
 type RequestOtpJSONRequestBody = OtpRequest
 
 // VerifyOtpJSONRequestBody defines body for VerifyOtp for application/json ContentType.
 type VerifyOtpJSONRequestBody = OtpVerify
+
+// CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
+type CreateInviteJSONRequestBody = InviteCreate
+
+// CreateWorkspaceJSONRequestBody defines body for CreateWorkspace for application/json ContentType.
+type CreateWorkspaceJSONRequestBody = WorkspaceCreate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -244,9 +388,27 @@ type ServerInterface interface {
 	// GetHealth Liveness and schema versions
 	// (GET /v1/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// GetInvite What the SMS link invites to (no sign-in needed)
+	// (GET /v1/invites/{token})
+	GetInvite(w http.ResponseWriter, r *http.Request, token InviteToken)
+	// AcceptInvite Accept an invitation with the invited phone number
+	// (POST /v1/invites/{token}/accept)
+	AcceptInvite(w http.ResponseWriter, r *http.Request, token InviteToken, params AcceptInviteParams)
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ListInvites Invitations of a workspace (owner, coordinator)
+	// (GET /v1/w/{ws}/invites)
+	ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace)
+	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
+	// (POST /v1/w/{ws}/invites)
+	CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams)
+	// ListWorkspaces Workspaces of the caller with the caller's role
+	// (GET /v1/workspaces)
+	ListWorkspaces(w http.ResponseWriter, r *http.Request)
+	// CreateWorkspace Create a workspace; the caller becomes its owner
+	// (POST /v1/workspaces)
+	CreateWorkspace(w http.ResponseWriter, r *http.Request, params CreateWorkspaceParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -271,9 +433,45 @@ func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetInvite What the SMS link invites to (no sign-in needed)
+// (GET /v1/invites/{token})
+func (_ Unimplemented) GetInvite(w http.ResponseWriter, r *http.Request, token InviteToken) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AcceptInvite Accept an invitation with the invited phone number
+// (POST /v1/invites/{token}/accept)
+func (_ Unimplemented) AcceptInvite(w http.ResponseWriter, r *http.Request, token InviteToken, params AcceptInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetMe The signed-in user, global roles and workspace roles
 // (GET /v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListInvites Invitations of a workspace (owner, coordinator)
+// (GET /v1/w/{ws}/invites)
+func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
+// (POST /v1/w/{ws}/invites)
+func (_ Unimplemented) CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListWorkspaces Workspaces of the caller with the caller's role
+// (GET /v1/workspaces)
+func (_ Unimplemented) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateWorkspace Create a workspace; the caller becomes its owner
+// (POST /v1/workspaces)
+func (_ Unimplemented) CreateWorkspace(w http.ResponseWriter, r *http.Request, params CreateWorkspaceParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -390,11 +588,230 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetInvite operation middleware
+func (siw *ServerInterfaceWrapper) GetInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token InviteToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", chi.URLParam(r, "token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInvite(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcceptInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token InviteToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", chi.URLParam(r, "token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AcceptInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptInvite(w, r, token, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMe operation middleware
 func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInvites operation middleware
+func (siw *ServerInterfaceWrapper) ListInvites(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInvites(w, r, ws)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInvite(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkspaces operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkspaces(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateWorkspaceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWorkspace(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -529,6 +946,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/workspaces", wrapper.ListWorkspaces)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/workspaces", wrapper.CreateWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/invites", wrapper.ListInvites)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/invites", wrapper.CreateInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/invites/{token}", wrapper.GetInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/invites/{token}/accept", wrapper.AcceptInvite)
+	})
 
 	return r
 }
@@ -650,6 +1085,85 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 	return err
 }
 
+type GetInviteRequestObject struct {
+	Token InviteToken `json:"token"`
+}
+
+type GetInviteResponseObject interface {
+	VisitGetInviteResponse(w http.ResponseWriter) error
+}
+
+type GetInvite200JSONResponse InvitePreview
+
+func (response GetInvite200JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetInvitedefaultApplicationProblemPlusJSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInviteRequestObject struct {
+	Token  InviteToken `json:"token"`
+	Params AcceptInviteParams
+}
+
+type AcceptInviteResponseObject interface {
+	VisitAcceptInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptInvite200JSONResponse InviteAccepted
+
+func (response AcceptInvite200JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AcceptInvitedefaultApplicationProblemPlusJSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMeRequestObject struct {
 }
 
@@ -688,6 +1202,164 @@ func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeRespons
 	return err
 }
 
+type ListInvitesRequestObject struct {
+	Ws Workspace `json:"ws"`
+}
+
+type ListInvitesResponseObject interface {
+	VisitListInvitesResponse(w http.ResponseWriter) error
+}
+
+type ListInvites200JSONResponse []Invite
+
+func (response ListInvites200JSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvitesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListInvitesdefaultApplicationProblemPlusJSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInviteRequestObject struct {
+	Ws     Workspace `json:"ws"`
+	Params CreateInviteParams
+	Body   *CreateInviteJSONRequestBody
+}
+
+type CreateInviteResponseObject interface {
+	VisitCreateInviteResponse(w http.ResponseWriter) error
+}
+
+type CreateInvite201JSONResponse Invite
+
+func (response CreateInvite201JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateInvitedefaultApplicationProblemPlusJSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspacesRequestObject struct {
+}
+
+type ListWorkspacesResponseObject interface {
+	VisitListWorkspacesResponse(w http.ResponseWriter) error
+}
+
+type ListWorkspaces200JSONResponse []WorkspaceRole
+
+func (response ListWorkspaces200JSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspacesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListWorkspacesdefaultApplicationProblemPlusJSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspaceRequestObject struct {
+	Params CreateWorkspaceParams
+	Body   *CreateWorkspaceJSONRequestBody
+}
+
+type CreateWorkspaceResponseObject interface {
+	VisitCreateWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type CreateWorkspace201JSONResponse WorkspaceRole
+
+func (response CreateWorkspace201JSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateWorkspacedefaultApplicationProblemPlusJSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// RequestOtp Send a one-time sign-in code by SMS
@@ -699,9 +1371,27 @@ type StrictServerInterface interface {
 	// GetHealth Liveness and schema versions
 	// (GET /v1/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// GetInvite What the SMS link invites to (no sign-in needed)
+	// (GET /v1/invites/{token})
+	GetInvite(ctx context.Context, request GetInviteRequestObject) (GetInviteResponseObject, error)
+	// AcceptInvite Accept an invitation with the invited phone number
+	// (POST /v1/invites/{token}/accept)
+	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ListInvites Invitations of a workspace (owner, coordinator)
+	// (GET /v1/w/{ws}/invites)
+	ListInvites(ctx context.Context, request ListInvitesRequestObject) (ListInvitesResponseObject, error)
+	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
+	// (POST /v1/w/{ws}/invites)
+	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// ListWorkspaces Workspaces of the caller with the caller's role
+	// (GET /v1/workspaces)
+	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
+	// CreateWorkspace Create a workspace; the caller becomes its owner
+	// (POST /v1/workspaces)
+	CreateWorkspace(ctx context.Context, request CreateWorkspaceRequestObject) (CreateWorkspaceResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -833,6 +1523,59 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetInvite operation middleware
+func (sh *strictHandler) GetInvite(w http.ResponseWriter, r *http.Request, token InviteToken) {
+	var request GetInviteRequestObject
+
+	request.Token = token
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInvite(ctx, request.(GetInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInviteResponseObject); ok {
+		if err := validResponse.VisitGetInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptInvite operation middleware
+func (sh *strictHandler) AcceptInvite(w http.ResponseWriter, r *http.Request, token InviteToken, params AcceptInviteParams) {
+	var request AcceptInviteRequestObject
+
+	request.Token = token
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptInvite(ctx, request.(AcceptInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcceptInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetMe operation middleware
 func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	var request GetMeRequestObject
@@ -857,40 +1600,168 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListInvites operation middleware
+func (sh *strictHandler) ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	var request ListInvitesRequestObject
+
+	request.Ws = ws
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListInvites(ctx, request.(ListInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInvites")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInvitesResponseObject); ok {
+		if err := validResponse.VisitListInvitesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInvite operation middleware
+func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams) {
+	var request CreateInviteRequestObject
+
+	request.Ws = ws
+	request.Params = params
+
+	var body CreateInviteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateInvite(ctx, request.(CreateInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
+		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListWorkspaces operation middleware
+func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+	var request ListWorkspacesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListWorkspaces(ctx, request.(ListWorkspacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWorkspaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListWorkspacesResponseObject); ok {
+		if err := validResponse.VisitListWorkspacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateWorkspace operation middleware
+func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request, params CreateWorkspaceParams) {
+	var request CreateWorkspaceRequestObject
+
+	request.Params = params
+
+	var body CreateWorkspaceJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateWorkspace(ctx, request.(CreateWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateWorkspaceResponseObject); ok {
+		if err := validResponse.VisitCreateWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"zFhbc9u4Ff4rZ9B9sGdlyrckG/nJm6Sp23jsib3tg+16IPKIxJoEmINDyYxH/70DgJQoibKbTNLpi0bE",
-	"5Vy+c8eTiE1RGo2arRg9iVKSLJCR/NdZgkVpGHVc/wNrt5KgjUmVrIwWI/EuV6h5L0WNJBkTeMAadjBK",
-	"I5Dwxx9n73dPgJBJoQUzAaMRZqQYgbCyCIojMRDKUcpQJkhiILQsUIy6nPcc64Eg/FIpwkSMmCocCBtn",
-	"WEgnUyEfP6FOOROjg8PfBqJQuv3+bSC4Lh1By6R0KubzuSNlS6Mteh0vyYxzLNzf2GhGze6vLMtcxdLp",
-	"OSzDiV//tE7ppw7nXwgnYiT+MlyCOAy7dtjS9RxXYftAZAh2Pv/1Hbw9fvVmNxLuTHPR0f0bytyJ/yRK",
-	"MiUSqyDrg+L7cOx+imRVkGeV+KmTHBMw+YG+L3PJE0PF/YNiKFRKXiOHuluVLEZCaX59LBY4Kc2YIomF",
-	"QC9zOsdU/t2Mv50+S668XqirQoxuhHkQdxsWG4itEvxeqTyBZtt5GGcIp5dnkdi0e9eDblreS9ob6g76",
-	"0F5KZ8Z/YsxOuk8mljl21Ygd4epBDATqXoXOcdO2KnG/C9iqSiWi52q+4Pac8zUyzdt4etokVGZG9++Q",
-	"yYNIq2B/zM1Y5uB3fdwyFivWk0mh+vVtFiSRrN33zNCDLWXcaN4Sek6jf7VXPpug2CrNNfN67IKGDQQL",
-	"5Fr9VqTos+sFl5/xS4WWN431rVZYgL0K6aVbBl0VY6QT0D54ZA7vvmKcNcsWdt5ColLFdhdSZPj1+HDf",
-	"wY+PsiidDMKtwJs3b+Dg8AiOX70Wg25KPDp8KRaCcM9DgMkmCPhYKkJ7r3oi8wpjoxPrAzI2CYJlWVuY",
-	"ylwlUW822ALRddYCBErDh+jg9fGS6ExasKgZ2ER9wUJoUSf3csJI22Uc48QQgtSGM6RAOZYaxq5ONdr3",
-	"ydwL46ALy5oEWyD+J5Ka1Jv4xr66diNshmNnXDNWOfYGmpM9lHFmJKfkv2/2997ePb2e//IjssnCSN/h",
-	"YI10g1avPjQ6xXjVVm2thKYYQ4IsVe4T0RpqDQRrtmY5zhEKGWdK4x6hTPwC+lLs7vQ6UODSnyWRqX7J",
-	"tdjATCpuXczfUTqFHdcuQa4KF9bRC9Vxc48V5/25Oyw8vWAQv9uSWbDqM8gV2rb09ge/5J62sCJyUenP",
-	"1CcgY1ZTxTXgI6ODJTR+i1qXSMY9Vj5Lb2hUvOie56EemAfsaxFQEhL43ROXLBKQFk4rzgyprz7jQmg+",
-	"X24aAotBV3cvXx9wq/Xqe6v91upNZrXlMDPt2+fYGEqUlmzc11ThbCXvbFHMM2/KpKe8qZHzSIwrUlxf",
-	"OdyDGmOP7ibqF6X8UiHY4D0BfZiQKeDy4uoahtODoaw4Gxouh1Of/qK2A3NMG7ILITLmMjTSSk9MT7iZ",
-	"imL0DSBVnMHEkC8SbWdqkaZIIHUCii2EBGRh56Nptga3+rou8crT9OfeS+LFQUkIyyHH68GZsjBROe5G",
-	"t/rDFKluRptYkp93pIa1IabxM9jxBJSOCQsXJgfRIRjt6CxiciRa0U8vzzpd6kjsR4fRvvMAU6KWpRIj",
-	"cRTtR0cuD0rOvFVW4KVOD2NsT7S+N2hBGwbCKcocZhn6OugALDsNCmTSayXj2FSaT/yB5uNWKwsxocfH",
-	"GTxDmCiyDLaKY7R2UuXgDd0MVRGcAmEZLjQi3uqZ4szftbLADfgIuSJtO8SltrPGrtYnFm1utfW5F67O",
-	"rwKiLuw8z7PEFZLA64JLj9hy2r3pTzLLI8O1aXh+F4IILf9ukvqZAfLbBsdO3zlfDVQ3+K6Pr4f7hz+B",
-	"MyZ9c+v1et8VhRo5kVXO24gvpO1MxANhq6KQVPtS6VIyGB1KAFiV6j2lA6Nx7ezowkKm1s8YFWfizlHo",
-	"ySHbfXzT2eB5X9vZcLKZtLc6N5Z3F44oYUJosza9NUnH02syXwgSlJSrtgjdasumtOCmD6XTPh8NDeH/",
-	"t4s2Tet/5aH7P4xx2470OOeVSjUmoPSPcMoPj3EmdYrLUcNZV7Zm3eqQ2eLhJkXPfNWwH5Gbp52fiFHD",
-	"YUv8nl6egbJQlT5rOvUSyXIsLTaObj1+r/aP/pcvYtddOZK2IAWBojXbfFJT1GhtSPuedvsEZDuGsbVl",
-	"LJamCY3UNrOc4880ietQt6RTmedexe912aYn88mh7cZu7lzgLxFzjKwPD5dYK4s0gLTzmuORXLyGQPs+",
-	"su7inp3rlkIqqigXIzEU87v5fwIAAP//",
+	"zFrrbts49n+VA/4H+Ccdx3aSXqYO9kOadrvZNtOgzmw/NNmAlo4tTiRSJSk7nsBvsI+1D7YgqatNxfbU",
+	"KeZDgVqizv38zoV5IIFIUsGRa0UGDySlkiaoUdpf5yEmqdDIg/kHnJsnIapAslQzwcmAnMUMuT6YIEdJ",
+	"NYZwh3PYw+6kCxR+++387f4JSNSSoQIxBsERZpJpBImZQmC6SzqEGUoR0hAl6RBOEySDOucDw7pDJH7L",
+	"mMSQDLTMsENUEGFCjUwJvf+IfKIjMjg8+qVDEsaL3790iJ6nhqDSkvEJWSw65JxPmcYrcYfcfG75p1RH",
+	"FXdt323Ks99v8Dzq+5h+EfJOpTTAFpYz9Si/sZAJ1WRAsoyFZJXBwnysUsEVWs9dSjGKMTH/DQTXyLX5",
+	"L03TmAXUeK+XuhM//66ENUPF6yeJYzIg/9erQqPn3qpeQddybAbDOymFhL3Pfz+D189fvNrvWr3zDw3d",
+	"fyCNjYEeSCpFilIzJ+sd07fu2O0UpWJOnibxUyM5hiDiQ36bxlQbg9zeMQ0Jm0irkYml0kyM65fPKzsx",
+	"rnGCkpQCred0gRP6TzHanr6mOrN6Ic8SMvhKxB25WfFYh7RK8CZjcQj5a5M3OkI4vTzvEl9gVTHzteBd",
+	"0V5Rt+OzdiWdGP2OgSZlkqw6iwYBphrDW6obcRlSjQeaJUg8qgYS6bbf4H3KJKqtvmHhBrliTMDDdYHu",
+	"9P9gTi46JMFkhPJWihjXfXhhj342JxcdkkaC208ed5yV04pVfNIwWsMa7d46zX3jS7FtNZ4VeHW7oVGr",
+	"DxyirVM517bBZ4VKu65n1jq70DQWAV3v1o/u1E5ioVY8jo86m9nJfdxujw+53k0oSaWYshAl/A0CScda",
+	"JZSDkBBInJ2A08S8E3GMdJIhMG7RpnSDwZwCxwpipLCBF9acOJcSpwxnu/CP1fw2Yq6ENfW7iozI5nQI",
+	"PLPazJiOrA4JC8MYIWQTphVELAzRYjje0yQ1viM/Pz/qw7Nnz+y/5y9e+sLaA+ep7Q0KICyTM/SaY9u0",
+	"WDrfRAVnhVIoXzR8LKO5kDcwBSG7s470injhSaMNk37b3GmxQTtOdojJM7Xq+fexGNEY7FvbRWpMGm6i",
+	"YcL8+uYPqJR03nCR07wg9JhGZTdX5HaTpg/dC1jP3ZpbrtCvIYXPrzUoqftWCBkyTrUwWWkyriUrP+n0",
+	"M37LUOlVX2/rxNJXTY9cmsd5Fp4Atz0TjeHsDwyi/LGCvdd5Qu7DBDWYDPTk5KtXr+Dw6DjPya3gsh0n",
+	"KxP4KmRRYJmnIRtiIHioLKoEIkRQms4VTGnMwq63CWwxkYGrHKYYh3fdw5fPK6IzqkAh16BF15drEhXy",
+	"8JaONcp2GUc4FhKBcqEjlI5yQDmMzNCVa++T2WvGTt0sSxK0mPhfKNl4vmrfwI6K9did4cg4V4xYjN6Y",
+	"NbK7mVRrlEbJf3/tH7y+eXi5+GkXYPTn6nHZnhnpOoVePmvUZrCmr4oRCfIZDELUlMUWx5aslptgydea",
+	"jmKEhAYR43ggkYb2AdoJzHzjDSDHxQ+yqOV8XWhpATPKdBFi9hvGJ7BnZn+IWWLSurtmKFp9p5mO/dDv",
+	"HqyrmPZtQebR2jhEVUxc/uSnnhbjLJPSZKU9Mz8BGmg2ZXoOeK/RmMVtMTYbUJINWkarebGcWJoMkUqU",
+	"YN+eGLAIgSo4zXQkJPvDIi64Tcr6WbHYcdR0t/L5DFeWu7auu6jrtUw6WlqLHK4TqLXhbxbbP9uqtLYe",
+	"cqmmihm3Pe6GtdVX6/MabymvamTyAYNMMj0fGq87NUbWt6s+/5TSbxmCcrHrfA9jKRK4/DS8gt70sEcz",
+	"HfWETntTC77dYuw3THOypRCR1qnb3jA+Fp5kF5kM0G4dZKYjGAtpS1SxDlEopyiB8hBMW+3gT8Hee5G/",
+	"6lzzq3mKQ0vTnntLpS4PUolQ7QutHjpiCsYsxv3uNX83RTnPt4QBlXZ1SDks7QPzKIc9S4DxQGJikvSw",
+	"ewSCGzolIgxIIfrp5XltNTIg/e5xt28iwHT0NGVkQI67/e6xQWGqI+uVhnllrYMSyoMVbwUq4EKDxCnS",
+	"GGYR2ipsDJjW2iOIqNWKBoHIuD6xB/If15wpyGd/EG4cGzOpNKgsCFCpcRaDdXS+yevCKUhM3Qe5iNe8",
+	"HIMUTXDFfBJ1JrmqEadczXK/KgtrXFxzZZEfhhdDZ1GTdpbneWjKmOP1SafWYtXi+Ksf4qojvaXF8uLG",
+	"JREq/UaE80e2ltttK2td76KZqFpmuLwzPeofPQFnDH3L0qvlrq/rKvSYZrFuI15KW1vDdojKkoTKuS3U",
+	"piCA4K4AgWITfsC4YzSaGz+atKATZQekTEfkxlDwYEh7jK8GGzwea3srQTaj6prHQun9MhApjCWqqIC3",
+	"HHQsvRz5XJIglTErSuA1V1qkym4rGJ/4YtS1o3/tEM1b5o0itL8zxkUz5AnOIZtwDIHxXQTlu/sgonyC",
+	"1aBjvEsLt7YGZFTeFkzQMm869j3q/D7hCW2Uc2jJ39PLc2AKstSiplEvpJqOqMI80JW134v+8Y+8hrmq",
+	"yxEWBckJ1F3yzUc2RY5KOdi3tIt7B1VzjJorjUnlGrdxU70Hm4WLx3yUXyM8oY+a+8YWg1iJ81uc7w/p",
+	"LxHV1t/DiyHEjN/lO0g7Iu1xUQIvRwwx3K+Zsr7lWWwNSbWLy8WN3xk9t5dcvsvdlninDf0tdTP16RkL",
+	"ykAv0boLvwo4/+9/PpnMcOrD3psXdixsBoejVMbHDsD5SQOsvFvxRFjx7jtiK58HrO7FJPD1xuhVhZ1j",
+	"Y/rGKpyr2luswet9Zlvg5aHjBqK21L140rQ1c25LW0Tj2ELVU9rSMFK2zJk8zRTKDkxqK2WLiKXNoFjS",
+	"+kvVrPcwU4siE1tt+pGpPN7V91p2oyV1nlur2+kVs/+KM9PH2SbtiQ1/Xoau/ZMQWjPynp28O1AbvHcG",
+	"ndWfX9Sxrekft9zYJSLtvl1sXH5u1DEe7pi3L37O8nE1nx5/SAwh0OadJq1dY7phx9XmbcKqSOjGjVBr",
+	"Mn+pjv2IfF536bTilkq+J3ZIxaj4cxUH4lV1cr//X1kkfSSpH0nMKoX/orm5vCX9wem5FB6tWfrEseC4",
+	"1IH9pB4RIwxEgsouD4tNqz8VLUM5LXycyZgMSM80vv8LAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

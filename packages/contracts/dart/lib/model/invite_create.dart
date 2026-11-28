@@ -1,0 +1,151 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+// @dart=2.18
+
+// ignore_for_file: unused_element, unused_import
+// ignore_for_file: always_put_required_named_parameters_first
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: lines_longer_than_80_chars
+
+part of openapi.api;
+
+class InviteCreate {
+  /// Returns a new [InviteCreate] instance.
+  InviteCreate({
+    required this.kind,
+    required this.phone,
+    this.memberRole,
+    this.locale,
+  });
+
+  InviteKind kind;
+
+  String phone;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  MemberRole? memberRole;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  Locale? locale;
+
+  @override
+  bool operator ==(Object other) => identical(this, other) || other is InviteCreate &&
+    other.kind == kind &&
+    other.phone == phone &&
+    other.memberRole == memberRole &&
+    other.locale == locale;
+
+  @override
+  int get hashCode =>
+    // ignore: unnecessary_parenthesis
+    (kind.hashCode) +
+    (phone.hashCode) +
+    (memberRole == null ? 0 : memberRole!.hashCode) +
+    (locale == null ? 0 : locale!.hashCode);
+
+  @override
+  String toString() => 'InviteCreate[kind=$kind, phone=$phone, memberRole=$memberRole, locale=$locale]';
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+      json[r'kind'] = this.kind;
+      json[r'phone'] = this.phone;
+    if (this.memberRole != null) {
+      json[r'member_role'] = this.memberRole;
+    } else {
+      json[r'member_role'] = null;
+    }
+    if (this.locale != null) {
+      json[r'locale'] = this.locale;
+    } else {
+      json[r'locale'] = null;
+    }
+    return json;
+  }
+
+  /// Returns a new [InviteCreate] instance and imports its values from
+  /// [value] if it's a [Map], null otherwise.
+  // ignore: prefer_constructors_over_static_methods
+  static InviteCreate? fromJson(dynamic value) {
+    if (value is Map) {
+      final json = value.cast<String, dynamic>();
+
+      // Ensure that the map contains the required keys.
+      // Note 1: the values aren't checked for validity beyond being non-null.
+      // Note 2: this code is stripped in release mode!
+      assert(() {
+        requiredKeys.forEach((key) {
+          assert(json.containsKey(key), 'Required key "InviteCreate[$key]" is missing from JSON.');
+          assert(json[key] != null, 'Required key "InviteCreate[$key]" has a null value in JSON.');
+        });
+        return true;
+      }());
+
+      return InviteCreate(
+        kind: InviteKind.fromJson(json[r'kind'])!,
+        phone: mapValueOfType<String>(json, r'phone')!,
+        memberRole: MemberRole.fromJson(json[r'member_role']),
+        locale: Locale.fromJson(json[r'locale']),
+      );
+    }
+    return null;
+  }
+
+  static List<InviteCreate> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <InviteCreate>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = InviteCreate.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+
+  static Map<String, InviteCreate> mapFromJson(dynamic json) {
+    final map = <String, InviteCreate>{};
+    if (json is Map && json.isNotEmpty) {
+      json = json.cast<String, dynamic>(); // ignore: parameter_assignments
+      for (final entry in json.entries) {
+        final value = InviteCreate.fromJson(entry.value);
+        if (value != null) {
+          map[entry.key] = value;
+        }
+      }
+    }
+    return map;
+  }
+
+  // maps a json object with a list of InviteCreate-objects as value to a dart map
+  static Map<String, List<InviteCreate>> mapListFromJson(dynamic json, {bool growable = false,}) {
+    final map = <String, List<InviteCreate>>{};
+    if (json is Map && json.isNotEmpty) {
+      // ignore: parameter_assignments
+      json = json.cast<String, dynamic>();
+      for (final entry in json.entries) {
+        map[entry.key] = InviteCreate.listFromJson(entry.value, growable: growable,);
+      }
+    }
+    return map;
+  }
+
+  /// The list of required keys that must be present in a JSON.
+  static const requiredKeys = <String>{
+    'kind',
+    'phone',
+  };
+}
+

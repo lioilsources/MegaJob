@@ -21,7 +21,8 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
 - `services/api/queries` → sqlc → `internal/db` (generované, needitovat).
-- `services/api/internal/auth`: přihlášení telefonem a SMS kódem, relace, `Idempotency-Key`.
+- `services/api/internal/auth`: přihlášení telefonem a SMS kódem, relace. `internal/idem`: `Idempotency-Key`.
+- `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem. SMS texty v `internal/messages/sms`.
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

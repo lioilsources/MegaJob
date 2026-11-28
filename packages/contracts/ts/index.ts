@@ -12,6 +12,9 @@ export type Problem = Schemas['Problem'];
 export type Me = Schemas['Me'];
 export type Session = Schemas['Session'];
 export type WorkspaceRole = Schemas['WorkspaceRole'];
+export type Invite = Schemas['Invite'];
+export type InvitePreview = Schemas['InvitePreview'];
+export type InviteAccepted = Schemas['InviteAccepted'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {

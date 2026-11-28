@@ -17,7 +17,9 @@ import (
 	"github.com/lioilsources/ol1n_platform_kit/principal"
 
 	"github.com/lioilsources/megajob/services/api/internal/api/gen"
+	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
 // Versions reports the applied migration versions (app, kit).
@@ -25,10 +27,11 @@ type Versions func(ctx context.Context) (app, kit int64, err error)
 
 // Server implements gen.StrictServerInterface.
 type Server struct {
-	Version  string
-	Versions Versions
-	Auth     *auth.Service
-	Log      *slog.Logger
+	Version    string
+	Versions   Versions
+	Auth       *auth.Service
+	Workspaces *workspaces.Service
+	Log        *slog.Logger
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)
@@ -137,6 +140,131 @@ func (s *Server) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMe
 	return gen.GetMe200JSONResponse(toMe(me)), nil
 }
 
+var unauthenticated = problem(http.StatusUnauthorized, "unauthenticated", "")
+
+// ListWorkspaces implements GET /v1/workspaces.
+func (s *Server) ListWorkspaces(ctx context.Context, _ gen.ListWorkspacesRequestObject) (gen.ListWorkspacesResponseObject, error) {
+	p, ok := principal.From(ctx)
+	if !ok {
+		return gen.ListWorkspacesdefaultApplicationProblemPlusJSONResponse{Body: *unauthenticated, StatusCode: 401}, nil
+	}
+	ws, err := s.Workspaces.List(ctx, p.UserID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(gen.ListWorkspaces200JSONResponse, 0, len(ws))
+	for _, w := range ws {
+		out = append(out, toWorkspace(w))
+	}
+	return out, nil
+}
+
+// CreateWorkspace implements POST /v1/workspaces.
+func (s *Server) CreateWorkspace(ctx context.Context, req gen.CreateWorkspaceRequestObject) (gen.CreateWorkspaceResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.CreateWorkspaceResponseObject, error) {
+		return gen.CreateWorkspacedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	p, ok := principal.From(ctx)
+	if !ok {
+		return fail(unauthenticated)
+	}
+	if pr := checkKey(req.Params.IdempotencyKey); pr != nil {
+		return fail(pr)
+	}
+	w, err := s.Workspaces.Create(ctx, p.UserID, req.Params.IdempotencyKey, req.Body.Name)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	return gen.CreateWorkspace201JSONResponse(toWorkspace(w)), nil
+}
+
+// ListInvites implements GET /v1/w/{ws}/invites.
+func (s *Server) ListInvites(ctx context.Context, req gen.ListInvitesRequestObject) (gen.ListInvitesResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.ListInvitesResponseObject, error) {
+		return gen.ListInvitesdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	p, ok := principal.From(ctx)
+	if !ok {
+		return fail(unauthenticated)
+	}
+	inv, err := s.Workspaces.ListInvites(ctx, p.UserID, req.Ws)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	out := make(gen.ListInvites200JSONResponse, 0, len(inv))
+	for _, i := range inv {
+		out = append(out, toInvite(i))
+	}
+	return out, nil
+}
+
+// CreateInvite implements POST /v1/w/{ws}/invites.
+func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestObject) (gen.CreateInviteResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.CreateInviteResponseObject, error) {
+		return gen.CreateInvitedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	p, ok := principal.From(ctx)
+	if !ok {
+		return fail(unauthenticated)
+	}
+	if pr := checkKey(req.Params.IdempotencyKey); pr != nil {
+		return fail(pr)
+	}
+	b := req.Body
+	in := workspaces.InviteInput{Kind: string(b.Kind), Phone: b.Phone, Locale: locale(b.Locale)}
+	if b.MemberRole != nil {
+		in.MemberRole = string(*b.MemberRole)
+	}
+	inv, err := s.Workspaces.CreateInvite(ctx, p.UserID, req.Ws, req.Params.IdempotencyKey, in)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	return gen.CreateInvite201JSONResponse(toInvite(inv)), nil
+}
+
+// GetInvite implements GET /v1/invites/{token} (no sign-in).
+func (s *Server) GetInvite(ctx context.Context, req gen.GetInviteRequestObject) (gen.GetInviteResponseObject, error) {
+	pv, err := s.Workspaces.PreviewInvite(ctx, req.Token)
+	if pr := s.problem(err); pr != nil {
+		return gen.GetInvitedefaultApplicationProblemPlusJSONResponse{Body: *pr, StatusCode: pr.Status}, nil
+	}
+	return gen.GetInvite200JSONResponse{WorkspaceName: pv.WorkspaceName, Kind: gen.InviteKind(pv.Kind),
+		PhoneHint: pv.PhoneHint, Status: gen.InvitePreviewStatus(pv.Status)}, nil
+}
+
+// AcceptInvite implements POST /v1/invites/{token}/accept.
+func (s *Server) AcceptInvite(ctx context.Context, req gen.AcceptInviteRequestObject) (gen.AcceptInviteResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.AcceptInviteResponseObject, error) {
+		return gen.AcceptInvitedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	p, ok := principal.From(ctx)
+	if !ok {
+		return fail(unauthenticated)
+	}
+	if pr := checkKey(req.Params.IdempotencyKey); pr != nil {
+		return fail(pr)
+	}
+	a, err := s.Workspaces.AcceptInvite(ctx, p.UserID, req.Token)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	return gen.AcceptInvite200JSONResponse{Kind: gen.InviteKind(a.Kind), WorkspaceId: a.WorkspaceID, WorkspaceName: a.WorkspaceName}, nil
+}
+
+func toWorkspace(w workspaces.Workspace) gen.WorkspaceRole {
+	return gen.WorkspaceRole{Id: w.ID, Name: w.Name, Role: gen.WorkspaceRoleRole(w.Role)}
+}
+
+func toInvite(i workspaces.Invite) gen.Invite {
+	out := gen.Invite{Id: i.ID, Kind: gen.InviteKind(i.Kind), Phone: i.Phone, CreatedAt: i.CreatedAt,
+		ExpiresAt: i.ExpiresAt, AcceptedAt: i.AcceptedAt}
+	if i.MemberRole != nil {
+		r := gen.MemberRole(*i.MemberRole)
+		out.MemberRole = &r
+	}
+	return out
+}
+
 func toMe(m auth.Me) gen.Me {
 	out := gen.Me{Id: m.ID, Phone: m.Phone, Name: m.Name, Locale: gen.Locale(m.Locale),
 		Roles: make([]gen.MeRoles, 0, len(m.Roles)), Workspaces: make([]gen.WorkspaceRole, 0, len(m.Workspaces))}
@@ -154,7 +282,7 @@ func (s *Server) problem(err error) *gen.Problem {
 	if err == nil {
 		return nil
 	}
-	var e *auth.Error
+	var e *apperr.Error
 	if errors.As(err, &e) {
 		p := problem(e.Status, e.Code, "")
 		if e.RetryAfter > 0 {

@@ -16,6 +16,8 @@ type Config struct {
 	// SMS gateway is chosen; empty means SMS only go to the log.
 	SMTPAddr string
 	SMTPFrom string
+	// PublicURL is the base of links sent by SMS (invitations).
+	PublicURL string
 }
 
 // Load reads the configuration; DATABASE_URL is required.
@@ -27,6 +29,7 @@ func Load() (Config, error) {
 		Version:            os.Getenv("VERSION"),
 		SMTPAddr:           os.Getenv("SMTP_ADDR"),
 		SMTPFrom:           os.Getenv("SMTP_FROM"),
+		PublicURL:          os.Getenv("PUBLIC_URL"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
@@ -36,6 +39,9 @@ func Load() (Config, error) {
 	}
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
+	}
+	if c.PublicURL == "" {
+		c.PublicURL = "http://localhost:5173"
 	}
 	if c.SMTPFrom == "" {
 		c.SMTPFrom = "noreply@localhost"

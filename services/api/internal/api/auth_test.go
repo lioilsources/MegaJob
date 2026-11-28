@@ -12,11 +12,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lioilsources/ol1n_platform_kit/notify"
 
+	"github.com/lioilsources/megajob/services/api/internal/app"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
+	"github.com/lioilsources/megajob/services/api/internal/messages"
+	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
 // smsBox records outgoing SMS instead of sending them.
@@ -64,14 +69,17 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	pool := dbtest.Pool(t)
-	r, err := auth.NewRenderer()
+	r, err := messages.NewRenderer()
 	if err != nil {
 		t.Fatal(err)
 	}
 	hs := &harness{t: t, now: time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC), sms: &smsBox{}, pool: pool}
 	svc := &auth.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now },
 		NewCode: auth.NewCode, Cfg: auth.DefaultConfig}
-	hs.h = (&Server{Version: "test", Auth: svc}).Handler()
+	wsCfg := workspaces.DefaultConfig
+	wsCfg.PublicURL = "https://app.megajob.test"
+	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
+	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws}).Handler()
 	return hs
 }
 
@@ -86,7 +94,7 @@ func (hs *harness) do(method, path, key, token string, body any) (int, map[strin
 	req := httptest.NewRequest(method, path, &buf)
 	req.Header.Set("Content-Type", "application/json")
 	if key != "" {
-		req.Header.Set("Idempotency-Key", key)
+		req.Header.Set("Idempotency-Key", "test-key-"+key)
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -103,6 +111,30 @@ func (hs *harness) do(method, path, key, token string, body any) (int, map[strin
 }
 
 func code(body map[string]any) any { return body["code"] }
+
+// signIn runs the SMS sign-in for phone and returns the bearer token.
+func (hs *harness) signIn(phone string) string {
+	hs.t.Helper()
+	hs.now = hs.now.Add(time.Minute) // past the resend gap of earlier codes
+	if st, body := hs.do("POST", "/v1/auth/otp/request", "sign-in-"+phone+hs.now.String(), "", map[string]any{"phone": phone}); st != http.StatusAccepted {
+		hs.t.Fatalf("sign-in request %s: %d %v", phone, st, body)
+	}
+	st, body := hs.do("POST", "/v1/auth/otp/verify", "verify-"+phone+hs.now.String(), "", map[string]any{"phone": phone, "code": hs.sms.lastCode(hs.t), "client": "mobile"})
+	if st != http.StatusOK {
+		hs.t.Fatalf("sign-in verify %s: %d %v", phone, st, body)
+	}
+	return body["token"].(string)
+}
+
+// lastText returns the text of the last SMS.
+func (b *smsBox) lastText() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if len(b.msgs) == 0 {
+		return ""
+	}
+	return b.msgs[len(b.msgs)-1].Text
+}
 
 // Acceptance (1.2): the user signs in with a phone and an SMS code and sees
 // their roles; retries with the same Idempotency-Key are safe.
@@ -236,4 +268,28 @@ func TestSignInLimits(t *testing.T) {
 	if st, body := req("limit-key-fail"); st != http.StatusAccepted {
 		t.Fatalf("retry after gateway recovered: %d %v", st, body)
 	}
+}
+
+// list GETs path and returns the JSON array.
+func (hs *harness) list(token, path string) []any {
+	hs.t.Helper()
+	req := httptest.NewRequest("GET", path, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	hs.h.ServeHTTP(rec, req)
+	var out []any
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &out) != nil {
+		hs.t.Fatalf("GET %s: %d %s", path, rec.Code, rec.Body)
+	}
+	return out
+}
+
+// asUser runs one query under row-level security as the user with phone.
+func (hs *harness) asUser(phone, sql string, dest any) error {
+	ctx := context.Background()
+	var id uuid.UUID
+	if err := hs.pool.QueryRow(ctx, "SELECT id FROM users WHERE phone = $1", phone).Scan(&id); err != nil {
+		return err
+	}
+	return app.RLS.AsUser(ctx, hs.pool, id, func(tx pgx.Tx) error { return tx.QueryRow(ctx, sql).Scan(dest) })
 }
