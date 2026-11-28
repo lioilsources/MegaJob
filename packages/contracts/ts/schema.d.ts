@@ -21,10 +21,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a one-time sign-in code by SMS
+         * @description Does not reveal whether the phone number has an account; the account
+         *     is created on the first successful verification. A repeated request
+         *     with the same Idempotency-Key returns the first answer and sends no
+         *     second SMS.
+         */
+        post: operations["requestOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the code for a session
+         * @description A repeated request with the same Idempotency-Key (the first answer was
+         *     lost) returns a fresh token for the same session; the earlier token
+         *     stops working.
+         */
+        post: operations["verifyOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user, global roles and workspace roles */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        OtpRequest: {
+            /**
+             * @description Phone number; national Czech numbers (9 digits) get +420.
+             * @example +420 777 123 456
+             */
+            phone: string;
+            locale?: components["schemas"]["Locale"];
+        };
+        OtpRequested: {
+            /** @description The number in E.164 the code was sent to. */
+            phone: string;
+            /** @description Seconds the code stays valid. */
+            expires_in: number;
+            /** @description Seconds before another code can be requested. */
+            resend_after: number;
+        };
+        OtpVerify: {
+            phone: string;
+            code: string;
+            /** @enum {string} */
+            client: "web" | "mobile";
+            locale?: components["schemas"]["Locale"];
+        };
+        Session: {
+            /** @description Bearer token; send as Authorization header. */
+            token: string;
+            /**
+             * Format: date-time
+             * @description Current expiry; activity extends it.
+             */
+            expires_at: string;
+            me: components["schemas"]["Me"];
+        };
+        Me: {
+            /** Format: uuid */
+            id: string;
+            phone: string;
+            name: string;
+            locale: components["schemas"]["Locale"];
+            /** @description Global roles. */
+            roles: "admin"[];
+            workspaces: components["schemas"]["WorkspaceRole"][];
+        };
+        WorkspaceRole: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "owner" | "coordinator" | "viewer";
+        };
+        /** @enum {string} */
+        Locale: "cs" | "uk" | "en";
         Health: {
             /** @enum {string} */
             status: "ok";
@@ -49,10 +163,25 @@ export interface components {
             detail?: string;
             /** @description Stable machine-readable error code. */
             code?: string;
+            /** @description Seconds to wait before retrying (rate limits). */
+            retry_after?: number;
         };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Error (RFC 9457). */
+        Problem: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+        IdempotencyKey: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -86,6 +215,83 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    requestOtp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpRequest"];
+            };
+        };
+        responses: {
+            /** @description The code was sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequested"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyOtp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpVerify"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            default: components["responses"]["Problem"];
         };
     };
 }

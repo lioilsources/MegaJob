@@ -13,6 +13,7 @@ Name | Type | Description | Notes
 **status** | **int** |  | 
 **detail** | **String** |  | [optional] 
 **code** | **String** | Stable machine-readable error code. | [optional] 
+**retryAfter** | **int** | Seconds to wait before retrying (rate limits). | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

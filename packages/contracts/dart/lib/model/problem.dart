@@ -18,6 +18,7 @@ class Problem {
     required this.status,
     this.detail,
     this.code,
+    this.retryAfter,
   });
 
   String type;
@@ -43,13 +44,23 @@ class Problem {
   ///
   String? code;
 
+  /// Seconds to wait before retrying (rate limits).
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? retryAfter;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is Problem &&
     other.type == type &&
     other.title == title &&
     other.status == status &&
     other.detail == detail &&
-    other.code == code;
+    other.code == code &&
+    other.retryAfter == retryAfter;
 
   @override
   int get hashCode =>
@@ -58,10 +69,11 @@ class Problem {
     (title.hashCode) +
     (status.hashCode) +
     (detail == null ? 0 : detail!.hashCode) +
-    (code == null ? 0 : code!.hashCode);
+    (code == null ? 0 : code!.hashCode) +
+    (retryAfter == null ? 0 : retryAfter!.hashCode);
 
   @override
-  String toString() => 'Problem[type=$type, title=$title, status=$status, detail=$detail, code=$code]';
+  String toString() => 'Problem[type=$type, title=$title, status=$status, detail=$detail, code=$code, retryAfter=$retryAfter]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -77,6 +89,11 @@ class Problem {
       json[r'code'] = this.code;
     } else {
       json[r'code'] = null;
+    }
+    if (this.retryAfter != null) {
+      json[r'retry_after'] = this.retryAfter;
+    } else {
+      json[r'retry_after'] = null;
     }
     return json;
   }
@@ -105,6 +122,7 @@ class Problem {
         status: mapValueOfType<int>(json, r'status')!,
         detail: mapValueOfType<String>(json, r'detail'),
         code: mapValueOfType<String>(json, r'code'),
+        retryAfter: mapValueOfType<int>(json, r'retry_after'),
       );
     }
     return null;

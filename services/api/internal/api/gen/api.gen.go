@@ -14,9 +14,12 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for HealthStatus.
@@ -28,6 +31,81 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Locale.
+const (
+	Cs Locale = "cs"
+	En Locale = "en"
+	Uk Locale = "uk"
+)
+
+// Valid indicates whether the value is a known member of the Locale enum.
+func (e Locale) Valid() bool {
+	switch e {
+	case Cs:
+		return true
+	case En:
+		return true
+	case Uk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MeRoles.
+const (
+	Admin MeRoles = "admin"
+)
+
+// Valid indicates whether the value is a known member of the MeRoles enum.
+func (e MeRoles) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OtpVerifyClient.
+const (
+	Mobile OtpVerifyClient = "mobile"
+	Web    OtpVerifyClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the OtpVerifyClient enum.
+func (e OtpVerifyClient) Valid() bool {
+	switch e {
+	case Mobile:
+		return true
+	case Web:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceRoleRole.
+const (
+	Coordinator WorkspaceRoleRole = "coordinator"
+	Owner       WorkspaceRoleRole = "owner"
+	Viewer      WorkspaceRoleRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceRoleRole enum.
+func (e WorkspaceRoleRole) Valid() bool {
+	switch e {
+	case Coordinator:
+		return true
+	case Owner:
+		return true
+	case Viewer:
 		return true
 	default:
 		return false
@@ -50,30 +128,152 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// Locale defines model for Locale.
+type Locale string
+
+// Me defines model for Me.
+type Me struct {
+	Id     openapi_types.UUID `json:"id"`
+	Locale Locale             `json:"locale"`
+	Name   string             `json:"name"`
+	Phone  string             `json:"phone"`
+
+	// Roles Global roles.
+	Roles      []MeRoles       `json:"roles"`
+	Workspaces []WorkspaceRole `json:"workspaces"`
+}
+
+// MeRoles defines model for Me.Roles.
+type MeRoles string
+
+// OtpRequest defines model for OtpRequest.
+type OtpRequest struct {
+	Locale *Locale `json:"locale,omitempty"`
+
+	// Phone Phone number; national Czech numbers (9 digits) get +420.
+	//
+	// Example: +420 777 123 456
+	Phone string `json:"phone"`
+}
+
+// OtpRequested defines model for OtpRequested.
+type OtpRequested struct {
+	// ExpiresIn Seconds the code stays valid.
+	ExpiresIn int `json:"expires_in"`
+
+	// Phone The number in E.164 the code was sent to.
+	Phone string `json:"phone"`
+
+	// ResendAfter Seconds before another code can be requested.
+	ResendAfter int `json:"resend_after"`
+}
+
+// OtpVerify defines model for OtpVerify.
+type OtpVerify struct {
+	Client OtpVerifyClient `json:"client"`
+	Code   string          `json:"code"`
+	Locale *Locale         `json:"locale,omitempty"`
+	Phone  string          `json:"phone"`
+}
+
+// OtpVerifyClient defines model for OtpVerify.Client.
+type OtpVerifyClient string
+
 // Problem RFC 9457 problem details.
 type Problem struct {
 	// Code Stable machine-readable error code.
 	Code   *string `json:"code,omitempty"`
 	Detail *string `json:"detail,omitempty"`
-	Status int     `json:"status"`
-	Title  string  `json:"title"`
-	Type   string  `json:"type"`
+
+	// RetryAfter Seconds to wait before retrying (rate limits).
+	RetryAfter *int   `json:"retry_after,omitempty"`
+	Status     int    `json:"status"`
+	Title      string `json:"title"`
+	Type       string `json:"type"`
 }
+
+// Session defines model for Session.
+type Session struct {
+	// ExpiresAt Current expiry; activity extends it.
+	ExpiresAt time.Time `json:"expires_at"`
+	Me        Me        `json:"me"`
+
+	// Token Bearer token; send as Authorization header.
+	Token string `json:"token"`
+}
+
+// WorkspaceRole defines model for WorkspaceRole.
+type WorkspaceRole struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+	Role WorkspaceRoleRole  `json:"role"`
+}
+
+// WorkspaceRoleRole defines model for WorkspaceRole.Role.
+type WorkspaceRoleRole string
+
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
+
+// RequestOtpParams defines parameters for RequestOtp.
+type RequestOtpParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// VerifyOtpParams defines parameters for VerifyOtp.
+type VerifyOtpParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RequestOtpJSONRequestBody defines body for RequestOtp for application/json ContentType.
+type RequestOtpJSONRequestBody = OtpRequest
+
+// VerifyOtpJSONRequestBody defines body for VerifyOtp for application/json ContentType.
+type VerifyOtpJSONRequestBody = OtpVerify
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// RequestOtp Send a one-time sign-in code by SMS
+	// (POST /v1/auth/otp/request)
+	RequestOtp(w http.ResponseWriter, r *http.Request, params RequestOtpParams)
+	// VerifyOtp Exchange the code for a session
+	// (POST /v1/auth/otp/verify)
+	VerifyOtp(w http.ResponseWriter, r *http.Request, params VerifyOtpParams)
 	// GetHealth Liveness and schema versions
 	// (GET /v1/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// GetMe The signed-in user, global roles and workspace roles
+	// (GET /v1/me)
+	GetMe(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
 
+// RequestOtp Send a one-time sign-in code by SMS
+// (POST /v1/auth/otp/request)
+func (_ Unimplemented) RequestOtp(w http.ResponseWriter, r *http.Request, params RequestOtpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyOtp Exchange the code for a session
+// (POST /v1/auth/otp/verify)
+func (_ Unimplemented) VerifyOtp(w http.ResponseWriter, r *http.Request, params VerifyOtpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetHealth Liveness and schema versions
 // (GET /v1/health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMe The signed-in user, global roles and workspace roles
+// (GET /v1/me)
+func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -86,11 +286,115 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
+// RequestOtp operation middleware
+func (siw *ServerInterfaceWrapper) RequestOtp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RequestOtpParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestOtp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyOtp operation middleware
+func (siw *ServerInterfaceWrapper) VerifyOtp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params VerifyOtpParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyOtp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMe(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -216,8 +520,99 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/health", wrapper.GetHealth)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/otp/request", wrapper.RequestOtp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/otp/verify", wrapper.VerifyOtp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
+	})
 
 	return r
+}
+
+type ProblemApplicationProblemPlusJSONResponse Problem
+
+type RequestOtpRequestObject struct {
+	Params RequestOtpParams
+	Body   *RequestOtpJSONRequestBody
+}
+
+type RequestOtpResponseObject interface {
+	VisitRequestOtpResponse(w http.ResponseWriter) error
+}
+
+type RequestOtp202JSONResponse OtpRequested
+
+func (response RequestOtp202JSONResponse) VisitRequestOtpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestOtpdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RequestOtpdefaultApplicationProblemPlusJSONResponse) VisitRequestOtpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyOtpRequestObject struct {
+	Params VerifyOtpParams
+	Body   *VerifyOtpJSONRequestBody
+}
+
+type VerifyOtpResponseObject interface {
+	VisitVerifyOtpResponse(w http.ResponseWriter) error
+}
+
+type VerifyOtp200JSONResponse Session
+
+func (response VerifyOtp200JSONResponse) VisitVerifyOtpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyOtpdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response VerifyOtpdefaultApplicationProblemPlusJSONResponse) VisitVerifyOtpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type GetHealthRequestObject struct {
@@ -255,11 +650,58 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 	return err
 }
 
+type GetMeRequestObject struct {
+}
+
+type GetMeResponseObject interface {
+	VisitGetMeResponse(w http.ResponseWriter) error
+}
+
+type GetMe200JSONResponse Me
+
+func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// RequestOtp Send a one-time sign-in code by SMS
+	// (POST /v1/auth/otp/request)
+	RequestOtp(ctx context.Context, request RequestOtpRequestObject) (RequestOtpResponseObject, error)
+	// VerifyOtp Exchange the code for a session
+	// (POST /v1/auth/otp/verify)
+	VerifyOtp(ctx context.Context, request VerifyOtpRequestObject) (VerifyOtpResponseObject, error)
 	// GetHealth Liveness and schema versions
 	// (GET /v1/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// GetMe The signed-in user, global roles and workspace roles
+	// (GET /v1/me)
+	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -301,6 +743,72 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
+// RequestOtp operation middleware
+func (sh *strictHandler) RequestOtp(w http.ResponseWriter, r *http.Request, params RequestOtpParams) {
+	var request RequestOtpRequestObject
+
+	request.Params = params
+
+	var body RequestOtpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestOtp(ctx, request.(RequestOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestOtp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestOtpResponseObject); ok {
+		if err := validResponse.VisitRequestOtpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyOtp operation middleware
+func (sh *strictHandler) VerifyOtp(w http.ResponseWriter, r *http.Request, params VerifyOtpParams) {
+	var request VerifyOtpRequestObject
+
+	request.Params = params
+
+	var body VerifyOtpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.VerifyOtp(ctx, request.(VerifyOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyOtp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerifyOtpResponseObject); ok {
+		if err := validResponse.VisitVerifyOtpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealth operation middleware
 func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthRequestObject
@@ -325,22 +833,64 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetMe operation middleware
+func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
+	var request GetMeRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMe(ctx, request.(GetMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMeResponseObject); ok {
+		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"lFRbb9s6DP4rBM956MFJnaSXczC/dbcuuwDF2re1CBSLidXakkbRKYIg/32Q7CQrnG7rk2VeP5IfucbC",
-	"1d5ZshIwX2MoSqpVen4gVUkZX56dJxZDSf5gZNqaTZfEwTgbpZpCwcZL+sUL7ytDGlw1tlNfKZk7rqcP",
-	"RqA2C1bRKsMBRqkSzNFY+e8MBygrT+0vLYhxM8A/zfSFFuqjm708vihpUl1kmxrzb+ge8G5nGYSNXUTD",
-	"ZxG8bkyloVODm4OUBBdXkwx7UTYDZPreGCYdM3W597F75Q4OdXuPzs3uqZCI7ordrKK6j+7r+zfw6uz8",
-	"f/CtBWgSZaoQ0T2da+E09f2vRc0qgloVpbF0zKR0EhCzY4g+B+ocYJslhuup9h3vT0OMVHTQqxWsf9PR",
-	"pN2G2aXqNyz6GTt3B+p1DReUxsiNlDB3nAa65VcgXhKDshqMBCgqE1cHji5dpxrc2puVp+sUM9m9VSw7",
-	"Q8UEC7LESkjDnF0NUpoAc1PRP9mtfbckXsEjGyEoFLOhAMrCRFPtnZAtVsefaAUlKU0MRymAsQVTTVZg",
-	"nJ2AszHOrgs5bqFfXE1+4lqOo2ycjWJvnServMEcT7NRdhqZoaRMIxoux8NydwgWJPETWZN2bKIxx0uS",
-	"7lTEWQTvbGgJdTIatbyyQjY5qrisRXId3od2mVpyx9ffTHPM8a/h/iQNu3s07DKkwT0d2E27bWACND71",
-	"O45LK1EzFQiUDY/EIYt1no9OfwGoW5B/XwZsu3jPINvh0I4CWCcdoCxRNzR1rXiFOX42S7IUQiqgjb09",
-	"KfFAiFqEdDFWQajGu5St5VuUr7HhCnMc4uZu8yMAAP//",
+	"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",
+	"su7inp3rlkIqqigXIzEU87v5fwIAAP//",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

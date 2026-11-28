@@ -11,10 +11,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lioilsources/ol1n_platform_kit/notify"
 	"github.com/lioilsources/ol1n_platform_kit/tenancy"
 
 	"github.com/lioilsources/megajob/services/api/internal/api"
 	"github.com/lioilsources/megajob/services/api/internal/app"
+	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/config"
 )
 
@@ -38,7 +40,17 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	s := &api.Server{Version: cfg.Version, Log: log,
+	renderer, err := auth.NewRenderer()
+	if err != nil {
+		return err
+	}
+	var sms notify.Sender = notify.Log{L: log}
+	if cfg.SMTPAddr != "" {
+		sms = notify.SMSViaEmail{Email: &notify.SMTP{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom}}
+	}
+	authSvc := &auth.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, NewCode: auth.NewCode,
+		Log: log, Cfg: auth.DefaultConfig}
+	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc,
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }
