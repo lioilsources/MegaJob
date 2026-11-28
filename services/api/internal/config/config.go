@@ -12,6 +12,10 @@ type Config struct {
 	MigrateDatabaseURL string // schema owner; defaults to DatabaseURL
 	HTTPAddr           string
 	Version            string
+	// SMTPAddr (host:port, e.g. Mailpit) receives SMS as e-mail until a real
+	// SMS gateway is chosen; empty means SMS only go to the log.
+	SMTPAddr string
+	SMTPFrom string
 }
 
 // Load reads the configuration; DATABASE_URL is required.
@@ -21,6 +25,8 @@ func Load() (Config, error) {
 		MigrateDatabaseURL: os.Getenv("MIGRATE_DATABASE_URL"),
 		HTTPAddr:           os.Getenv("HTTP_ADDR"),
 		Version:            os.Getenv("VERSION"),
+		SMTPAddr:           os.Getenv("SMTP_ADDR"),
+		SMTPFrom:           os.Getenv("SMTP_FROM"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
@@ -30,6 +36,9 @@ func Load() (Config, error) {
 	}
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
+	}
+	if c.SMTPFrom == "" {
+		c.SMTPFrom = "noreply@localhost"
 	}
 	if c.Version == "" {
 		c.Version = "dev"

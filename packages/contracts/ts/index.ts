@@ -9,6 +9,9 @@ export type { components, paths };
 export type Schemas = components['schemas'];
 export type Health = Schemas['Health'];
 export type Problem = Schemas['Problem'];
+export type Me = Schemas['Me'];
+export type Session = Schemas['Session'];
+export type WorkspaceRole = Schemas['WorkspaceRole'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {

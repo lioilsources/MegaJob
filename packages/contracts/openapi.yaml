@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -27,8 +27,189 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /v1/auth/otp/request:
+    post:
+      operationId: requestOtp
+      summary: Send a one-time sign-in code by SMS
+      description: |
+        Does not reveal whether the phone number has an account; the account
+        is created on the first successful verification. A repeated request
+        with the same Idempotency-Key returns the first answer and sends no
+        second SMS.
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
+      responses:
+        "202":
+          description: The code was sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequested"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      summary: Exchange the code for a session
+      description: |
+        A repeated request with the same Idempotency-Key (the first answer was
+        lost) returns a fresh token for the same session; the earlier token
+        stops working.
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerify"
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: The signed-in user, global roles and workspace roles
+      tags: [auth]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Opaque session token from POST /v1/auth/otp/verify.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key (e.g. a UUID); retries of one write reuse it.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  responses:
+    Problem:
+      description: Error (RFC 9457).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
   schemas:
+    OtpRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+          description: Phone number; national Czech numbers (9 digits) get +420.
+          example: "+420 777 123 456"
+        locale:
+          $ref: "#/components/schemas/Locale"
+    OtpRequested:
+      type: object
+      required: [phone, expires_in, resend_after]
+      properties:
+        phone:
+          type: string
+          description: The number in E.164 the code was sent to.
+        expires_in:
+          type: integer
+          description: Seconds the code stays valid.
+        resend_after:
+          type: integer
+          description: Seconds before another code can be requested.
+    OtpVerify:
+      type: object
+      required: [phone, code, client]
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+        client:
+          type: string
+          enum: [web, mobile]
+        locale:
+          $ref: "#/components/schemas/Locale"
+    Session:
+      type: object
+      required: [token, expires_at, me]
+      properties:
+        token:
+          type: string
+          description: Bearer token; send as Authorization header.
+        expires_at:
+          type: string
+          format: date-time
+          description: Current expiry; activity extends it.
+        me:
+          $ref: "#/components/schemas/Me"
+    Me:
+      type: object
+      required: [id, phone, name, locale, roles, workspaces]
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        name:
+          type: string
+        locale:
+          $ref: "#/components/schemas/Locale"
+        roles:
+          type: array
+          description: Global roles.
+          items:
+            type: string
+            enum: [admin]
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkspaceRole"
+    WorkspaceRole:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum: [owner, coordinator, viewer]
+    Locale:
+      type: string
+      enum: [cs, uk, en]
     Health:
       type: object
       required: [status, version, schema_version, kit_schema_version]
@@ -63,3 +244,6 @@ components:
         code:
           type: string
           description: Stable machine-readable error code.
+        retry_after:
+          type: integer
+          description: Seconds to wait before retrying (rate limits).

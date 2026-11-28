@@ -28,10 +28,18 @@ part 'auth/oauth.dart';
 part 'auth/http_basic_auth.dart';
 part 'auth/http_bearer_auth.dart';
 
+part 'api/auth_api.dart';
 part 'api/system_api.dart';
 
 part 'model/health.dart';
+part 'model/locale.dart';
+part 'model/me.dart';
+part 'model/otp_request.dart';
+part 'model/otp_requested.dart';
+part 'model/otp_verify.dart';
 part 'model/problem.dart';
+part 'model/session.dart';
+part 'model/workspace_role.dart';
 
 
 /// An [ApiClient] instance that uses the default values obtained from

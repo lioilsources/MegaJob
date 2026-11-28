@@ -184,8 +184,22 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Health':
           return Health.fromJson(value);
+        case 'Locale':
+          return LocaleTypeTransformer().decode(value);
+        case 'Me':
+          return Me.fromJson(value);
+        case 'OtpRequest':
+          return OtpRequest.fromJson(value);
+        case 'OtpRequested':
+          return OtpRequested.fromJson(value);
+        case 'OtpVerify':
+          return OtpVerify.fromJson(value);
         case 'Problem':
           return Problem.fromJson(value);
+        case 'Session':
+          return Session.fromJson(value);
+        case 'WorkspaceRole':
+          return WorkspaceRole.fromJson(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {

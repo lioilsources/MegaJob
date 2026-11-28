@@ -22,13 +22,14 @@ api: ## Run the API (DATABASE_URL)
 	cd $(API) && go run ./cmd/api
 
 # Generated files checked by gen-check (never edit them by hand, CLAUDE.md).
-GEN_GO_PATHS := $(API)/internal/api/gen
+GEN_GO_PATHS := $(API)/internal/api/gen $(API)/internal/db
 GEN_CLIENT_PATHS := packages/contracts/ts/schema.d.ts packages/contracts/dart
 
 gen: gen-go gen-clients ## Regenerate code from the contract (Go server, TS + Dart clients)
 
-gen-go: ## Go server from packages/contracts/openapi.yaml
+gen-go: ## Go server from packages/contracts/openapi.yaml, queries from services/api/queries (sqlc)
 	cd $(API) && go tool oapi-codegen -config oapi-codegen.yaml ../../packages/contracts/openapi.yaml
+	cd $(API) && sqlc generate
 
 gen-clients: ## TS + Dart clients
 	npm run gen
@@ -54,4 +55,4 @@ test-contracts:
 	npm run check
 
 lint: ## go vet + staticcheck
-	cd $(API) && go vet ./... && go tool staticcheck ./...
+	cd $(API) && go vet ./... && go tool staticcheck $$(go list ./... | grep -v /internal/api/gen)

@@ -1,0 +1,71 @@
+-- name: XactLock :exec
+SELECT pg_advisory_xact_lock(hashtextextended(@name::text, 0));
+
+-- name: CountLoginCodesSince :one
+SELECT count(*)::int FROM login_codes WHERE phone = @phone AND created_at > @since;
+
+-- name: LastLoginCodeAt :one
+SELECT created_at FROM login_codes WHERE phone = @phone ORDER BY created_at DESC LIMIT 1;
+
+-- name: ExpireOpenLoginCodes :exec
+UPDATE login_codes SET expires_at = @now
+WHERE phone = @phone AND used_at IS NULL AND expires_at > @now;
+
+-- name: InsertLoginCode :exec
+INSERT INTO login_codes (phone, code_hash, created_at, expires_at)
+VALUES (@phone, @code_hash, @created_at, @expires_at);
+
+-- name: OpenLoginCode :one
+SELECT id, code_hash, attempts FROM login_codes
+WHERE phone = @phone AND used_at IS NULL AND expires_at > @now
+ORDER BY created_at DESC LIMIT 1
+FOR UPDATE;
+
+-- name: BumpLoginCodeAttempts :exec
+UPDATE login_codes SET attempts = attempts + 1 WHERE id = @id;
+
+-- name: UseLoginCode :exec
+UPDATE login_codes SET used_at = @now::timestamptz WHERE id = @id;
+
+-- name: EnsureUser :exec
+INSERT INTO users (phone, locale) VALUES (@phone, @locale) ON CONFLICT (phone) DO NOTHING;
+
+-- name: UserByPhone :one
+SELECT id, phone, name, locale FROM users WHERE phone = @phone;
+
+-- name: UserByID :one
+SELECT id, phone, name, locale FROM users WHERE id = @id;
+
+-- name: UserRoles :many
+SELECT role FROM user_roles WHERE user_id = @user_id ORDER BY role;
+
+-- name: InsertSession :one
+INSERT INTO sessions (user_id, token_hash, client, created_at, last_seen_at, expires_at)
+VALUES (@user_id, @token_hash, @client, @now, @now, @expires_at)
+RETURNING id;
+
+-- name: RotateSessionToken :one
+UPDATE sessions SET token_hash = @token_hash, last_seen_at = @now, expires_at = @expires_at
+WHERE id = @id AND revoked_at IS NULL AND expires_at > @now
+RETURNING user_id, expires_at;
+
+-- name: ActiveSession :one
+SELECT id, user_id, client, created_at, last_seen_at, expires_at FROM sessions
+WHERE token_hash = @token_hash AND revoked_at IS NULL AND expires_at > @now;
+
+-- name: TouchSession :exec
+UPDATE sessions SET last_seen_at = @now, expires_at = @expires_at WHERE id = @id;
+
+-- name: GetIdempotency :one
+SELECT request_hash, status, response FROM idempotency_keys WHERE scope = @scope AND key = @key;
+
+-- name: PutIdempotency :exec
+INSERT INTO idempotency_keys (scope, key, request_hash, status, response, created_at)
+VALUES (@scope, @key, @request_hash, @status, @response, @created_at);
+
+-- name: MyWorkspaces :many
+-- Runs under app.RLS.AsUser.
+SELECT o.id, o.name, m.role FROM memberships m
+JOIN organizations o ON o.id = m.org_id
+WHERE m.user_id = app_current_user() AND o.deleted_at IS NULL
+ORDER BY o.name, o.id;

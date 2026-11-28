@@ -20,6 +20,8 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/`: Go (chi, pgx, oapi-codegen), `cmd/{api,migrate}`.
 - `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
+- `services/api/queries` → sqlc → `internal/db` (generované, needitovat).
+- `services/api/internal/auth`: přihlášení telefonem a SMS kódem, relace, `Idempotency-Key`.
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla
@@ -27,7 +29,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 2. Poloha se sbírá jen během šichty (příchod, odchod, řídké kontroly).
 3. Média jen z fotoaparátu a mikrofonu appky, žádná galerie.
 4. Každý zápis má `Idempotency-Key` a `captured_at`. Klient je offline-first.
-5. `openapi.yaml` se mění první, pak `make gen`. Generovaný kód (`internal/api/gen`, `ts/schema.d.ts`, `dart/`) se needituje.
+5. `openapi.yaml` se mění první, pak `make gen`. Generovaný kód (`internal/api/gen`, `internal/db`, `ts/schema.d.ts`, `dart/`) se needituje.
 6. Každá změna stavu a ruční zásah → auditní záznam s důvodem (`ol1n_platform_kit/audit`).
 7. Výpadek AI workeru nesmí blokovat žádnou akci uživatele.
 8. Systém řemeslníkovi práci nabízí, nepřiděluje. Odmítnutí nemá žádný dopad.

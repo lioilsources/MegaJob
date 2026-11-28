@@ -1,0 +1,18 @@
+# megajob_api.model.OtpVerify
+
+## Load the model package
+```dart
+import 'package:megajob_api/api.dart';
+```
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**phone** | **String** |  | 
+**code** | **String** |  | 
+**client** | **String** |  | 
+**locale** | [**Locale**](Locale.md) |  | [optional] 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+
