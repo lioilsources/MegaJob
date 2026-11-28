@@ -114,8 +114,9 @@ func TestWorkspaceIsolation(t *testing.T) {
 	if st, _ := hs.do("POST", "/v1/w/"+wsA+"/invites", "inv-a", coordA, map[string]any{"kind": "provider", "phone": "+420777111222"}); st != http.StatusCreated {
 		t.Fatal(st)
 	}
+	linkA := hs.lastInviteToken()
 	crafts := hs.signIn("+420777111222")
-	if st, _ := hs.do("POST", "/v1/invites/"+hs.lastInviteToken()+"/accept", "acc-a", crafts, nil); st != http.StatusOK {
+	if st, _ := hs.do("POST", "/v1/invites/"+linkA+"/accept", "acc-a", crafts, nil); st != http.StatusOK {
 		t.Fatal(st)
 	}
 	if _, err := hs.pool.Exec(ctx, "UPDATE workspace_providers SET private_note = 'spolehlivý, drahý'"); err != nil {
