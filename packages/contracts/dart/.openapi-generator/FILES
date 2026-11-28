@@ -35,11 +35,3 @@ lib/model/problem.dart
 lib/model/session.dart
 lib/model/workspace_role.dart
 pubspec.yaml
-test/auth_api_test.dart
-test/locale_test.dart
-test/me_test.dart
-test/otp_request_test.dart
-test/otp_requested_test.dart
-test/otp_verify_test.dart
-test/session_test.dart
-test/workspace_role_test.dart

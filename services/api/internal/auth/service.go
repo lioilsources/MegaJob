@@ -136,7 +136,7 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 		}
 		// Sent before commit: if the SMS fails, no code is left behind.
 		if err := s.Sender.Send(ctx, msg); err != nil {
-			s.Log.Error("send login code", "err", err)
+			s.log().Error("send login code", "err", err)
 			return &Error{Status: http.StatusServiceUnavailable, Code: "sms_unavailable"}
 		}
 		out = Requested{Phone: phone, ExpiresIn: seconds(s.Cfg.CodeTTL), ResendAfter: seconds(s.Cfg.ResendAfter)}
@@ -272,7 +272,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (p principal.P
 			exp = hard
 		}
 		if err := q.TouchSession(ctx, db.TouchSessionParams{Now: now, ExpiresAt: exp, ID: r.ID}); err != nil {
-			s.Log.Warn("touch session", "err", err)
+			s.log().Warn("touch session", "err", err)
 		}
 	}
 	return principal.Principal{UserID: r.UserID, SessionID: r.ID}, true, nil
@@ -308,6 +308,13 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (Me, error) {
 		return Me{}, fmt.Errorf("workspaces: %w", err)
 	}
 	return m, nil
+}
+
+func (s *Service) log() *slog.Logger {
+	if s.Log != nil {
+		return s.Log
+	}
+	return slog.Default()
 }
 
 func (s *Service) ttl(client string) time.Duration {
