@@ -7,7 +7,7 @@ require (
 	github.com/go-chi/chi/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
-	github.com/lioilsources/ol1n_platform_kit v0.2.0-rc.1
+	github.com/lioilsources/ol1n_platform_kit v0.2.0
 	github.com/oapi-codegen/runtime v1.9.1
 )
 
