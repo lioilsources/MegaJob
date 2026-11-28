@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type IdempotencyKey struct {
@@ -95,6 +94,28 @@ type Session struct {
 	RevokedAt  *time.Time
 }
 
+type Site struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	AddressText     string
+	RuianID         *int64
+	Geog            interface{}
+	GeofenceRadiusM int32
+	AccessNote      string
+	BuildingNote    string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type TradeTag struct {
+	Slug           string
+	LabelCs        string
+	Synonyms       []string
+	MergedInto     *string
+	CreatedByOrgID *uuid.UUID
+	CreatedAt      time.Time
+}
+
 type User struct {
 	ID        uuid.UUID
 	Phone     string
@@ -114,7 +135,8 @@ type WorkspaceProvider struct {
 	ProviderID    uuid.UUID
 	Status        string
 	PrivateNote   string
-	PrivateRating pgtype.Int4
+	PrivateRating *int32
 	AgreedRates   []byte
 	AddedAt       time.Time
+	TradeTags     []string
 }

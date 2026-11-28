@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -217,6 +217,201 @@ paths:
                 $ref: "#/components/schemas/InviteAccepted"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/trade-tags:
+    get:
+      operationId: listTradeTags
+      summary: Trades, global ones and those of my workspaces
+      tags: [network]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TradeTag"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createTradeTag
+      summary: Add a trade to a workspace and use it at once (B4)
+      description: A label that matches an existing visible trade or synonym returns that trade.
+      tags: [network]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeTagCreate"
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeTag"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/addresses:
+    get:
+      operationId: searchAddresses
+      summary: Search RÚIAN addresses
+      tags: [network]
+      security:
+        - bearer: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 100
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Address"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/providers:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: listNetwork
+      summary: Craftsmen in the workspace's network (added by invitation)
+      tags: [network]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NetworkEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/providers/{provider}:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateNetworkEntry
+      summary: Change the workspace's private view of a craftsman
+      tags: [network]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NetworkPatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NetworkEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/sites:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: listSites
+      summary: Sites of the workspace
+      tags: [network]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSite
+      summary: Add a site from a RÚIAN address or a map point
+      tags: [network]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteCreate"
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/sites/{site}:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: site
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateSite
+      summary: Change geofence radius and notes of a site
+      tags: [network]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SitePatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearer:
@@ -419,6 +614,162 @@ components:
           format: uuid
         workspace_name:
           type: string
+    TradeTag:
+      type: object
+      required: [slug, label, synonyms]
+      properties:
+        slug:
+          type: string
+        label:
+          type: string
+        synonyms:
+          type: array
+          items:
+            type: string
+        workspace_id:
+          type: string
+          format: uuid
+          description: Set for a trade a workspace added itself.
+    TradeTagCreate:
+      type: object
+      required: [workspace_id, label]
+      properties:
+        workspace_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+    Address:
+      type: object
+      required: [ruian_id, label, lat, lon]
+      properties:
+        ruian_id:
+          type: integer
+          format: int64
+        label:
+          type: string
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+    NetworkStatus:
+      type: string
+      enum: [invited, active, archived]
+    NetworkEntry:
+      type: object
+      required: [provider_id, name, phone, status, private_note, trade_tags, added_at]
+      properties:
+        provider_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Name of the craftsman (lead of the crew) or the firm.
+        phone:
+          type: string
+        ico:
+          type: string
+        status:
+          $ref: "#/components/schemas/NetworkStatus"
+        private_note:
+          type: string
+          description: Visible only inside this workspace (B1).
+        private_rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        trade_tags:
+          type: array
+          items:
+            type: string
+        added_at:
+          type: string
+          format: date-time
+    NetworkPatch:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/NetworkStatus"
+        private_note:
+          type: string
+          maxLength: 4000
+        private_rating:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: 1 to 5; 0 clears the rating.
+        trade_tags:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+    Site:
+      type: object
+      required: [id, address_text, lat, lon, geofence_radius_m, access_note, building_note]
+      properties:
+        id:
+          type: string
+          format: uuid
+        address_text:
+          type: string
+        ruian_id:
+          type: integer
+          format: int64
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        geofence_radius_m:
+          type: integer
+        access_note:
+          type: string
+        building_note:
+          type: string
+    SiteCreate:
+      type: object
+      description: Either ruian_id, or address_text with lat and lon.
+      properties:
+        ruian_id:
+          type: integer
+          format: int64
+        address_text:
+          type: string
+          maxLength: 300
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        geofence_radius_m:
+          type: integer
+          minimum: 30
+          maximum: 2000
+        access_note:
+          type: string
+          maxLength: 2000
+        building_note:
+          type: string
+          maxLength: 2000
+    SitePatch:
+      type: object
+      properties:
+        geofence_radius_m:
+          type: integer
+          minimum: 30
+          maximum: 2000
+        access_note:
+          type: string
+          maxLength: 2000
+        building_note:
+          type: string
+          maxLength: 2000
     Locale:
       type: string
       enum: [cs, uk, en]

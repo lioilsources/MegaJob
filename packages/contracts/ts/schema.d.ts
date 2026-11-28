@@ -162,6 +162,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trade-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trades, global ones and those of my workspaces */
+        get: operations["listTradeTags"];
+        put?: never;
+        /**
+         * Add a trade to a workspace and use it at once (B4)
+         * @description A label that matches an existing visible trade or synonym returns that trade.
+         */
+        post: operations["createTradeTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search RÚIAN addresses */
+        get: operations["searchAddresses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Craftsmen in the workspace's network (added by invitation) */
+        get: operations["listNetwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/providers/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                provider: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the workspace's private view of a craftsman */
+        patch: operations["updateNetworkEntry"];
+        trace?: never;
+    };
+    "/v1/w/{ws}/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Sites of the workspace */
+        get: operations["listSites"];
+        put?: never;
+        /** Add a site from a RÚIAN address or a map point */
+        post: operations["createSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/sites/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                site: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change geofence radius and notes of a site */
+        patch: operations["updateSite"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -261,6 +378,86 @@ export interface components {
             /** Format: uuid */
             workspace_id: string;
             workspace_name: string;
+        };
+        TradeTag: {
+            slug: string;
+            label: string;
+            synonyms: string[];
+            /**
+             * Format: uuid
+             * @description Set for a trade a workspace added itself.
+             */
+            workspace_id?: string;
+        };
+        TradeTagCreate: {
+            /** Format: uuid */
+            workspace_id: string;
+            label: string;
+        };
+        Address: {
+            /** Format: int64 */
+            ruian_id: number;
+            label: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+        };
+        /** @enum {string} */
+        NetworkStatus: "invited" | "active" | "archived";
+        NetworkEntry: {
+            /** Format: uuid */
+            provider_id: string;
+            /** @description Name of the craftsman (lead of the crew) or the firm. */
+            name: string;
+            phone: string;
+            ico?: string;
+            status: components["schemas"]["NetworkStatus"];
+            /** @description Visible only inside this workspace (B1). */
+            private_note: string;
+            private_rating?: number;
+            trade_tags: string[];
+            /** Format: date-time */
+            added_at: string;
+        };
+        NetworkPatch: {
+            status?: components["schemas"]["NetworkStatus"];
+            private_note?: string;
+            /** @description 1 to 5; 0 clears the rating. */
+            private_rating?: number;
+            trade_tags?: string[];
+        };
+        Site: {
+            /** Format: uuid */
+            id: string;
+            address_text: string;
+            /** Format: int64 */
+            ruian_id?: number;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            geofence_radius_m: number;
+            access_note: string;
+            building_note: string;
+        };
+        /** @description Either ruian_id, or address_text with lat and lon. */
+        SiteCreate: {
+            /** Format: int64 */
+            ruian_id?: number;
+            address_text?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
+            geofence_radius_m?: number;
+            access_note?: string;
+            building_note?: string;
+        };
+        SitePatch: {
+            geofence_radius_m?: number;
+            access_note?: string;
+            building_note?: string;
         };
         /** @enum {string} */
         Locale: "cs" | "uk" | "en";
@@ -567,6 +764,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteAccepted"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTradeTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeTag"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTradeTag: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeTagCreate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeTag"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    searchAddresses: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkEntry"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNetworkEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkPatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkEntry"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createSite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteCreate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateSite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                site: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
                 };
             };
             default: components["responses"]["Problem"];

@@ -29,9 +29,11 @@ part 'auth/http_basic_auth.dart';
 part 'auth/http_bearer_auth.dart';
 
 part 'api/auth_api.dart';
+part 'api/network_api.dart';
 part 'api/system_api.dart';
 part 'api/workspaces_api.dart';
 
+part 'model/address.dart';
 part 'model/health.dart';
 part 'model/invite.dart';
 part 'model/invite_accepted.dart';
@@ -41,11 +43,19 @@ part 'model/invite_preview.dart';
 part 'model/locale.dart';
 part 'model/me.dart';
 part 'model/member_role.dart';
+part 'model/network_entry.dart';
+part 'model/network_patch.dart';
+part 'model/network_status.dart';
 part 'model/otp_request.dart';
 part 'model/otp_requested.dart';
 part 'model/otp_verify.dart';
 part 'model/problem.dart';
 part 'model/session.dart';
+part 'model/site.dart';
+part 'model/site_create.dart';
+part 'model/site_patch.dart';
+part 'model/trade_tag.dart';
+part 'model/trade_tag_create.dart';
 part 'model/workspace_create.dart';
 part 'model/workspace_role.dart';
 

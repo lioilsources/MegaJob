@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -130,6 +131,27 @@ func (e MemberRole) Valid() bool {
 	}
 }
 
+// Defines values for NetworkStatus.
+const (
+	Active   NetworkStatus = "active"
+	Archived NetworkStatus = "archived"
+	Invited  NetworkStatus = "invited"
+)
+
+// Valid indicates whether the value is a known member of the NetworkStatus enum.
+func (e NetworkStatus) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Archived:
+		return true
+	case Invited:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OtpVerifyClient.
 const (
 	Mobile OtpVerifyClient = "mobile"
@@ -167,6 +189,14 @@ func (e WorkspaceRoleRole) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Address defines model for Address.
+type Address struct {
+	Label   string  `json:"label"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	RuianId int64   `json:"ruian_id"`
 }
 
 // Health defines model for Health.
@@ -255,6 +285,36 @@ type MeRoles string
 // MemberRole defines model for MemberRole.
 type MemberRole string
 
+// NetworkEntry defines model for NetworkEntry.
+type NetworkEntry struct {
+	AddedAt time.Time `json:"added_at"`
+	Ico     *string   `json:"ico,omitempty"`
+
+	// Name Name of the craftsman (lead of the crew) or the firm.
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+
+	// PrivateNote Visible only inside this workspace (B1).
+	PrivateNote   string             `json:"private_note"`
+	PrivateRating *int               `json:"private_rating,omitempty"`
+	ProviderId    openapi_types.UUID `json:"provider_id"`
+	Status        NetworkStatus      `json:"status"`
+	TradeTags     []string           `json:"trade_tags"`
+}
+
+// NetworkPatch defines model for NetworkPatch.
+type NetworkPatch struct {
+	PrivateNote *string `json:"private_note,omitempty"`
+
+	// PrivateRating 1 to 5; 0 clears the rating.
+	PrivateRating *int           `json:"private_rating,omitempty"`
+	Status        *NetworkStatus `json:"status,omitempty"`
+	TradeTags     *[]string      `json:"trade_tags,omitempty"`
+}
+
+// NetworkStatus defines model for NetworkStatus.
+type NetworkStatus string
+
 // OtpRequest defines model for OtpRequest.
 type OtpRequest struct {
 	Locale *Locale `json:"locale,omitempty"`
@@ -311,6 +371,52 @@ type Session struct {
 	Token string `json:"token"`
 }
 
+// Site defines model for Site.
+type Site struct {
+	AccessNote      string             `json:"access_note"`
+	AddressText     string             `json:"address_text"`
+	BuildingNote    string             `json:"building_note"`
+	GeofenceRadiusM int                `json:"geofence_radius_m"`
+	Id              openapi_types.UUID `json:"id"`
+	Lat             float64            `json:"lat"`
+	Lon             float64            `json:"lon"`
+	RuianId         *int64             `json:"ruian_id,omitempty"`
+}
+
+// SiteCreate Either ruian_id, or address_text with lat and lon.
+type SiteCreate struct {
+	AccessNote      *string  `json:"access_note,omitempty"`
+	AddressText     *string  `json:"address_text,omitempty"`
+	BuildingNote    *string  `json:"building_note,omitempty"`
+	GeofenceRadiusM *int     `json:"geofence_radius_m,omitempty"`
+	Lat             *float64 `json:"lat,omitempty"`
+	Lon             *float64 `json:"lon,omitempty"`
+	RuianId         *int64   `json:"ruian_id,omitempty"`
+}
+
+// SitePatch defines model for SitePatch.
+type SitePatch struct {
+	AccessNote      *string `json:"access_note,omitempty"`
+	BuildingNote    *string `json:"building_note,omitempty"`
+	GeofenceRadiusM *int    `json:"geofence_radius_m,omitempty"`
+}
+
+// TradeTag defines model for TradeTag.
+type TradeTag struct {
+	Label    string   `json:"label"`
+	Slug     string   `json:"slug"`
+	Synonyms []string `json:"synonyms"`
+
+	// WorkspaceId Set for a trade a workspace added itself.
+	WorkspaceId *openapi_types.UUID `json:"workspace_id,omitempty"`
+}
+
+// TradeTagCreate defines model for TradeTagCreate.
+type TradeTagCreate struct {
+	Label       string             `json:"label"`
+	WorkspaceId openapi_types.UUID `json:"workspace_id"`
+}
+
 // WorkspaceCreate defines model for WorkspaceCreate.
 type WorkspaceCreate struct {
 	Name string `json:"name"`
@@ -335,6 +441,11 @@ type InviteToken = string
 // Workspace defines model for Workspace.
 type Workspace = openapi_types.UUID
 
+// SearchAddressesParams defines parameters for SearchAddresses.
+type SearchAddressesParams struct {
+	Q string `form:"q" json:"q"`
+}
+
 // RequestOtpParams defines parameters for RequestOtp.
 type RequestOtpParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
@@ -353,8 +464,32 @@ type AcceptInviteParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CreateTradeTagParams defines parameters for CreateTradeTag.
+type CreateTradeTagParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateInviteParams defines parameters for CreateInvite.
 type CreateInviteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateNetworkEntryParams defines parameters for UpdateNetworkEntry.
+type UpdateNetworkEntryParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateSiteParams defines parameters for CreateSite.
+type CreateSiteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateSiteParams defines parameters for UpdateSite.
+type UpdateSiteParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -371,14 +506,29 @@ type RequestOtpJSONRequestBody = OtpRequest
 // VerifyOtpJSONRequestBody defines body for VerifyOtp for application/json ContentType.
 type VerifyOtpJSONRequestBody = OtpVerify
 
+// CreateTradeTagJSONRequestBody defines body for CreateTradeTag for application/json ContentType.
+type CreateTradeTagJSONRequestBody = TradeTagCreate
+
 // CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
 type CreateInviteJSONRequestBody = InviteCreate
+
+// UpdateNetworkEntryJSONRequestBody defines body for UpdateNetworkEntry for application/json ContentType.
+type UpdateNetworkEntryJSONRequestBody = NetworkPatch
+
+// CreateSiteJSONRequestBody defines body for CreateSite for application/json ContentType.
+type CreateSiteJSONRequestBody = SiteCreate
+
+// UpdateSiteJSONRequestBody defines body for UpdateSite for application/json ContentType.
+type UpdateSiteJSONRequestBody = SitePatch
 
 // CreateWorkspaceJSONRequestBody defines body for CreateWorkspace for application/json ContentType.
 type CreateWorkspaceJSONRequestBody = WorkspaceCreate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// SearchAddresses Search RÚIAN addresses
+	// (GET /v1/addresses)
+	SearchAddresses(w http.ResponseWriter, r *http.Request, params SearchAddressesParams)
 	// RequestOtp Send a one-time sign-in code by SMS
 	// (POST /v1/auth/otp/request)
 	RequestOtp(w http.ResponseWriter, r *http.Request, params RequestOtpParams)
@@ -397,12 +547,33 @@ type ServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ListTradeTags Trades, global ones and those of my workspaces
+	// (GET /v1/trade-tags)
+	ListTradeTags(w http.ResponseWriter, r *http.Request)
+	// CreateTradeTag Add a trade to a workspace and use it at once (B4)
+	// (POST /v1/trade-tags)
+	CreateTradeTag(w http.ResponseWriter, r *http.Request, params CreateTradeTagParams)
 	// ListInvites Invitations of a workspace (owner, coordinator)
 	// (GET /v1/w/{ws}/invites)
 	ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace)
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams)
+	// ListNetwork Craftsmen in the workspace's network (added by invitation)
+	// (GET /v1/w/{ws}/providers)
+	ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace)
+	// UpdateNetworkEntry Change the workspace's private view of a craftsman
+	// (PATCH /v1/w/{ws}/providers/{provider})
+	UpdateNetworkEntry(w http.ResponseWriter, r *http.Request, ws Workspace, provider openapi_types.UUID, params UpdateNetworkEntryParams)
+	// ListSites Sites of the workspace
+	// (GET /v1/w/{ws}/sites)
+	ListSites(w http.ResponseWriter, r *http.Request, ws Workspace)
+	// CreateSite Add a site from a RÚIAN address or a map point
+	// (POST /v1/w/{ws}/sites)
+	CreateSite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateSiteParams)
+	// UpdateSite Change geofence radius and notes of a site
+	// (PATCH /v1/w/{ws}/sites/{site})
+	UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(w http.ResponseWriter, r *http.Request)
@@ -414,6 +585,12 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// SearchAddresses Search RÚIAN addresses
+// (GET /v1/addresses)
+func (_ Unimplemented) SearchAddresses(w http.ResponseWriter, r *http.Request, params SearchAddressesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // RequestOtp Send a one-time sign-in code by SMS
 // (POST /v1/auth/otp/request)
@@ -451,6 +628,18 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListTradeTags Trades, global ones and those of my workspaces
+// (GET /v1/trade-tags)
+func (_ Unimplemented) ListTradeTags(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateTradeTag Add a trade to a workspace and use it at once (B4)
+// (POST /v1/trade-tags)
+func (_ Unimplemented) CreateTradeTag(w http.ResponseWriter, r *http.Request, params CreateTradeTagParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListInvites Invitations of a workspace (owner, coordinator)
 // (GET /v1/w/{ws}/invites)
 func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace) {
@@ -460,6 +649,36 @@ func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Wo
 // CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 // (POST /v1/w/{ws}/invites)
 func (_ Unimplemented) CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNetwork Craftsmen in the workspace's network (added by invitation)
+// (GET /v1/w/{ws}/providers)
+func (_ Unimplemented) ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateNetworkEntry Change the workspace's private view of a craftsman
+// (PATCH /v1/w/{ws}/providers/{provider})
+func (_ Unimplemented) UpdateNetworkEntry(w http.ResponseWriter, r *http.Request, ws Workspace, provider openapi_types.UUID, params UpdateNetworkEntryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSites Sites of the workspace
+// (GET /v1/w/{ws}/sites)
+func (_ Unimplemented) ListSites(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSite Add a site from a RÚIAN address or a map point
+// (POST /v1/w/{ws}/sites)
+func (_ Unimplemented) CreateSite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateSiteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSite Change geofence radius and notes of a site
+// (PATCH /v1/w/{ws}/sites/{site})
+func (_ Unimplemented) UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -483,6 +702,39 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// SearchAddresses operation middleware
+func (siw *ServerInterfaceWrapper) SearchAddresses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchAddressesParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchAddresses(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // RequestOtp operation middleware
 func (siw *ServerInterfaceWrapper) RequestOtp(w http.ResponseWriter, r *http.Request) {
@@ -682,6 +934,65 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ListTradeTags operation middleware
+func (siw *ServerInterfaceWrapper) ListTradeTags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTradeTags(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTradeTag operation middleware
+func (siw *ServerInterfaceWrapper) CreateTradeTag(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateTradeTagParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTradeTag(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListInvites operation middleware
 func (siw *ServerInterfaceWrapper) ListInvites(w http.ResponseWriter, r *http.Request) {
 
@@ -753,6 +1064,238 @@ func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateInvite(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNetwork operation middleware
+func (siw *ServerInterfaceWrapper) ListNetwork(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNetwork(w, r, ws)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateNetworkEntry operation middleware
+func (siw *ServerInterfaceWrapper) UpdateNetworkEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "provider" -------------
+	var provider openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateNetworkEntryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateNetworkEntry(w, r, ws, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSites operation middleware
+func (siw *ServerInterfaceWrapper) ListSites(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSites(w, r, ws)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSite operation middleware
+func (siw *ServerInterfaceWrapper) CreateSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSiteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSite(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSite operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "site" -------------
+	var site openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "site", chi.URLParam(r, "site"), &site, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "site", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSiteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSite(w, r, ws, site, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -964,11 +1507,74 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/invites/{token}/accept", wrapper.AcceptInvite)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/trade-tags", wrapper.ListTradeTags)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/trade-tags", wrapper.CreateTradeTag)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/addresses", wrapper.SearchAddresses)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/providers", wrapper.ListNetwork)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/w/{ws}/providers/{provider}", wrapper.UpdateNetworkEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/sites", wrapper.ListSites)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/sites", wrapper.CreateSite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/w/{ws}/sites/{site}", wrapper.UpdateSite)
+	})
 
 	return r
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type SearchAddressesRequestObject struct {
+	Params SearchAddressesParams
+}
+
+type SearchAddressesResponseObject interface {
+	VisitSearchAddressesResponse(w http.ResponseWriter) error
+}
+
+type SearchAddresses200JSONResponse []Address
+
+func (response SearchAddresses200JSONResponse) VisitSearchAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAddressesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SearchAddressesdefaultApplicationProblemPlusJSONResponse) VisitSearchAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type RequestOtpRequestObject struct {
 	Params RequestOtpParams
@@ -1202,6 +1808,84 @@ func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeRespons
 	return err
 }
 
+type ListTradeTagsRequestObject struct {
+}
+
+type ListTradeTagsResponseObject interface {
+	VisitListTradeTagsResponse(w http.ResponseWriter) error
+}
+
+type ListTradeTags200JSONResponse []TradeTag
+
+func (response ListTradeTags200JSONResponse) VisitListTradeTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTradeTagsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListTradeTagsdefaultApplicationProblemPlusJSONResponse) VisitListTradeTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTradeTagRequestObject struct {
+	Params CreateTradeTagParams
+	Body   *CreateTradeTagJSONRequestBody
+}
+
+type CreateTradeTagResponseObject interface {
+	VisitCreateTradeTagResponse(w http.ResponseWriter) error
+}
+
+type CreateTradeTag201JSONResponse TradeTag
+
+func (response CreateTradeTag201JSONResponse) VisitCreateTradeTagResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTradeTagdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateTradeTagdefaultApplicationProblemPlusJSONResponse) VisitCreateTradeTagResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListInvitesRequestObject struct {
 	Ws Workspace `json:"ws"`
 }
@@ -1271,6 +1955,209 @@ type CreateInvitedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateInvitedefaultApplicationProblemPlusJSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNetworkRequestObject struct {
+	Ws Workspace `json:"ws"`
+}
+
+type ListNetworkResponseObject interface {
+	VisitListNetworkResponse(w http.ResponseWriter) error
+}
+
+type ListNetwork200JSONResponse []NetworkEntry
+
+func (response ListNetwork200JSONResponse) VisitListNetworkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNetworkdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListNetworkdefaultApplicationProblemPlusJSONResponse) VisitListNetworkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNetworkEntryRequestObject struct {
+	Ws       Workspace          `json:"ws"`
+	Provider openapi_types.UUID `json:"provider"`
+	Params   UpdateNetworkEntryParams
+	Body     *UpdateNetworkEntryJSONRequestBody
+}
+
+type UpdateNetworkEntryResponseObject interface {
+	VisitUpdateNetworkEntryResponse(w http.ResponseWriter) error
+}
+
+type UpdateNetworkEntry200JSONResponse NetworkEntry
+
+func (response UpdateNetworkEntry200JSONResponse) VisitUpdateNetworkEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNetworkEntrydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateNetworkEntrydefaultApplicationProblemPlusJSONResponse) VisitUpdateNetworkEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitesRequestObject struct {
+	Ws Workspace `json:"ws"`
+}
+
+type ListSitesResponseObject interface {
+	VisitListSitesResponse(w http.ResponseWriter) error
+}
+
+type ListSites200JSONResponse []Site
+
+func (response ListSites200JSONResponse) VisitListSitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListSitesdefaultApplicationProblemPlusJSONResponse) VisitListSitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRequestObject struct {
+	Ws     Workspace `json:"ws"`
+	Params CreateSiteParams
+	Body   *CreateSiteJSONRequestBody
+}
+
+type CreateSiteResponseObject interface {
+	VisitCreateSiteResponse(w http.ResponseWriter) error
+}
+
+type CreateSite201JSONResponse Site
+
+func (response CreateSite201JSONResponse) VisitCreateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateSitedefaultApplicationProblemPlusJSONResponse) VisitCreateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRequestObject struct {
+	Ws     Workspace          `json:"ws"`
+	Site   openapi_types.UUID `json:"site"`
+	Params UpdateSiteParams
+	Body   *UpdateSiteJSONRequestBody
+}
+
+type UpdateSiteResponseObject interface {
+	VisitUpdateSiteResponse(w http.ResponseWriter) error
+}
+
+type UpdateSite200JSONResponse Site
+
+func (response UpdateSite200JSONResponse) VisitUpdateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateSitedefaultApplicationProblemPlusJSONResponse) VisitUpdateSiteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -1362,6 +2249,9 @@ func (response CreateWorkspacedefaultApplicationProblemPlusJSONResponse) VisitCr
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// SearchAddresses Search RÚIAN addresses
+	// (GET /v1/addresses)
+	SearchAddresses(ctx context.Context, request SearchAddressesRequestObject) (SearchAddressesResponseObject, error)
 	// RequestOtp Send a one-time sign-in code by SMS
 	// (POST /v1/auth/otp/request)
 	RequestOtp(ctx context.Context, request RequestOtpRequestObject) (RequestOtpResponseObject, error)
@@ -1380,12 +2270,33 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ListTradeTags Trades, global ones and those of my workspaces
+	// (GET /v1/trade-tags)
+	ListTradeTags(ctx context.Context, request ListTradeTagsRequestObject) (ListTradeTagsResponseObject, error)
+	// CreateTradeTag Add a trade to a workspace and use it at once (B4)
+	// (POST /v1/trade-tags)
+	CreateTradeTag(ctx context.Context, request CreateTradeTagRequestObject) (CreateTradeTagResponseObject, error)
 	// ListInvites Invitations of a workspace (owner, coordinator)
 	// (GET /v1/w/{ws}/invites)
 	ListInvites(ctx context.Context, request ListInvitesRequestObject) (ListInvitesResponseObject, error)
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// ListNetwork Craftsmen in the workspace's network (added by invitation)
+	// (GET /v1/w/{ws}/providers)
+	ListNetwork(ctx context.Context, request ListNetworkRequestObject) (ListNetworkResponseObject, error)
+	// UpdateNetworkEntry Change the workspace's private view of a craftsman
+	// (PATCH /v1/w/{ws}/providers/{provider})
+	UpdateNetworkEntry(ctx context.Context, request UpdateNetworkEntryRequestObject) (UpdateNetworkEntryResponseObject, error)
+	// ListSites Sites of the workspace
+	// (GET /v1/w/{ws}/sites)
+	ListSites(ctx context.Context, request ListSitesRequestObject) (ListSitesResponseObject, error)
+	// CreateSite Add a site from a RÚIAN address or a map point
+	// (POST /v1/w/{ws}/sites)
+	CreateSite(ctx context.Context, request CreateSiteRequestObject) (CreateSiteResponseObject, error)
+	// UpdateSite Change geofence radius and notes of a site
+	// (PATCH /v1/w/{ws}/sites/{site})
+	UpdateSite(ctx context.Context, request UpdateSiteRequestObject) (UpdateSiteResponseObject, error)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
@@ -1431,6 +2342,32 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// SearchAddresses operation middleware
+func (sh *strictHandler) SearchAddresses(w http.ResponseWriter, r *http.Request, params SearchAddressesParams) {
+	var request SearchAddressesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchAddresses(ctx, request.(SearchAddressesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchAddresses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchAddressesResponseObject); ok {
+		if err := validResponse.VisitSearchAddressesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // RequestOtp operation middleware
@@ -1600,6 +2537,63 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListTradeTags operation middleware
+func (sh *strictHandler) ListTradeTags(w http.ResponseWriter, r *http.Request) {
+	var request ListTradeTagsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListTradeTags(ctx, request.(ListTradeTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTradeTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTradeTagsResponseObject); ok {
+		if err := validResponse.VisitListTradeTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTradeTag operation middleware
+func (sh *strictHandler) CreateTradeTag(w http.ResponseWriter, r *http.Request, params CreateTradeTagParams) {
+	var request CreateTradeTagRequestObject
+
+	request.Params = params
+
+	var body CreateTradeTagJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateTradeTag(ctx, request.(CreateTradeTagRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTradeTag")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTradeTagResponseObject); ok {
+		if err := validResponse.VisitCreateTradeTagResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListInvites operation middleware
 func (sh *strictHandler) ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace) {
 	var request ListInvitesRequestObject
@@ -1653,6 +2647,162 @@ func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, ws
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
 		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNetwork operation middleware
+func (sh *strictHandler) ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	var request ListNetworkRequestObject
+
+	request.Ws = ws
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListNetwork(ctx, request.(ListNetworkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNetwork")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNetworkResponseObject); ok {
+		if err := validResponse.VisitListNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateNetworkEntry operation middleware
+func (sh *strictHandler) UpdateNetworkEntry(w http.ResponseWriter, r *http.Request, ws Workspace, provider openapi_types.UUID, params UpdateNetworkEntryParams) {
+	var request UpdateNetworkEntryRequestObject
+
+	request.Ws = ws
+	request.Provider = provider
+	request.Params = params
+
+	var body UpdateNetworkEntryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateNetworkEntry(ctx, request.(UpdateNetworkEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateNetworkEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateNetworkEntryResponseObject); ok {
+		if err := validResponse.VisitUpdateNetworkEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSites operation middleware
+func (sh *strictHandler) ListSites(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	var request ListSitesRequestObject
+
+	request.Ws = ws
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSites(ctx, request.(ListSitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSites")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSitesResponseObject); ok {
+		if err := validResponse.VisitListSitesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSite operation middleware
+func (sh *strictHandler) CreateSite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateSiteParams) {
+	var request CreateSiteRequestObject
+
+	request.Ws = ws
+	request.Params = params
+
+	var body CreateSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSite(ctx, request.(CreateSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSiteResponseObject); ok {
+		if err := validResponse.VisitCreateSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSite operation middleware
+func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams) {
+	var request UpdateSiteRequestObject
+
+	request.Ws = ws
+	request.Site = site
+	request.Params = params
+
+	var body UpdateSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSite(ctx, request.(UpdateSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSiteResponseObject); ok {
+		if err := validResponse.VisitUpdateSiteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -1722,46 +2872,62 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"o/w6lr89NAuKaW7jTMTBSdDTzcf/AgAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
