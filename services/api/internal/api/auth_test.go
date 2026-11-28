@@ -94,7 +94,7 @@ func (hs *harness) do(method, path, key, token string, body any) (int, map[strin
 	req := httptest.NewRequest(method, path, &buf)
 	req.Header.Set("Content-Type", "application/json")
 	if key != "" {
-		req.Header.Set("Idempotency-Key", key)
+		req.Header.Set("Idempotency-Key", "test-key-"+key)
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

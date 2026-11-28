@@ -46,6 +46,17 @@ func Pool(t *testing.T) *pgxpool.Pool {
 		_, _ = admin.Exec(context.Background(), "DROP DATABASE "+name+" WITH (FORCE)")
 		admin.Close()
 	})
+	// Roles are cluster-wide: test packages running in parallel would race
+	// on CREATE ROLE, so migrations take a lock in the admin database.
+	conn, err := admin.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock(7346)"); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = conn.Exec(ctx, "SELECT pg_advisory_unlock(7346)") }()
 	if err := app.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
