@@ -18,6 +18,8 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/app"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/config"
+	"github.com/lioilsources/megajob/services/api/internal/messages"
+	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
 func main() {
@@ -40,7 +42,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	renderer, err := auth.NewRenderer()
+	renderer, err := messages.NewRenderer()
 	if err != nil {
 		return err
 	}
@@ -50,7 +52,10 @@ func run(log *slog.Logger) error {
 	}
 	authSvc := &auth.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, NewCode: auth.NewCode,
 		Log: log, Cfg: auth.DefaultConfig}
-	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc,
+	wsCfg := workspaces.DefaultConfig
+	wsCfg.PublicURL = cfg.PublicURL
+	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}
+	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc, Workspaces: wsSvc,
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type IdempotencyKey struct {
@@ -17,6 +18,22 @@ type IdempotencyKey struct {
 	Status      int32
 	Response    []byte
 	CreatedAt   time.Time
+}
+
+type Invite struct {
+	ID          uuid.UUID
+	OrgID       uuid.UUID
+	Kind        string
+	MemberRole  *string
+	Phone       string
+	ProjectID   *uuid.UUID
+	ContactRole *string
+	TokenHash   []byte
+	InvitedBy   uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	AcceptedAt  *time.Time
+	AcceptedBy  *uuid.UUID
 }
 
 type LoginCode struct {
@@ -47,6 +64,26 @@ type Organization struct {
 	DeletedAt        *time.Time
 }
 
+type Provider struct {
+	ID         uuid.UUID
+	LegalName  string
+	Ico        *string
+	Kind       string
+	VerifiedAt *time.Time
+	CreatedAt  time.Time
+}
+
+type ProviderMember struct {
+	ID                          uuid.UUID
+	ProviderID                  uuid.UUID
+	UserID                      uuid.UUID
+	DisplayName                 string
+	IsLead                      bool
+	BusyVisibleToMyCoordinators bool
+	ShareAvailabilityNetwork    bool
+	CreatedAt                   time.Time
+}
+
 type Session struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
@@ -70,4 +107,14 @@ type User struct {
 type UserRole struct {
 	UserID uuid.UUID
 	Role   string
+}
+
+type WorkspaceProvider struct {
+	OrgID         uuid.UUID
+	ProviderID    uuid.UUID
+	Status        string
+	PrivateNote   string
+	PrivateRating pgtype.Int4
+	AgreedRates   []byte
+	AddedAt       time.Time
 }

@@ -35,16 +35,3 @@ func TestCodeAndToken(t *testing.T) {
 		t.Fatal("code hash ignores phone")
 	}
 }
-
-func TestRendererHasAllLocales(t *testing.T) {
-	r, err := NewRenderer()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, l := range Locales {
-		m, err := r.Render("sms", "+420777123456", l, "login_code", map[string]any{"Code": "123456", "Minutes": 5})
-		if err != nil || len(m.Text) == 0 {
-			t.Fatalf("%s: %v", l, err)
-		}
-	}
-}

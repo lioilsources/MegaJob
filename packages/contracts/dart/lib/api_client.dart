@@ -184,10 +184,22 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Health':
           return Health.fromJson(value);
+        case 'Invite':
+          return Invite.fromJson(value);
+        case 'InviteAccepted':
+          return InviteAccepted.fromJson(value);
+        case 'InviteCreate':
+          return InviteCreate.fromJson(value);
+        case 'InviteKind':
+          return InviteKindTypeTransformer().decode(value);
+        case 'InvitePreview':
+          return InvitePreview.fromJson(value);
         case 'Locale':
           return LocaleTypeTransformer().decode(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'MemberRole':
+          return MemberRoleTypeTransformer().decode(value);
         case 'OtpRequest':
           return OtpRequest.fromJson(value);
         case 'OtpRequested':
@@ -198,6 +210,8 @@ class ApiClient {
           return Problem.fromJson(value);
         case 'Session':
           return Session.fromJson(value);
+        case 'WorkspaceCreate':
+          return WorkspaceCreate.fromJson(value);
         case 'WorkspaceRole':
           return WorkspaceRole.fromJson(value);
         default:

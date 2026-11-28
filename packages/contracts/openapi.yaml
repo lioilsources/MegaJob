@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -96,6 +96,127 @@ paths:
                 $ref: "#/components/schemas/Me"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: Workspaces of the caller with the caller's role
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Workspaces.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkspaceRole"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace; the caller becomes its owner
+      tags: [workspaces]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceRole"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/invites:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: listInvites
+      summary: Invitations of a workspace (owner, coordinator)
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invite"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createInvite
+      summary: Invite a craftsman or a colleague by SMS link (owner, coordinator)
+      tags: [workspaces]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteCreate"
+      responses:
+        "201":
+          description: Created and sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/{token}:
+    parameters:
+      - $ref: "#/components/parameters/InviteToken"
+    get:
+      operationId: getInvite
+      summary: What the SMS link invites to (no sign-in needed)
+      tags: [workspaces]
+      responses:
+        "200":
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreview"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/{token}/accept:
+    parameters:
+      - $ref: "#/components/parameters/InviteToken"
+    post:
+      operationId: acceptInvite
+      summary: Accept an invitation with the invited phone number
+      description: Accepting twice answers the same. No IČO is needed (B5).
+      tags: [workspaces]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteAccepted"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearer:
@@ -112,6 +233,21 @@ components:
         type: string
         minLength: 8
         maxLength: 128
+    Workspace:
+      name: ws
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InviteToken:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 20
+        maxLength: 100
   responses:
     Problem:
       description: Error (RFC 9457).
@@ -207,6 +343,82 @@ components:
         role:
           type: string
           enum: [owner, coordinator, viewer]
+    WorkspaceCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    InviteKind:
+      type: string
+      description: provider = craftsman or crew; member = colleague in the workspace.
+      enum: [provider, member]
+    MemberRole:
+      type: string
+      enum: [coordinator, viewer]
+    InviteCreate:
+      type: object
+      required: [kind, phone]
+      properties:
+        kind:
+          $ref: "#/components/schemas/InviteKind"
+        phone:
+          type: string
+          maxLength: 32
+        member_role:
+          $ref: "#/components/schemas/MemberRole"
+        locale:
+          $ref: "#/components/schemas/Locale"
+    Invite:
+      type: object
+      required: [id, kind, phone, created_at, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/InviteKind"
+        member_role:
+          $ref: "#/components/schemas/MemberRole"
+        phone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        accepted_at:
+          type: string
+          format: date-time
+    InvitePreview:
+      type: object
+      required: [workspace_name, kind, phone_hint, status]
+      properties:
+        workspace_name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/InviteKind"
+        phone_hint:
+          type: string
+          description: The invited number with the middle digits hidden.
+          example: "+420 *** *** 456"
+        status:
+          type: string
+          enum: [open, accepted, expired]
+    InviteAccepted:
+      type: object
+      required: [kind, workspace_id, workspace_name]
+      properties:
+        kind:
+          $ref: "#/components/schemas/InviteKind"
+        workspace_id:
+          type: string
+          format: uuid
+        workspace_name:
+          type: string
     Locale:
       type: string
       enum: [cs, uk, en]

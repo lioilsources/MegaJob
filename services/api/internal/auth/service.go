@@ -1,11 +1,8 @@
 package auth
 
 import (
-	"bytes"
 	"context"
 	"crypto/subtle"
-	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -21,19 +18,11 @@ import (
 	"github.com/lioilsources/ol1n_platform_kit/principal"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
+	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/db"
+	"github.com/lioilsources/megajob/services/api/internal/idem"
+	"github.com/lioilsources/megajob/services/api/internal/messages"
 )
-
-//go:embed messages/*.json
-var messages embed.FS
-
-// Locales are the supported user locales; the first is the default.
-var Locales = []string{"cs", "uk", "en"}
-
-// NewRenderer parses the SMS templates.
-func NewRenderer() (*notify.Renderer, error) {
-	return notify.NewRenderer(notify.RendererConfig{FS: messages, Dir: "messages", Locales: Locales})
-}
 
 // Config holds the limits of phone sign-in.
 type Config struct {
@@ -66,17 +55,6 @@ type Service struct {
 	Cfg      Config
 }
 
-// Error is an expected failure with an HTTP status and a stable code.
-type Error struct {
-	Status     int
-	Code       string
-	RetryAfter int // seconds, 0 if not applicable
-}
-
-func (e *Error) Error() string { return e.Code }
-
-var errKeyReuse = &Error{Status: http.StatusUnprocessableEntity, Code: "idempotency_key_reused"}
-
 // Requested is the answer to a code request.
 type Requested struct {
 	Phone       string `json:"phone"`
@@ -89,9 +67,9 @@ type Requested struct {
 func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) (Requested, error) {
 	phone, err := NormalizePhone(phoneIn)
 	if err != nil {
-		return Requested{}, &Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
+		return Requested{}, &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
 	}
-	locale = pickLocale(locale)
+	locale = messages.Locale(locale)
 	scope := "otp.request:" + phone
 	reqHash := Hash(phone + "\x00" + locale)
 	var out Requested
@@ -100,14 +78,14 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 		if err := q.XactLock(ctx, scope); err != nil {
 			return fmt.Errorf("lock: %w", err)
 		}
-		if replay, err := replayed(ctx, q, scope, key, reqHash, &out); err != nil || replay {
+		if replay, err := idem.Replayed(ctx, q, scope, key, reqHash, &out); err != nil || replay {
 			return err
 		}
 		now := s.Now()
 		last, err := q.LastLoginCodeAt(ctx, phone)
 		switch {
 		case err == nil && now.Sub(last) < s.Cfg.ResendAfter:
-			return &Error{Status: http.StatusTooManyRequests, Code: "resend_too_soon", RetryAfter: seconds(s.Cfg.ResendAfter - now.Sub(last))}
+			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "resend_too_soon", RetryAfter: seconds(s.Cfg.ResendAfter - now.Sub(last))}
 		case err != nil && !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("last code: %w", err)
 		}
@@ -116,7 +94,7 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 			return fmt.Errorf("count codes: %w", err)
 		}
 		if int(n) >= s.Cfg.MaxCodesPerHour {
-			return &Error{Status: http.StatusTooManyRequests, Code: "too_many_codes", RetryAfter: 3600}
+			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_codes", RetryAfter: 3600}
 		}
 		code, err := s.NewCode()
 		if err != nil {
@@ -137,10 +115,10 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 		// Sent before commit: if the SMS fails, no code is left behind.
 		if err := s.Sender.Send(ctx, msg); err != nil {
 			s.log().Error("send login code", "err", err)
-			return &Error{Status: http.StatusServiceUnavailable, Code: "sms_unavailable"}
+			return &apperr.Error{Status: http.StatusServiceUnavailable, Code: "sms_unavailable"}
 		}
 		out = Requested{Phone: phone, ExpiresIn: seconds(s.Cfg.CodeTTL), ResendAfter: seconds(s.Cfg.ResendAfter)}
-		return remember(ctx, q, scope, key, reqHash, http.StatusAccepted, out, now)
+		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusAccepted, out, now)
 	})
 	return out, err
 }
@@ -166,13 +144,13 @@ type verifyRecord struct {
 func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Session, error) {
 	phone, err := NormalizePhone(in.Phone)
 	if err != nil {
-		return Session{}, &Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
+		return Session{}, &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
 	}
 	ttl := s.ttl(in.Client)
 	scope := "otp.verify:" + phone
 	reqHash := Hash(phone + "\x00" + in.Code + "\x00" + in.Client)
 	var out Session
-	var fail *Error // committed failures (a wrong guess is counted)
+	var fail *apperr.Error // committed failures (a wrong guess is counted)
 	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if err := q.XactLock(ctx, scope); err != nil {
@@ -180,7 +158,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		}
 		now := s.Now()
 		var rec verifyRecord
-		if replay, err := replayed(ctx, q, scope, key, reqHash, &rec); err != nil {
+		if replay, err := idem.Replayed(ctx, q, scope, key, reqHash, &rec); err != nil {
 			return err
 		} else if replay {
 			token, err := NewToken()
@@ -190,7 +168,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 			r, err := q.RotateSessionToken(ctx, db.RotateSessionTokenParams{TokenHash: Hash(token), Now: now,
 				ExpiresAt: now.Add(ttl), ID: rec.SessionID})
 			if errors.Is(err, pgx.ErrNoRows) {
-				return &Error{Status: http.StatusConflict, Code: "session_ended"}
+				return &apperr.Error{Status: http.StatusConflict, Code: "session_ended"}
 			} else if err != nil {
 				return fmt.Errorf("rotate session: %w", err)
 			}
@@ -199,17 +177,17 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		}
 		c, err := q.OpenLoginCode(ctx, db.OpenLoginCodeParams{Phone: phone, Now: now})
 		if errors.Is(err, pgx.ErrNoRows) {
-			fail = &Error{Status: http.StatusBadRequest, Code: "code_expired"}
+			fail = &apperr.Error{Status: http.StatusBadRequest, Code: "code_expired"}
 			return nil
 		} else if err != nil {
 			return fmt.Errorf("open code: %w", err)
 		}
 		if int(c.Attempts) >= s.Cfg.MaxAttempts {
-			fail = &Error{Status: http.StatusTooManyRequests, Code: "too_many_attempts"}
+			fail = &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_attempts"}
 			return nil
 		}
 		if subtle.ConstantTimeCompare(c.CodeHash, codeHash(phone, in.Code)) != 1 {
-			fail = &Error{Status: http.StatusBadRequest, Code: "invalid_code"}
+			fail = &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_code"}
 			if err := q.BumpLoginCodeAttempts(ctx, c.ID); err != nil {
 				return fmt.Errorf("bump attempts: %w", err)
 			}
@@ -218,7 +196,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		if err := q.UseLoginCode(ctx, db.UseLoginCodeParams{Now: now, ID: c.ID}); err != nil {
 			return fmt.Errorf("use code: %w", err)
 		}
-		if err := q.EnsureUser(ctx, db.EnsureUserParams{Phone: phone, Locale: pickLocale(in.Locale)}); err != nil {
+		if err := q.EnsureUser(ctx, db.EnsureUserParams{Phone: phone, Locale: messages.Locale(in.Locale)}); err != nil {
 			return fmt.Errorf("ensure user: %w", err)
 		}
 		u, err := q.UserByPhone(ctx, phone)
@@ -239,7 +217,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 			return fmt.Errorf("audit: %w", err)
 		}
 		out = Session{Token: token, ExpiresAt: now.Add(ttl), UserID: u.ID}
-		return remember(ctx, q, scope, key, reqHash, http.StatusOK, verifyRecord{SessionID: sid}, now)
+		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusOK, verifyRecord{SessionID: sid}, now)
 	})
 	if err != nil {
 		return Session{}, err
@@ -322,45 +300,6 @@ func (s *Service) ttl(client string) time.Duration {
 		return s.Cfg.MobileTTL
 	}
 	return s.Cfg.WebTTL
-}
-
-// replayed loads a stored answer for (scope, key) into out. A key reused with
-// a different request is an error.
-func replayed(ctx context.Context, q *db.Queries, scope, key string, reqHash []byte, out any) (bool, error) {
-	prev, err := q.GetIdempotency(ctx, db.GetIdempotencyParams{Scope: scope, Key: key})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	} else if err != nil {
-		return false, fmt.Errorf("idempotency: %w", err)
-	}
-	if !bytes.Equal(prev.RequestHash, reqHash) {
-		return false, errKeyReuse
-	}
-	if err := json.Unmarshal(prev.Response, out); err != nil {
-		return false, fmt.Errorf("idempotency response: %w", err)
-	}
-	return true, nil
-}
-
-func remember(ctx context.Context, q *db.Queries, scope, key string, reqHash []byte, status int, v any, now time.Time) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	if err := q.PutIdempotency(ctx, db.PutIdempotencyParams{Scope: scope, Key: key, RequestHash: reqHash,
-		Status: int32(status), Response: b, CreatedAt: now}); err != nil {
-		return fmt.Errorf("store idempotency: %w", err)
-	}
-	return nil
-}
-
-func pickLocale(l string) string {
-	for _, x := range Locales {
-		if l == x {
-			return l
-		}
-	}
-	return Locales[0]
 }
 
 func seconds(d time.Duration) int { return int(math.Ceil(d.Seconds())) }
