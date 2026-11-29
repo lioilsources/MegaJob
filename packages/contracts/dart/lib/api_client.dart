@@ -250,6 +250,16 @@ class ApiClient {
           return ProjectStatusTypeTransformer().decode(value);
         case 'Session':
           return Session.fromJson(value);
+        case 'Shift':
+          return Shift.fromJson(value);
+        case 'ShiftCreate':
+          return ShiftCreate.fromJson(value);
+        case 'ShiftKind':
+          return ShiftKindTypeTransformer().decode(value);
+        case 'ShiftPatch':
+          return ShiftPatch.fromJson(value);
+        case 'ShiftStatus':
+          return ShiftStatusTypeTransformer().decode(value);
         case 'Site':
           return Site.fromJson(value);
         case 'SiteCreate':

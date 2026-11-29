@@ -487,6 +487,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/projects/{project}/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Shifts of a job by day and time */
+        get: operations["listShifts"];
+        put?: never;
+        /**
+         * Offer a shift to a craftsman of the network (owner, coordinator)
+         * @description A new shift is offered (C1). The craftsman accepts or declines; declining has no effect.
+         */
+        post: operations["createShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/shifts/{shift}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change, offer again or cancel a shift (owner, coordinator)
+         * @description Date, time and craftsman change only while nobody holds the shift
+         *     (offered, declined, released). Another craftsman for a declined or
+         *     released shift offers it again. Cancelling needs a reason.
+         */
+        patch: operations["updateShift"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -853,6 +903,86 @@ export interface components {
              */
             parent_id?: string;
             position: number;
+        };
+        /**
+         * @description micro (up to 2 h), half, day, block_day (one of several consecutive days).
+         * @enum {string}
+         */
+        ShiftKind: "micro" | "half" | "day" | "block_day";
+        /** @enum {string} */
+        ShiftStatus: "offered" | "held" | "firm" | "en_route" | "checked_in" | "checked_out" | "declined" | "released" | "no_show" | "cancelled";
+        Shift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            node_id?: string;
+            node_title?: string;
+            /** Format: uuid */
+            provider_id: string;
+            /** Format: uuid */
+            member_id: string;
+            member_name: string;
+            /** Format: date */
+            planned_date: string;
+            /** @example 07:30 */
+            window_start: string;
+            /** @example 07:30 */
+            window_end: string;
+            kind: components["schemas"]["ShiftKind"];
+            task_summary: string;
+            tasks: string[];
+            status: components["schemas"]["ShiftStatus"];
+            /** Format: date-time */
+            firm_at?: string;
+            release_reason?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ShiftCreate: {
+            /**
+             * Format: uuid
+             * @description The outline node the shift works on.
+             */
+            node_id?: string;
+            /** Format: uuid */
+            provider_id: string;
+            /**
+             * Format: uuid
+             * @description Absent picks the crew's lead.
+             */
+            member_id?: string;
+            /** Format: date */
+            planned_date: string;
+            /** @example 07:30 */
+            window_start: string;
+            /** @example 07:30 */
+            window_end: string;
+            kind: components["schemas"]["ShiftKind"];
+            task_summary?: string;
+            tasks?: string[];
+        };
+        ShiftPatch: {
+            /** Format: uuid */
+            node_id?: string;
+            clear_node?: boolean;
+            /** Format: uuid */
+            provider_id?: string;
+            /** Format: uuid */
+            member_id?: string;
+            /** Format: date */
+            planned_date?: string;
+            /** @example 07:30 */
+            window_start?: string;
+            /** @example 07:30 */
+            window_end?: string;
+            kind?: components["schemas"]["ShiftKind"];
+            task_summary?: string;
+            tasks?: string[];
+            cancel?: boolean;
+            /** @description Required with cancel. */
+            reason?: string;
         };
         /** @enum {string} */
         Locale: "cs" | "uk" | "en";
@@ -1772,6 +1902,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutlineNode"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftCreate"];
+            };
+        };
+        responses: {
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftPatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
                 };
             };
             default: components["responses"]["Problem"];

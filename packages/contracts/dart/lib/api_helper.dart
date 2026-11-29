@@ -79,6 +79,12 @@ String parameterToString(dynamic value) {
   if (value is ProjectStatus) {
     return ProjectStatusTypeTransformer().encode(value).toString();
   }
+  if (value is ShiftKind) {
+    return ShiftKindTypeTransformer().encode(value).toString();
+  }
+  if (value is ShiftStatus) {
+    return ShiftStatusTypeTransformer().encode(value).toString();
+  }
   return value.toString();
 }
 

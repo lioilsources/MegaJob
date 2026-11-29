@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type IdempotencyKey struct {
@@ -137,6 +138,26 @@ type Session struct {
 	LastSeenAt time.Time
 	ExpiresAt  time.Time
 	RevokedAt  *time.Time
+}
+
+type Shift struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	ProjectID     uuid.UUID
+	NodeID        *uuid.UUID
+	ProviderID    uuid.UUID
+	MemberID      uuid.UUID
+	PlannedDate   time.Time
+	WindowStart   pgtype.Time
+	WindowEnd     pgtype.Time
+	Kind          string
+	TaskSummary   string
+	Tasks         []byte
+	Status        string
+	FirmAt        *time.Time
+	ReleaseReason *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type Site struct {

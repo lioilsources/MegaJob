@@ -500,7 +500,8 @@ func (s *Service) Move(ctx context.Context, userID, orgID, projectID, nodeID uui
 	return out, err
 }
 
-// Delete removes a node with its subtree; later siblings move one up.
+// Delete removes a node with its subtree; later siblings move one up. A
+// subtree with live shifts stays: cancel or move the shifts first.
 // Deleting a missing node succeeds, so retries are harmless.
 func (s *Service) Delete(ctx context.Context, userID, orgID, projectID, nodeID uuid.UUID) error {
 	return s.write(ctx, userID, orgID, projectID, func(q *db.Queries, tx pgx.Tx, a access) error {
@@ -512,6 +513,13 @@ func (s *Service) Delete(ctx context.Context, userID, orgID, projectID, nodeID u
 		}
 		if !a.canEdit(nodeID) {
 			return apperr.New(http.StatusForbidden, "outside_delegation")
+		}
+		live, err := q.LiveShiftsUnder(ctx, nodeID)
+		if err != nil {
+			return fmt.Errorf("live shifts: %w", err)
+		}
+		if live > 0 {
+			return apperr.New(http.StatusConflict, "node_has_shifts")
 		}
 		sub, err := q.SubtreeIDs(ctx, db.SubtreeIDsParams{ProjectID: projectID, ID: nodeID})
 		if err != nil {
