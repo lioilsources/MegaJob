@@ -182,6 +182,8 @@ class ApiClient {
           return valueString == 'true' || valueString == '1';
         case 'DateTime':
           return value is DateTime ? value : DateTime.tryParse(value);
+        case 'Address':
+          return Address.fromJson(value);
         case 'Health':
           return Health.fromJson(value);
         case 'Invite':
@@ -200,6 +202,12 @@ class ApiClient {
           return Me.fromJson(value);
         case 'MemberRole':
           return MemberRoleTypeTransformer().decode(value);
+        case 'NetworkEntry':
+          return NetworkEntry.fromJson(value);
+        case 'NetworkPatch':
+          return NetworkPatch.fromJson(value);
+        case 'NetworkStatus':
+          return NetworkStatusTypeTransformer().decode(value);
         case 'OtpRequest':
           return OtpRequest.fromJson(value);
         case 'OtpRequested':
@@ -210,6 +218,16 @@ class ApiClient {
           return Problem.fromJson(value);
         case 'Session':
           return Session.fromJson(value);
+        case 'Site':
+          return Site.fromJson(value);
+        case 'SiteCreate':
+          return SiteCreate.fromJson(value);
+        case 'SitePatch':
+          return SitePatch.fromJson(value);
+        case 'TradeTag':
+          return TradeTag.fromJson(value);
+        case 'TradeTagCreate':
+          return TradeTagCreate.fromJson(value);
         case 'WorkspaceCreate':
           return WorkspaceCreate.fromJson(value);
         case 'WorkspaceRole':

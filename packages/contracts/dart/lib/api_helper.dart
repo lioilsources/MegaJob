@@ -64,6 +64,9 @@ String parameterToString(dynamic value) {
   if (value is MemberRole) {
     return MemberRoleTypeTransformer().encode(value).toString();
   }
+  if (value is NetworkStatus) {
+    return NetworkStatusTypeTransformer().encode(value).toString();
+  }
   return value.toString();
 }
 

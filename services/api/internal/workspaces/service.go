@@ -126,19 +126,26 @@ type Invite struct {
 	AcceptedAt *time.Time `json:"accepted_at,omitempty"`
 }
 
-// managerRole checks under row-level security that the caller may manage
-// the workspace. Another workspace looks like a missing one (B1).
-func managerRole(ctx context.Context, q *db.Queries, orgID uuid.UUID) (db.MyRoleRow, error) {
+// MemberRole checks under row-level security that the caller is a member
+// of the workspace. Another workspace looks like a missing one (B1).
+func MemberRole(ctx context.Context, q *db.Queries, orgID uuid.UUID) (db.MyRoleRow, error) {
 	r, err := q.MyRole(ctx, orgID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, apperr.NotFound
 	} else if err != nil {
 		return r, fmt.Errorf("role: %w", err)
 	}
-	if r.Role != "owner" && r.Role != "coordinator" {
+	return r, nil
+}
+
+// ManagerRole is MemberRole for owners and coordinators only; viewers get
+// apperr.Forbidden.
+func ManagerRole(ctx context.Context, q *db.Queries, orgID uuid.UUID) (db.MyRoleRow, error) {
+	r, err := MemberRole(ctx, q, orgID)
+	if err == nil && r.Role != "owner" && r.Role != "coordinator" {
 		return r, apperr.Forbidden
 	}
-	return r, nil
+	return r, err
 }
 
 // CreateInvite records an invitation and sends its link by SMS.
@@ -173,7 +180,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		if err := q.XactLock(ctx, scope); err != nil {
 			return fmt.Errorf("lock: %w", err)
 		}
-		ws, err := managerRole(ctx, q, orgID)
+		ws, err := ManagerRole(ctx, q, orgID)
 		if err != nil {
 			return err
 		}
@@ -223,7 +230,7 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 	var out []Invite
 	err := app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		q := db.New(tx)
-		if _, err := managerRole(ctx, q, orgID); err != nil {
+		if _, err := ManagerRole(ctx, q, orgID); err != nil {
 			return err
 		}
 		rows, err := q.ListInvites(ctx, orgID)

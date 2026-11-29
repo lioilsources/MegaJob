@@ -15,6 +15,10 @@ export type WorkspaceRole = Schemas['WorkspaceRole'];
 export type Invite = Schemas['Invite'];
 export type InvitePreview = Schemas['InvitePreview'];
 export type InviteAccepted = Schemas['InviteAccepted'];
+export type TradeTag = Schemas['TradeTag'];
+export type Address = Schemas['Address'];
+export type NetworkEntry = Schemas['NetworkEntry'];
+export type Site = Schemas['Site'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {
