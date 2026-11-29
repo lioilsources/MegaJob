@@ -265,7 +265,11 @@ func (s *Service) Create(ctx context.Context, userID, orgID, projectID uuid.UUID
 		return Node{}, err
 	}
 	scope := idem.UserScope(userID, "node.create:"+projectID.String())
-	reqHash := auth.Hash(fmt.Sprintf("%v|%s|%s|%v|%v|%v|%v", in.ParentID, in.Kind, title, in.Position, in.TradeTags,
+	reqPos := -1 // append
+	if in.Position != nil {
+		reqPos = *in.Position
+	}
+	reqHash := auth.Hash(fmt.Sprintf("%v|%s|%s|%d|%v|%v|%v", in.ParentID, in.Kind, title, reqPos, in.TradeTags,
 		day(in.PlannedStart), day(in.PlannedEnd)))
 	var out Node
 	err = s.write(ctx, userID, orgID, projectID, func(q *db.Queries, tx pgx.Tx, a access) error {
