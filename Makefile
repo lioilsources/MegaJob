@@ -5,7 +5,7 @@ API := services/api
 -include .env
 export
 
-.PHONY: help setup migrate api worker console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts lint
+.PHONY: help setup migrate api worker console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts test-mobile lint
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -52,7 +52,7 @@ gen-check: gen ## Fail if generated code is out of date
 gen-check-go: gen-go ## gen-check for the Go side only
 	$(call check_clean,$(GEN_GO_PATHS))
 
-test: test-go test-contracts ## All tests (integration tests need TEST_DATABASE_URL)
+test: test-go test-contracts test-mobile ## All tests (integration tests need TEST_DATABASE_URL)
 
 test-go:
 	cd $(API) && go test -race ./...
@@ -60,6 +60,9 @@ test-go:
 test-contracts: ## Contracts and console: type checks, unit tests
 	npm run check
 	npm test
+
+test-mobile: ## Craftsman app: analyze and widget tests
+	cd apps/mobile && flutter pub get && flutter analyze && flutter test
 
 lint: ## go vet + staticcheck
 	cd $(API) && go vet ./... && go tool staticcheck $$(go list ./... | grep -v /internal/api/gen)
