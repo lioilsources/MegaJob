@@ -1,0 +1,391 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+// @dart=2.18
+
+// ignore_for_file: unused_element, unused_import
+// ignore_for_file: always_put_required_named_parameters_first
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: lines_longer_than_80_chars
+
+part of openapi.api;
+
+
+class CraftsmanApi {
+  CraftsmanApi([ApiClient? apiClient]) : apiClient = apiClient ?? defaultApiClient;
+
+  final ApiClient apiClient;
+
+  /// Take an offered shift (Beru)
+  ///
+  /// offered becomes held, or firm when the freeze time has passed (C2).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<Response> acceptShiftWithHttpInfo(String shift, String idempotencyKey,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/accept'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Take an offered shift (Beru)
+  ///
+  /// offered becomes held, or firm when the freeze time has passed (C2).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<CraftShift?> acceptShift(String shift, String idempotencyKey,) async {
+    final response = await acceptShiftWithHttpInfo(shift, idempotencyKey,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'CraftShift',) as CraftShift;
+    
+    }
+    return null;
+  }
+
+  /// Decline an offered shift (Nemůžu)
+  ///
+  /// Declining has no effect on the craftsman beyond the audit record (C1).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<Response> declineShiftWithHttpInfo(String shift, String idempotencyKey,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/decline'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Decline an offered shift (Nemůžu)
+  ///
+  /// Declining has no effect on the craftsman beyond the audit record (C1).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<CraftShift?> declineShift(String shift, String idempotencyKey,) async {
+    final response = await declineShiftWithHttpInfo(shift, idempotencyKey,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'CraftShift',) as CraftShift;
+    
+    }
+    return null;
+  }
+
+  /// What coordinators see of the caller's other work
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getPrivacyWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/me/privacy';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// What coordinators see of the caller's other work
+  Future<Privacy?> getPrivacy() async {
+    final response = await getPrivacyWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Privacy',) as Privacy;
+    
+    }
+    return null;
+  }
+
+  /// The caller's shifts across all workspaces (B2)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [DateTime] from:
+  ///   First day; default today.
+  ///
+  /// * [DateTime] to:
+  ///   Last day; default 14 days after from, at most 62.
+  Future<Response> listMyShiftsWithHttpInfo({ DateTime? from, DateTime? to, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (from != null) {
+      queryParams.addAll(_queryParams('', 'from', from));
+    }
+    if (to != null) {
+      queryParams.addAll(_queryParams('', 'to', to));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// The caller's shifts across all workspaces (B2)
+  ///
+  /// Parameters:
+  ///
+  /// * [DateTime] from:
+  ///   First day; default today.
+  ///
+  /// * [DateTime] to:
+  ///   Last day; default 14 days after from, at most 62.
+  Future<List<CraftShift>?> listMyShifts({ DateTime? from, DateTime? to, }) async {
+    final response = await listMyShiftsWithHttpInfo( from: from, to: to, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<CraftShift>') as List)
+        .cast<CraftShift>()
+        .toList(growable: false);
+
+    }
+    return null;
+  }
+
+  /// Release a held or firm shift
+  ///
+  /// Released from held with one tap; from firm a reason is required. Coordinators are notified (C3).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [ShiftRelease] shiftRelease:
+  Future<Response> releaseShiftWithHttpInfo(String shift, String idempotencyKey, { ShiftRelease? shiftRelease, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/release'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody = shiftRelease;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Release a held or firm shift
+  ///
+  /// Released from held with one tap; from firm a reason is required. Coordinators are notified (C3).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [ShiftRelease] shiftRelease:
+  Future<CraftShift?> releaseShift(String shift, String idempotencyKey, { ShiftRelease? shiftRelease, }) async {
+    final response = await releaseShiftWithHttpInfo(shift, idempotencyKey,  shiftRelease: shiftRelease, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'CraftShift',) as CraftShift;
+    
+    }
+    return null;
+  }
+
+  /// Change what coordinators see of the caller's other work
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [PrivacyPatch] privacyPatch (required):
+  Future<Response> updatePrivacyWithHttpInfo(String idempotencyKey, PrivacyPatch privacyPatch,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/me/privacy';
+
+    // ignore: prefer_final_locals
+    Object? postBody = privacyPatch;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Change what coordinators see of the caller's other work
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [PrivacyPatch] privacyPatch (required):
+  Future<Privacy?> updatePrivacy(String idempotencyKey, PrivacyPatch privacyPatch,) async {
+    final response = await updatePrivacyWithHttpInfo(idempotencyKey, privacyPatch,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Privacy',) as Privacy;
+    
+    }
+    return null;
+  }
+}

@@ -184,12 +184,16 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Address':
           return Address.fromJson(value);
+        case 'BusySlot':
+          return BusySlot.fromJson(value);
         case 'ContactInvite':
           return ContactInvite.fromJson(value);
         case 'ContactNotify':
           return ContactNotify.fromJson(value);
         case 'ContactRole':
           return ContactRoleTypeTransformer().decode(value);
+        case 'CraftShift':
+          return CraftShift.fromJson(value);
         case 'CustomerProject':
           return CustomerProject.fromJson(value);
         case 'Health':
@@ -236,6 +240,10 @@ class ApiClient {
           return OtpVerify.fromJson(value);
         case 'OutlineNode':
           return OutlineNode.fromJson(value);
+        case 'Privacy':
+          return Privacy.fromJson(value);
+        case 'PrivacyPatch':
+          return PrivacyPatch.fromJson(value);
         case 'Problem':
           return Problem.fromJson(value);
         case 'Project':
@@ -258,6 +266,8 @@ class ApiClient {
           return ShiftKindTypeTransformer().decode(value);
         case 'ShiftPatch':
           return ShiftPatch.fromJson(value);
+        case 'ShiftRelease':
+          return ShiftRelease.fromJson(value);
         case 'ShiftStatus':
           return ShiftStatusTypeTransformer().decode(value);
         case 'Site':

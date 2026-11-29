@@ -28,6 +28,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
 - `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.
 - `services/api/internal/shifts`: šichty nabídnuté řemeslníkům (vznik `offered`, úpravy, nové nabídnutí, zrušení s důvodem).
+- `services/api/internal/craft`: strana řemeslníka (šichty napříč prostory, Beru/Nemůžu/Uvolnit, soukromí, zámek held→firm). Řemeslník není členem prostoru: dotazy běží systémově s filtrem na volajícího. `cmd/worker` (River) spouští zámek každou minutu.
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

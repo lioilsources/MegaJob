@@ -537,6 +537,130 @@ export interface paths {
         patch: operations["updateShift"];
         trace?: never;
     };
+    "/v1/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's shifts across all workspaces (B2) */
+        get: operations["listMyShifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an offered shift (Beru)
+         * @description offered becomes held, or firm when the freeze time has passed (C2).
+         */
+        post: operations["acceptShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an offered shift (Nemůžu)
+         * @description Declining has no effect on the craftsman beyond the audit record (C1).
+         */
+        post: operations["declineShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release a held or firm shift
+         * @description Released from held with one tap; from firm a reason is required. Coordinators are notified (C3).
+         */
+        post: operations["releaseShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What coordinators see of the caller's other work */
+        get: operations["getPrivacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change what coordinators see of the caller's other work */
+        patch: operations["updatePrivacy"];
+        trace?: never;
+    };
+    "/v1/w/{ws}/providers/{provider}/busy": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                provider: string;
+            };
+            cookie?: never;
+        };
+        /** When a craftsman of the network is busy elsewhere, only as time (B2) */
+        get: operations["listProviderBusy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -983,6 +1107,56 @@ export interface components {
             cancel?: boolean;
             /** @description Required with cancel. */
             reason?: string;
+        };
+        /** @description A shift as its craftsman sees it. The address shows once the shift is taken. */
+        CraftShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            workspace_name: string;
+            project_title: string;
+            node_title?: string;
+            address_text?: string;
+            access_note?: string;
+            /** Format: date */
+            planned_date: string;
+            /** @example 07:30 */
+            window_start: string;
+            /** @example 07:30 */
+            window_end: string;
+            kind: components["schemas"]["ShiftKind"];
+            task_summary: string;
+            tasks: string[];
+            status: components["schemas"]["ShiftStatus"];
+            /**
+             * Format: date-time
+             * @description From then on a held shift is firm.
+             */
+            freeze_at: string;
+            /** Format: date-time */
+            firm_at?: string;
+        };
+        ShiftRelease: {
+            /** @description Required when the shift is firm. */
+            reason?: string;
+        };
+        Privacy: {
+            /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
+            busy_visible_to_my_coordinators: boolean;
+            share_availability_network: boolean;
+        };
+        PrivacyPatch: {
+            busy_visible_to_my_coordinators?: boolean;
+            share_availability_network?: boolean;
+        };
+        BusySlot: {
+            /** Format: date */
+            planned_date: string;
+            /** @example 07:30 */
+            window_start: string;
+            /** @example 07:30 */
+            window_end: string;
         };
         /** @enum {string} */
         Locale: "cs" | "uk" | "en";
@@ -1989,6 +2163,190 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Shift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyShifts: {
+        parameters: {
+            query?: {
+                /** @description First day; default today. */
+                from?: string;
+                /** @description Last day; default 14 days after from, at most 62. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description By day and time; cancelled shifts left out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CraftShift"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    acceptShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shift after the step (repeating it answers the same). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CraftShift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    declineShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shift after the step (repeating it answers the same). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CraftShift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    releaseShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShiftRelease"];
+            };
+        };
+        responses: {
+            /** @description The shift after the step (repeating it answers the same). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CraftShift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPrivacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Privacy"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePrivacy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyPatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Privacy"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProviderBusy: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Busy slots in other workspaces; empty when the craftsman hides them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusySlot"][];
                 };
             };
             default: components["responses"]["Problem"];
