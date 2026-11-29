@@ -6,5 +6,9 @@
  "invite": {
   "Subject": "Запрошення",
   "Text": "MegaJob: {{.Workspace}} запрошує вас до співпраці. Відкрийте посилання: {{.Link}}"
+ },
+ "invite_customer": {
+  "Subject": "Запрошення до замовлення",
+  "Text": "MegaJob: {{.Workspace}} запрошує вас стежити за замовленням {{.Project}}. Відкрийте посилання: {{.Link}}"
  }
 }

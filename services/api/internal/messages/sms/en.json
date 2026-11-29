@@ -6,5 +6,9 @@
  "invite": {
   "Subject": "Invitation",
   "Text": "MegaJob: {{.Workspace}} invites you to work together. Open the link: {{.Link}}"
+ },
+ "invite_customer": {
+  "Subject": "Job invitation",
+  "Text": "MegaJob: {{.Workspace}} invites you to follow the job {{.Project}}. Open the link: {{.Link}}"
  }
 }

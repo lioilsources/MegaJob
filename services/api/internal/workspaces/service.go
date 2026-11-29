@@ -4,6 +4,7 @@ package workspaces
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -21,6 +22,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/app"
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/contacts"
 	"github.com/lioilsources/megajob/services/api/internal/db"
 	"github.com/lioilsources/megajob/services/api/internal/idem"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
@@ -30,6 +32,7 @@ import (
 const (
 	KindProvider = "provider"
 	KindMember   = "member"
+	KindCustomer = "customer" // a customer contact of one job (C4)
 )
 
 // Config holds invitation limits.
@@ -113,17 +116,21 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, key, name string
 // InviteInput is a new invitation.
 type InviteInput struct {
 	Kind, Phone, MemberRole, Locale string
+	ProjectID                       *uuid.UUID // kind customer only
+	ContactRole                     string     // kind customer only
 }
 
 // Invite is an invitation as coordinators see it (never the token).
 type Invite struct {
-	ID         uuid.UUID  `json:"id"`
-	Kind       string     `json:"kind"`
-	MemberRole *string    `json:"member_role,omitempty"`
-	Phone      string     `json:"phone"`
-	CreatedAt  time.Time  `json:"created_at"`
-	ExpiresAt  time.Time  `json:"expires_at"`
-	AcceptedAt *time.Time `json:"accepted_at,omitempty"`
+	ID          uuid.UUID  `json:"id"`
+	Kind        string     `json:"kind"`
+	MemberRole  *string    `json:"member_role,omitempty"`
+	Phone       string     `json:"phone"`
+	ProjectID   *uuid.UUID `json:"project_id,omitempty"`
+	ContactRole *string    `json:"contact_role,omitempty"`
+	CreatedAt   time.Time  `json:"created_at"`
+	ExpiresAt   time.Time  `json:"expires_at"`
+	AcceptedAt  *time.Time `json:"accepted_at,omitempty"`
 }
 
 // MemberRole checks under row-level security that the caller is a member
@@ -154,12 +161,27 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 	if err != nil {
 		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_phone")
 	}
-	var role *string
+	var role, contactRole *string
+	if in.Kind != KindCustomer && (in.ProjectID != nil || in.ContactRole != "") {
+		return Invite{}, apperr.New(http.StatusBadRequest, "project_not_allowed")
+	}
 	switch in.Kind {
 	case KindProvider:
 		if in.MemberRole != "" {
 			return Invite{}, apperr.New(http.StatusBadRequest, "member_role_not_allowed")
 		}
+	case KindCustomer:
+		if in.MemberRole != "" {
+			return Invite{}, apperr.New(http.StatusBadRequest, "member_role_not_allowed")
+		}
+		if in.ProjectID == nil {
+			return Invite{}, apperr.New(http.StatusBadRequest, "project_required")
+		}
+		if !contacts.Valid(in.ContactRole) {
+			return Invite{}, apperr.New(http.StatusBadRequest, "invalid_contact_role")
+		}
+		r := in.ContactRole
+		contactRole = &r
 	case KindMember:
 		r := in.MemberRole
 		if r == "" {
@@ -173,7 +195,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_kind")
 	}
 	scope := idem.UserScope(userID, "invite.create:"+orgID.String())
-	reqHash := auth.Hash(in.Kind + "\x00" + phone + "\x00" + in.MemberRole)
+	reqHash := auth.Hash(in.Kind + "\x00" + phone + "\x00" + in.MemberRole + "\x00" + in.ContactRole + "\x00" + fmt.Sprint(in.ProjectID))
 	var out Invite
 	err = app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -186,6 +208,16 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		}
 		if replay, err := idem.Replayed(ctx, q, scope, key, reqHash, &out); err != nil || replay {
 			return err
+		}
+		smsKey, smsData := "invite", map[string]any{"Workspace": ws.Name}
+		if in.Kind == KindCustomer {
+			title, err := q.ProjectTitle(ctx, db.ProjectTitleParams{OrgID: orgID, ID: *in.ProjectID})
+			if errors.Is(err, pgx.ErrNoRows) {
+				return apperr.New(http.StatusNotFound, "project_not_found")
+			} else if err != nil {
+				return fmt.Errorf("project: %w", err)
+			}
+			smsKey, smsData["Project"] = "invite_customer", title
 		}
 		now := s.Now()
 		n, err := q.CountInvitesSince(ctx, db.CountInvitesSinceParams{OrgID: orgID, Since: now.Add(-24 * time.Hour)})
@@ -200,16 +232,18 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 			return err
 		}
 		r, err := q.InsertInvite(ctx, db.InsertInviteParams{OrgID: orgID, Kind: in.Kind, MemberRole: role, Phone: phone,
-			TokenHash: auth.Hash(token), InvitedBy: userID, CreatedAt: now, ExpiresAt: now.Add(s.Cfg.InviteTTL)})
+			ProjectID: in.ProjectID, ContactRole: contactRole, TokenHash: auth.Hash(token), InvitedBy: userID,
+			CreatedAt: now, ExpiresAt: now.Add(s.Cfg.InviteTTL)})
 		if err != nil {
 			return fmt.Errorf("insert invite: %w", err)
 		}
 		if err := audit.Record(ctx, tx, audit.Event{OrgID: audit.Ptr(orgID), Entity: "invite", EntityID: audit.Ptr(r.ID),
-			Action: "invite.create", Diff: map[string]any{"kind": in.Kind, "member_role": role}}); err != nil {
+			Action: "invite.create", Diff: map[string]any{"kind": in.Kind, "member_role": role, "project_id": in.ProjectID,
+				"contact_role": contactRole}}); err != nil {
 			return fmt.Errorf("audit: %w", err)
 		}
-		msg, err := s.Renderer.Render(notify.SMS, phone, messages.Locale(in.Locale), "invite",
-			map[string]any{"Workspace": ws.Name, "Link": strings.TrimRight(s.Cfg.PublicURL, "/") + "/i/" + token})
+		smsData["Link"] = strings.TrimRight(s.Cfg.PublicURL, "/") + "/i/" + token
+		msg, err := s.Renderer.Render(notify.SMS, phone, messages.Locale(in.Locale), smsKey, smsData)
 		if err != nil {
 			return fmt.Errorf("render sms: %w", err)
 		}
@@ -218,8 +252,8 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 			s.log().Error("send invite", "err", err)
 			return apperr.New(http.StatusServiceUnavailable, "sms_unavailable")
 		}
-		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, CreatedAt: r.CreatedAt,
-			ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt}
+		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, ProjectID: r.ProjectID,
+			ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt}
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusCreated, out, now)
 	})
 	return out, err
@@ -235,8 +269,8 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 		}
 		rows, err := q.ListInvites(ctx, orgID)
 		for _, r := range rows {
-			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone,
-				CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt})
+			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, ProjectID: r.ProjectID,
+				ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt})
 		}
 		return err
 	})
@@ -246,6 +280,7 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 // Preview is what an SMS link shows before sign-in.
 type Preview struct {
 	WorkspaceName, Kind, PhoneHint, Status string
+	ProjectTitle                           string // kind customer only
 }
 
 // PreviewInvite resolves a link without sign-in. It shows only the
@@ -258,7 +293,7 @@ func (s *Service) PreviewInvite(ctx context.Context, token string) (Preview, err
 		return Preview{}, fmt.Errorf("invite: %w", err)
 	}
 	return Preview{WorkspaceName: r.WorkspaceName, Kind: r.Kind, PhoneHint: PhoneHint(r.Phone),
-		Status: status(r, s.Now())}, nil
+		Status: status(r, s.Now()), ProjectTitle: r.ProjectTitle}, nil
 }
 
 func status(r db.InviteByTokenRow, now time.Time) string {
@@ -276,11 +311,13 @@ type Accepted struct {
 	Kind          string
 	WorkspaceID   uuid.UUID
 	WorkspaceName string
+	ProjectID     *uuid.UUID // kind customer only
 }
 
 // AcceptInvite joins the caller to the workspace: a colleague becomes a
 // member, a craftsman joins the workspace's network with one provider per
-// person across workspaces (B2), without IČO (B5). It runs as system code
+// person across workspaces (B2), without IČO (B5), a customer becomes a
+// contact of the job with the invited role (C4). It runs as system code
 // (the caller is not a member yet) and authorises by token and phone.
 // Accepting again answers the same.
 func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token string) (Accepted, error) {
@@ -299,7 +336,7 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 		if r, err = q.InviteByToken(ctx, auth.Hash(token)); err != nil { // re-read under the lock
 			return fmt.Errorf("invite: %w", err)
 		}
-		out = Accepted{Kind: r.Kind, WorkspaceID: r.OrgID, WorkspaceName: r.WorkspaceName}
+		out = Accepted{Kind: r.Kind, WorkspaceID: r.OrgID, WorkspaceName: r.WorkspaceName, ProjectID: r.ProjectID}
 		if r.AcceptedAt != nil {
 			if r.AcceptedBy != nil && *r.AcceptedBy == userID {
 				return nil
@@ -339,6 +376,16 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 				return fmt.Errorf("workspace provider: %w", err)
 			}
 			diff["provider_id"] = pid
+		case KindCustomer:
+			notifyJSON, err := json.Marshal(contacts.Defaults(*r.ContactRole))
+			if err != nil {
+				return fmt.Errorf("notify: %w", err)
+			}
+			if err := q.UpsertContact(ctx, db.UpsertContactParams{ProjectID: *r.ProjectID, UserID: userID,
+				Role: *r.ContactRole, Notify: notifyJSON}); err != nil {
+				return fmt.Errorf("contact: %w", err)
+			}
+			diff["project_id"], diff["contact_role"] = *r.ProjectID, *r.ContactRole
 		default:
 			return apperr.New(http.StatusBadRequest, "invite_kind_unsupported")
 		}

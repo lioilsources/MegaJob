@@ -184,6 +184,14 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Address':
           return Address.fromJson(value);
+        case 'ContactInvite':
+          return ContactInvite.fromJson(value);
+        case 'ContactNotify':
+          return ContactNotify.fromJson(value);
+        case 'ContactRole':
+          return ContactRoleTypeTransformer().decode(value);
+        case 'CustomerProject':
+          return CustomerProject.fromJson(value);
         case 'Health':
           return Health.fromJson(value);
         case 'Invite':
@@ -216,6 +224,16 @@ class ApiClient {
           return OtpVerify.fromJson(value);
         case 'Problem':
           return Problem.fromJson(value);
+        case 'Project':
+          return Project.fromJson(value);
+        case 'ProjectContact':
+          return ProjectContact.fromJson(value);
+        case 'ProjectCreate':
+          return ProjectCreate.fromJson(value);
+        case 'ProjectPatch':
+          return ProjectPatch.fromJson(value);
+        case 'ProjectStatus':
+          return ProjectStatusTypeTransformer().decode(value);
         case 'Session':
           return Session.fromJson(value);
         case 'Site':

@@ -17,6 +17,8 @@ class Invite {
     required this.kind,
     this.memberRole,
     required this.phone,
+    this.projectId,
+    this.contactRole,
     required this.createdAt,
     required this.expiresAt,
     this.acceptedAt,
@@ -36,6 +38,22 @@ class Invite {
 
   String phone;
 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? projectId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  ContactRole? contactRole;
+
   DateTime createdAt;
 
   DateTime expiresAt;
@@ -54,6 +72,8 @@ class Invite {
     other.kind == kind &&
     other.memberRole == memberRole &&
     other.phone == phone &&
+    other.projectId == projectId &&
+    other.contactRole == contactRole &&
     other.createdAt == createdAt &&
     other.expiresAt == expiresAt &&
     other.acceptedAt == acceptedAt;
@@ -65,12 +85,14 @@ class Invite {
     (kind.hashCode) +
     (memberRole == null ? 0 : memberRole!.hashCode) +
     (phone.hashCode) +
+    (projectId == null ? 0 : projectId!.hashCode) +
+    (contactRole == null ? 0 : contactRole!.hashCode) +
     (createdAt.hashCode) +
     (expiresAt.hashCode) +
     (acceptedAt == null ? 0 : acceptedAt!.hashCode);
 
   @override
-  String toString() => 'Invite[id=$id, kind=$kind, memberRole=$memberRole, phone=$phone, createdAt=$createdAt, expiresAt=$expiresAt, acceptedAt=$acceptedAt]';
+  String toString() => 'Invite[id=$id, kind=$kind, memberRole=$memberRole, phone=$phone, projectId=$projectId, contactRole=$contactRole, createdAt=$createdAt, expiresAt=$expiresAt, acceptedAt=$acceptedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -82,6 +104,16 @@ class Invite {
       json[r'member_role'] = null;
     }
       json[r'phone'] = this.phone;
+    if (this.projectId != null) {
+      json[r'project_id'] = this.projectId;
+    } else {
+      json[r'project_id'] = null;
+    }
+    if (this.contactRole != null) {
+      json[r'contact_role'] = this.contactRole;
+    } else {
+      json[r'contact_role'] = null;
+    }
       json[r'created_at'] = this.createdAt.toUtc().toIso8601String();
       json[r'expires_at'] = this.expiresAt.toUtc().toIso8601String();
     if (this.acceptedAt != null) {
@@ -115,6 +147,8 @@ class Invite {
         kind: InviteKind.fromJson(json[r'kind'])!,
         memberRole: MemberRole.fromJson(json[r'member_role']),
         phone: mapValueOfType<String>(json, r'phone')!,
+        projectId: mapValueOfType<String>(json, r'project_id'),
+        contactRole: ContactRole.fromJson(json[r'contact_role']),
         createdAt: mapDateTime(json, r'created_at', r'')!,
         expiresAt: mapDateTime(json, r'expires_at', r'')!,
         acceptedAt: mapDateTime(json, r'accepted_at', r''),

@@ -4,6 +4,11 @@ README.md
 analysis_options.yaml
 doc/Address.md
 doc/AuthApi.md
+doc/ContactInvite.md
+doc/ContactNotify.md
+doc/ContactRole.md
+doc/CustomerApi.md
+doc/CustomerProject.md
 doc/Health.md
 doc/Invite.md
 doc/InviteAccepted.md
@@ -21,6 +26,12 @@ doc/OtpRequest.md
 doc/OtpRequested.md
 doc/OtpVerify.md
 doc/Problem.md
+doc/Project.md
+doc/ProjectContact.md
+doc/ProjectCreate.md
+doc/ProjectPatch.md
+doc/ProjectStatus.md
+doc/ProjectsApi.md
 doc/Session.md
 doc/Site.md
 doc/SiteCreate.md
@@ -34,7 +45,9 @@ doc/WorkspacesApi.md
 git_push.sh
 lib/api.dart
 lib/api/auth_api.dart
+lib/api/customer_api.dart
 lib/api/network_api.dart
+lib/api/projects_api.dart
 lib/api/system_api.dart
 lib/api/workspaces_api.dart
 lib/api_client.dart
@@ -46,6 +59,10 @@ lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/address.dart
+lib/model/contact_invite.dart
+lib/model/contact_notify.dart
+lib/model/contact_role.dart
+lib/model/customer_project.dart
 lib/model/health.dart
 lib/model/invite.dart
 lib/model/invite_accepted.dart
@@ -62,6 +79,11 @@ lib/model/otp_request.dart
 lib/model/otp_requested.dart
 lib/model/otp_verify.dart
 lib/model/problem.dart
+lib/model/project.dart
+lib/model/project_contact.dart
+lib/model/project_create.dart
+lib/model/project_patch.dart
+lib/model/project_status.dart
 lib/model/session.dart
 lib/model/site.dart
 lib/model/site_create.dart

@@ -16,6 +16,7 @@ class InvitePreview {
     required this.workspaceName,
     required this.kind,
     required this.phoneHint,
+    this.projectTitle,
     required this.status,
   });
 
@@ -26,6 +27,15 @@ class InvitePreview {
   /// The invited number with the middle digits hidden.
   String phoneHint;
 
+  /// The job a customer invitation is for.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? projectTitle;
+
   InvitePreviewStatusEnum status;
 
   @override
@@ -33,6 +43,7 @@ class InvitePreview {
     other.workspaceName == workspaceName &&
     other.kind == kind &&
     other.phoneHint == phoneHint &&
+    other.projectTitle == projectTitle &&
     other.status == status;
 
   @override
@@ -41,16 +52,22 @@ class InvitePreview {
     (workspaceName.hashCode) +
     (kind.hashCode) +
     (phoneHint.hashCode) +
+    (projectTitle == null ? 0 : projectTitle!.hashCode) +
     (status.hashCode);
 
   @override
-  String toString() => 'InvitePreview[workspaceName=$workspaceName, kind=$kind, phoneHint=$phoneHint, status=$status]';
+  String toString() => 'InvitePreview[workspaceName=$workspaceName, kind=$kind, phoneHint=$phoneHint, projectTitle=$projectTitle, status=$status]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'workspace_name'] = this.workspaceName;
       json[r'kind'] = this.kind;
       json[r'phone_hint'] = this.phoneHint;
+    if (this.projectTitle != null) {
+      json[r'project_title'] = this.projectTitle;
+    } else {
+      json[r'project_title'] = null;
+    }
       json[r'status'] = this.status;
     return json;
   }
@@ -77,6 +94,7 @@ class InvitePreview {
         workspaceName: mapValueOfType<String>(json, r'workspace_name')!,
         kind: InviteKind.fromJson(json[r'kind'])!,
         phoneHint: mapValueOfType<String>(json, r'phone_hint')!,
+        projectTitle: mapValueOfType<String>(json, r'project_title'),
         status: InvitePreviewStatusEnum.fromJson(json[r'status'])!,
       );
     }

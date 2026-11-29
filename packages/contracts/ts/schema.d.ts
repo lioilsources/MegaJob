@@ -279,6 +279,128 @@ export interface paths {
         patch: operations["updateSite"];
         trace?: never;
     };
+    "/v1/w/{ws}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Jobs of the workspace, open ones first */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create a job on a site (owner, coordinator) */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** One job of the workspace */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change title, site, dates or status of a job (owner, coordinator) */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Customer contacts of a job (owner, coordinator) */
+        get: operations["listContacts"];
+        put?: never;
+        /**
+         * Invite a customer contact by SMS link (owner, coordinator)
+         * @description The contact joins the job when the invitation is accepted.
+         */
+        post: operations["inviteContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/contacts/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                user: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a customer contact from a job (owner, coordinator) */
+        delete: operations["removeContact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Jobs the caller follows as a customer contact */
+        get: operations["listMyProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** One job the caller follows as a customer contact */
+        get: operations["getMyProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -337,24 +459,38 @@ export interface components {
             name: string;
         };
         /**
-         * @description provider = craftsman or crew; member = colleague in the workspace.
+         * @description provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
          * @enum {string}
          */
-        InviteKind: "provider" | "member";
+        InviteKind: "provider" | "member" | "customer";
         /** @enum {string} */
         MemberRole: "coordinator" | "viewer";
         InviteCreate: {
             kind: components["schemas"]["InviteKind"];
             phone: string;
             member_role?: components["schemas"]["MemberRole"];
+            /**
+             * Format: uuid
+             * @description Required for kind customer.
+             */
+            project_id?: string;
+            contact_role?: components["schemas"]["ContactRole"];
             locale?: components["schemas"]["Locale"];
         };
+        /**
+         * @description manager approves and pays; resident is on site; trusted co-approves changes.
+         * @enum {string}
+         */
+        ContactRole: "manager" | "resident" | "trusted";
         Invite: {
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["InviteKind"];
             member_role?: components["schemas"]["MemberRole"];
             phone: string;
+            /** Format: uuid */
+            project_id?: string;
+            contact_role?: components["schemas"]["ContactRole"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -370,6 +506,8 @@ export interface components {
              * @example +420 *** *** 456
              */
             phone_hint: string;
+            /** @description The job a customer invitation is for. */
+            project_title?: string;
             /** @enum {string} */
             status: "open" | "accepted" | "expired";
         };
@@ -378,6 +516,11 @@ export interface components {
             /** Format: uuid */
             workspace_id: string;
             workspace_name: string;
+            /**
+             * Format: uuid
+             * @description The job a customer contact now follows.
+             */
+            project_id?: string;
         };
         TradeTag: {
             slug: string;
@@ -460,6 +603,82 @@ export interface components {
             building_note?: string;
         };
         /** @enum {string} */
+        ProjectStatus: "planned" | "active" | "done" | "cancelled";
+        Project: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            site_id: string;
+            address_text: string;
+            title: string;
+            status: components["schemas"]["ProjectStatus"];
+            /** Format: date */
+            starts_on?: string;
+            /** Format: date */
+            ends_on?: string;
+            /** @description Number of customer contacts. */
+            contacts: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProjectCreate: {
+            /** Format: uuid */
+            site_id: string;
+            title: string;
+            /** Format: date */
+            starts_on?: string;
+            /** Format: date */
+            ends_on?: string;
+        };
+        ProjectPatch: {
+            /** Format: uuid */
+            site_id?: string;
+            title?: string;
+            status?: components["schemas"]["ProjectStatus"];
+            /** Format: date */
+            starts_on?: string;
+            /** Format: date */
+            ends_on?: string;
+            /** @description Remove both dates. */
+            clear_dates?: boolean;
+        };
+        /** @description Which events reach the contact; defaults follow the role. */
+        ContactNotify: {
+            /** @description Arrivals and departures on site. */
+            presence: boolean;
+            daily_summary: boolean;
+            /** @description Decisions that wait for the customer. */
+            approvals: boolean;
+        };
+        ProjectContact: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            phone: string;
+            role: components["schemas"]["ContactRole"];
+            notify: components["schemas"]["ContactNotify"];
+            /** Format: date-time */
+            added_at: string;
+        };
+        ContactInvite: {
+            phone: string;
+            role: components["schemas"]["ContactRole"];
+            locale?: components["schemas"]["Locale"];
+        };
+        /** @description A job as its customer contact sees it. No coordinates. */
+        CustomerProject: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            status: components["schemas"]["ProjectStatus"];
+            address_text: string;
+            /** Format: date */
+            starts_on?: string;
+            /** Format: date */
+            ends_on?: string;
+            my_role: components["schemas"]["ContactRole"];
+        };
+        /** @enum {string} */
         Locale: "cs" | "uk" | "en";
         Health: {
             /** @enum {string} */
@@ -505,6 +724,7 @@ export interface components {
         IdempotencyKey: string;
         Workspace: string;
         InviteToken: string;
+        ProjectId: string;
     };
     requestBodies: never;
     headers: never;
@@ -974,6 +1194,239 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Site"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manager first, then trusted, then resident. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectContact"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    inviteContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactInvite"];
+            };
+        };
+        responses: {
+            /** @description Created and sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed (also when it was already gone). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open ones first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProject"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProject"];
                 };
             };
             default: components["responses"]["Problem"];

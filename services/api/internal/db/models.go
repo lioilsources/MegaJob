@@ -63,6 +63,28 @@ type Organization struct {
 	DeletedAt        *time.Time
 }
 
+type Project struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	SiteID     uuid.UUID
+	Title      string
+	Origin     string
+	Complexity *string
+	Status     string
+	StartsOn   *time.Time
+	EndsOn     *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type ProjectContact struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Role      string
+	Notify    []byte
+	AddedAt   time.Time
+}
+
 type Provider struct {
 	ID         uuid.UUID
 	LegalName  string

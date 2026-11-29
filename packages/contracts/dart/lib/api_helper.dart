@@ -55,6 +55,9 @@ String parameterToString(dynamic value) {
   if (value is DateTime) {
     return value.toUtc().toIso8601String();
   }
+  if (value is ContactRole) {
+    return ContactRoleTypeTransformer().encode(value).toString();
+  }
   if (value is InviteKind) {
     return InviteKindTypeTransformer().encode(value).toString();
   }
@@ -66,6 +69,9 @@ String parameterToString(dynamic value) {
   }
   if (value is NetworkStatus) {
     return NetworkStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is ProjectStatus) {
+    return ProjectStatusTypeTransformer().encode(value).toString();
   }
   return value.toString();
 }

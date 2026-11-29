@@ -16,6 +16,8 @@ class InviteCreate {
     required this.kind,
     required this.phone,
     this.memberRole,
+    this.projectId,
+    this.contactRole,
     this.locale,
   });
 
@@ -31,6 +33,23 @@ class InviteCreate {
   ///
   MemberRole? memberRole;
 
+  /// Required for kind customer.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? projectId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  ContactRole? contactRole;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -44,6 +63,8 @@ class InviteCreate {
     other.kind == kind &&
     other.phone == phone &&
     other.memberRole == memberRole &&
+    other.projectId == projectId &&
+    other.contactRole == contactRole &&
     other.locale == locale;
 
   @override
@@ -52,10 +73,12 @@ class InviteCreate {
     (kind.hashCode) +
     (phone.hashCode) +
     (memberRole == null ? 0 : memberRole!.hashCode) +
+    (projectId == null ? 0 : projectId!.hashCode) +
+    (contactRole == null ? 0 : contactRole!.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'InviteCreate[kind=$kind, phone=$phone, memberRole=$memberRole, locale=$locale]';
+  String toString() => 'InviteCreate[kind=$kind, phone=$phone, memberRole=$memberRole, projectId=$projectId, contactRole=$contactRole, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -65,6 +88,16 @@ class InviteCreate {
       json[r'member_role'] = this.memberRole;
     } else {
       json[r'member_role'] = null;
+    }
+    if (this.projectId != null) {
+      json[r'project_id'] = this.projectId;
+    } else {
+      json[r'project_id'] = null;
+    }
+    if (this.contactRole != null) {
+      json[r'contact_role'] = this.contactRole;
+    } else {
+      json[r'contact_role'] = null;
     }
     if (this.locale != null) {
       json[r'locale'] = this.locale;
@@ -96,6 +129,8 @@ class InviteCreate {
         kind: InviteKind.fromJson(json[r'kind'])!,
         phone: mapValueOfType<String>(json, r'phone')!,
         memberRole: MemberRole.fromJson(json[r'member_role']),
+        projectId: mapValueOfType<String>(json, r'project_id'),
+        contactRole: ContactRole.fromJson(json[r'contact_role']),
         locale: Locale.fromJson(json[r'locale']),
       );
     }

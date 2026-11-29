@@ -19,6 +19,9 @@ export type TradeTag = Schemas['TradeTag'];
 export type Address = Schemas['Address'];
 export type NetworkEntry = Schemas['NetworkEntry'];
 export type Site = Schemas['Site'];
+export type Project = Schemas['Project'];
+export type ProjectContact = Schemas['ProjectContact'];
+export type CustomerProject = Schemas['CustomerProject'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {

@@ -10,7 +10,7 @@
 
 part of openapi.api;
 
-/// provider = craftsman or crew; member = colleague in the workspace.
+/// provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
 class InviteKind {
   /// Instantiate a new enum with the provided [value].
   const InviteKind._(this.value);
@@ -25,11 +25,13 @@ class InviteKind {
 
   static const provider = InviteKind._(r'provider');
   static const member = InviteKind._(r'member');
+  static const customer = InviteKind._(r'customer');
 
   /// List of all possible values in this [enum][InviteKind].
   static const values = <InviteKind>[
     provider,
     member,
+    customer,
   ];
 
   static InviteKind? fromJson(dynamic value) => InviteKindTypeTransformer().decode(value);
@@ -70,6 +72,7 @@ class InviteKindTypeTransformer {
       switch (data) {
         case r'provider': return InviteKind.provider;
         case r'member': return InviteKind.member;
+        case r'customer': return InviteKind.customer;
         default:
           if (!allowNull) {
             throw ArgumentError('Unknown enum value to decode: $data');
