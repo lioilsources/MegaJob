@@ -25,6 +25,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem. SMS texty v `internal/messages/sms`.
 - `services/api/internal/network`: síť řemeslníků, řemesla (`trade_tags`), místa zakázek, hledání adres v RÚIAN.
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
+- `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

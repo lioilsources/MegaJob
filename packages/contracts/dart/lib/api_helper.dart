@@ -70,6 +70,12 @@ String parameterToString(dynamic value) {
   if (value is NetworkStatus) {
     return NetworkStatusTypeTransformer().encode(value).toString();
   }
+  if (value is NodeKind) {
+    return NodeKindTypeTransformer().encode(value).toString();
+  }
+  if (value is NodeStatus) {
+    return NodeStatusTypeTransformer().encode(value).toString();
+  }
   if (value is ProjectStatus) {
     return ProjectStatusTypeTransformer().encode(value).toString();
   }

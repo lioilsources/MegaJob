@@ -216,12 +216,26 @@ class ApiClient {
           return NetworkPatch.fromJson(value);
         case 'NetworkStatus':
           return NetworkStatusTypeTransformer().decode(value);
+        case 'Node':
+          return Node.fromJson(value);
+        case 'NodeCreate':
+          return NodeCreate.fromJson(value);
+        case 'NodeKind':
+          return NodeKindTypeTransformer().decode(value);
+        case 'NodeMove':
+          return NodeMove.fromJson(value);
+        case 'NodePatch':
+          return NodePatch.fromJson(value);
+        case 'NodeStatus':
+          return NodeStatusTypeTransformer().decode(value);
         case 'OtpRequest':
           return OtpRequest.fromJson(value);
         case 'OtpRequested':
           return OtpRequested.fromJson(value);
         case 'OtpVerify':
           return OtpVerify.fromJson(value);
+        case 'OutlineNode':
+          return OutlineNode.fromJson(value);
         case 'Problem':
           return Problem.fromJson(value);
         case 'Project':

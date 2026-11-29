@@ -20,6 +20,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/config"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
+	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
@@ -57,9 +58,11 @@ func run(log *slog.Logger) error {
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = cfg.PublicURL
 	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}
+	projectsSvc := &projects.Service{Pool: pool, Now: time.Now}
 	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc, Workspaces: wsSvc,
 		Network:  &network.Service{Pool: pool, Now: time.Now},
-		Projects: &projects.Service{Pool: pool, Now: time.Now},
+		Projects: projectsSvc,
+		Outline:  &outline.Service{Pool: pool, Now: time.Now, Projects: projectsSvc},
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }

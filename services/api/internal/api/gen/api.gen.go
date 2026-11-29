@@ -176,6 +176,69 @@ func (e NetworkStatus) Valid() bool {
 	}
 }
 
+// Defines values for NodeKind.
+const (
+	Approval   NodeKind = "approval"
+	Delivery   NodeKind = "delivery"
+	Gate       NodeKind = "gate"
+	Inspection NodeKind = "inspection"
+	Layer      NodeKind = "layer"
+	Package    NodeKind = "package"
+	Service    NodeKind = "service"
+	Wait       NodeKind = "wait"
+)
+
+// Valid indicates whether the value is a known member of the NodeKind enum.
+func (e NodeKind) Valid() bool {
+	switch e {
+	case Approval:
+		return true
+	case Delivery:
+		return true
+	case Gate:
+		return true
+	case Inspection:
+		return true
+	case Layer:
+		return true
+	case Package:
+		return true
+	case Service:
+		return true
+	case Wait:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NodeStatus.
+const (
+	NodeStatusCancelled  NodeStatus = "cancelled"
+	NodeStatusDone       NodeStatus = "done"
+	NodeStatusInProgress NodeStatus = "in_progress"
+	NodeStatusPlanned    NodeStatus = "planned"
+	NodeStatusReady      NodeStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the NodeStatus enum.
+func (e NodeStatus) Valid() bool {
+	switch e {
+	case NodeStatusCancelled:
+		return true
+	case NodeStatusDone:
+		return true
+	case NodeStatusInProgress:
+		return true
+	case NodeStatusPlanned:
+		return true
+	case NodeStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OtpVerifyClient.
 const (
 	Mobile OtpVerifyClient = "mobile"
@@ -414,6 +477,76 @@ type NetworkPatch struct {
 // NetworkStatus defines model for NetworkStatus.
 type NetworkStatus string
 
+// Node defines model for Node.
+type Node struct {
+	// DelegatedProviderId The crew whose lead manages everything below this node (B6).
+	DelegatedProviderId *openapi_types.UUID `json:"delegated_provider_id,omitempty"`
+
+	// Editable Whether the caller may change or move this node.
+	Editable bool               `json:"editable"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Kind Layer and package form the tree; other kinds get behaviour in phase 2.
+	Kind NodeKind `json:"kind"`
+
+	// ParentId Absent at the top level.
+	ParentId     *openapi_types.UUID `json:"parent_id,omitempty"`
+	PlannedEnd   *openapi_types.Date `json:"planned_end,omitempty"`
+	PlannedStart *openapi_types.Date `json:"planned_start,omitempty"`
+
+	// Position Index among siblings, from 0.
+	Position  int        `json:"position"`
+	Status    NodeStatus `json:"status"`
+	Title     string     `json:"title"`
+	TradeTags []string   `json:"trade_tags"`
+}
+
+// NodeCreate defines model for NodeCreate.
+type NodeCreate struct {
+	// Kind Layer and package form the tree; other kinds get behaviour in phase 2.
+	Kind NodeKind `json:"kind"`
+
+	// ParentId Absent for the top level.
+	ParentId     *openapi_types.UUID `json:"parent_id,omitempty"`
+	PlannedEnd   *openapi_types.Date `json:"planned_end,omitempty"`
+	PlannedStart *openapi_types.Date `json:"planned_start,omitempty"`
+
+	// Position Index among siblings; later siblings move one down. Absent appends.
+	Position  *int      `json:"position,omitempty"`
+	Title     string    `json:"title"`
+	TradeTags *[]string `json:"trade_tags,omitempty"`
+}
+
+// NodeKind Layer and package form the tree; other kinds get behaviour in phase 2.
+type NodeKind string
+
+// NodeMove defines model for NodeMove.
+type NodeMove struct {
+	// ParentId New parent; absent moves to the top level.
+	ParentId *openapi_types.UUID `json:"parent_id,omitempty"`
+	Position int                 `json:"position"`
+}
+
+// NodePatch defines model for NodePatch.
+type NodePatch struct {
+	ClearDates      *bool `json:"clear_dates,omitempty"`
+	ClearDelegation *bool `json:"clear_delegation,omitempty"`
+
+	// DelegatedProviderId Delegate the node to a crew of the workspace network (owner, coordinator).
+	DelegatedProviderId *openapi_types.UUID `json:"delegated_provider_id,omitempty"`
+
+	// Kind Layer and package form the tree; other kinds get behaviour in phase 2.
+	Kind         *NodeKind           `json:"kind,omitempty"`
+	PlannedEnd   *openapi_types.Date `json:"planned_end,omitempty"`
+	PlannedStart *openapi_types.Date `json:"planned_start,omitempty"`
+	Status       *NodeStatus         `json:"status,omitempty"`
+	Title        *string             `json:"title,omitempty"`
+	TradeTags    *[]string           `json:"trade_tags,omitempty"`
+}
+
+// NodeStatus defines model for NodeStatus.
+type NodeStatus string
+
 // OtpRequest defines model for OtpRequest.
 type OtpRequest struct {
 	Locale *Locale `json:"locale,omitempty"`
@@ -446,6 +579,22 @@ type OtpVerify struct {
 
 // OtpVerifyClient defines model for OtpVerify.Client.
 type OtpVerifyClient string
+
+// OutlineNode A node as a customer contact sees it.
+type OutlineNode struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind Layer and package form the tree; other kinds get behaviour in phase 2.
+	Kind         NodeKind            `json:"kind"`
+	ParentId     *openapi_types.UUID `json:"parent_id,omitempty"`
+	PlannedEnd   *openapi_types.Date `json:"planned_end,omitempty"`
+	PlannedStart *openapi_types.Date `json:"planned_start,omitempty"`
+
+	// Position Index among siblings, from 0.
+	Position int        `json:"position"`
+	Status   NodeStatus `json:"status"`
+	Title    string     `json:"title"`
+}
 
 // Problem RFC 9457 problem details.
 type Problem struct {
@@ -588,6 +737,9 @@ type IdempotencyKey = string
 // InviteToken defines model for InviteToken.
 type InviteToken = string
 
+// NodeId defines model for NodeId.
+type NodeId = openapi_types.UUID
+
 // ProjectId defines model for ProjectId.
 type ProjectId = openapi_types.UUID
 
@@ -653,6 +805,30 @@ type RemoveContactParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CreateNodeParams defines parameters for CreateNode.
+type CreateNodeParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteNodeParams defines parameters for DeleteNode.
+type DeleteNodeParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateNodeParams defines parameters for UpdateNode.
+type UpdateNodeParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// MoveNodeParams defines parameters for MoveNode.
+type MoveNodeParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // UpdateNetworkEntryParams defines parameters for UpdateNetworkEntry.
 type UpdateNetworkEntryParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
@@ -698,6 +874,15 @@ type UpdateProjectJSONRequestBody = ProjectPatch
 // InviteContactJSONRequestBody defines body for InviteContact for application/json ContentType.
 type InviteContactJSONRequestBody = ContactInvite
 
+// CreateNodeJSONRequestBody defines body for CreateNode for application/json ContentType.
+type CreateNodeJSONRequestBody = NodeCreate
+
+// UpdateNodeJSONRequestBody defines body for UpdateNode for application/json ContentType.
+type UpdateNodeJSONRequestBody = NodePatch
+
+// MoveNodeJSONRequestBody defines body for MoveNode for application/json ContentType.
+type MoveNodeJSONRequestBody = NodeMove
+
 // UpdateNetworkEntryJSONRequestBody defines body for UpdateNetworkEntry for application/json ContentType.
 type UpdateNetworkEntryJSONRequestBody = NetworkPatch
 
@@ -739,6 +924,9 @@ type ServerInterface interface {
 	// GetMyProject One job the caller follows as a customer contact
 	// (GET /v1/projects/{project})
 	GetMyProject(w http.ResponseWriter, r *http.Request, project ProjectId)
+	// GetMyOutline Outline of a job the caller follows as a customer contact (C4)
+	// (GET /v1/projects/{project}/outline)
+	GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(w http.ResponseWriter, r *http.Request)
@@ -772,6 +960,21 @@ type ServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams)
+	// ListNodes Outline of a job as a flat list (members; a crew lead sees its delegated part)
+	// (GET /v1/w/{ws}/projects/{project}/nodes)
+	ListNodes(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
+	// CreateNode Insert a node anywhere in the outline, also into a running job (B3)
+	// (POST /v1/w/{ws}/projects/{project}/nodes)
+	CreateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params CreateNodeParams)
+	// DeleteNode Delete a node with everything below it
+	// (DELETE /v1/w/{ws}/projects/{project}/nodes/{node})
+	DeleteNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params DeleteNodeParams)
+	// UpdateNode Change a node; only owners and coordinators delegate
+	// (PATCH /v1/w/{ws}/projects/{project}/nodes/{node})
+	UpdateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params UpdateNodeParams)
+	// MoveNode Move a node under another parent or to another position
+	// (POST /v1/w/{ws}/projects/{project}/nodes/{node}/move)
+	MoveNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params MoveNodeParams)
 	// ListNetwork Craftsmen in the workspace's network (added by invitation)
 	// (GET /v1/w/{ws}/providers)
 	ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace)
@@ -853,6 +1056,12 @@ func (_ Unimplemented) GetMyProject(w http.ResponseWriter, r *http.Request, proj
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetMyOutline Outline of a job the caller follows as a customer contact (C4)
+// (GET /v1/projects/{project}/outline)
+func (_ Unimplemented) GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTradeTags Trades, global ones and those of my workspaces
 // (GET /v1/trade-tags)
 func (_ Unimplemented) ListTradeTags(w http.ResponseWriter, r *http.Request) {
@@ -916,6 +1125,36 @@ func (_ Unimplemented) InviteContact(w http.ResponseWriter, r *http.Request, ws 
 // RemoveContact Remove a customer contact from a job (owner, coordinator)
 // (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 func (_ Unimplemented) RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNodes Outline of a job as a flat list (members; a crew lead sees its delegated part)
+// (GET /v1/w/{ws}/projects/{project}/nodes)
+func (_ Unimplemented) ListNodes(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateNode Insert a node anywhere in the outline, also into a running job (B3)
+// (POST /v1/w/{ws}/projects/{project}/nodes)
+func (_ Unimplemented) CreateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params CreateNodeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteNode Delete a node with everything below it
+// (DELETE /v1/w/{ws}/projects/{project}/nodes/{node})
+func (_ Unimplemented) DeleteNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params DeleteNodeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateNode Change a node; only owners and coordinators delegate
+// (PATCH /v1/w/{ws}/projects/{project}/nodes/{node})
+func (_ Unimplemented) UpdateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params UpdateNodeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MoveNode Move a node under another parent or to another position
+// (POST /v1/w/{ws}/projects/{project}/nodes/{node}/move)
+func (_ Unimplemented) MoveNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params MoveNodeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1232,6 +1471,32 @@ func (siw *ServerInterfaceWrapper) GetMyProject(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMyProject(w, r, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMyOutline operation middleware
+func (siw *ServerInterfaceWrapper) GetMyOutline(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyOutline(w, r, project)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1728,6 +1993,320 @@ func (siw *ServerInterfaceWrapper) RemoveContact(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListNodes operation middleware
+func (siw *ServerInterfaceWrapper) ListNodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNodes(w, r, ws, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateNode operation middleware
+func (siw *ServerInterfaceWrapper) CreateNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateNodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateNode(w, r, ws, project, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteNode operation middleware
+func (siw *ServerInterfaceWrapper) DeleteNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "node" -------------
+	var node NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node", chi.URLParam(r, "node"), &node, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteNodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteNode(w, r, ws, project, node, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateNode operation middleware
+func (siw *ServerInterfaceWrapper) UpdateNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "node" -------------
+	var node NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node", chi.URLParam(r, "node"), &node, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateNodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateNode(w, r, ws, project, node, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveNode operation middleware
+func (siw *ServerInterfaceWrapper) MoveNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "node" -------------
+	var node NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node", chi.URLParam(r, "node"), &node, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MoveNodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveNode(w, r, ws, project, node, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNetwork operation middleware
 func (siw *ServerInterfaceWrapper) ListNetwork(w http.ResponseWriter, r *http.Request) {
 
@@ -2213,6 +2792,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/projects/{project}", wrapper.GetMyProject)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/nodes", wrapper.ListNodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/projects/{project}/nodes", wrapper.CreateNode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/w/{ws}/projects/{project}/nodes/{node}", wrapper.DeleteNode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/w/{ws}/projects/{project}/nodes/{node}", wrapper.UpdateNode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/projects/{project}/nodes/{node}/move", wrapper.MoveNode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects/{project}/outline", wrapper.GetMyOutline)
+	})
 
 	return r
 }
@@ -2556,6 +3153,45 @@ type GetMyProjectdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetMyProjectdefaultApplicationProblemPlusJSONResponse) VisitGetMyProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyOutlineRequestObject struct {
+	Project ProjectId `json:"project"`
+}
+
+type GetMyOutlineResponseObject interface {
+	VisitGetMyOutlineResponse(w http.ResponseWriter) error
+}
+
+type GetMyOutline200JSONResponse []OutlineNode
+
+func (response GetMyOutline200JSONResponse) VisitGetMyOutlineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyOutlinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMyOutlinedefaultApplicationProblemPlusJSONResponse) VisitGetMyOutlineResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -3005,6 +3641,210 @@ func (response RemoveContactdefaultApplicationProblemPlusJSONResponse) VisitRemo
 	return err
 }
 
+type ListNodesRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type ListNodesResponseObject interface {
+	VisitListNodesResponse(w http.ResponseWriter) error
+}
+
+type ListNodes200JSONResponse []Node
+
+func (response ListNodes200JSONResponse) VisitListNodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNodesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListNodesdefaultApplicationProblemPlusJSONResponse) VisitListNodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateNodeRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Params  CreateNodeParams
+	Body    *CreateNodeJSONRequestBody
+}
+
+type CreateNodeResponseObject interface {
+	VisitCreateNodeResponse(w http.ResponseWriter) error
+}
+
+type CreateNode201JSONResponse Node
+
+func (response CreateNode201JSONResponse) VisitCreateNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateNodedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateNodedefaultApplicationProblemPlusJSONResponse) VisitCreateNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteNodeRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Node    NodeId    `json:"node"`
+	Params  DeleteNodeParams
+}
+
+type DeleteNodeResponseObject interface {
+	VisitDeleteNodeResponse(w http.ResponseWriter) error
+}
+
+type DeleteNode204Response struct {
+}
+
+func (response DeleteNode204Response) VisitDeleteNodeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteNodedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteNodedefaultApplicationProblemPlusJSONResponse) VisitDeleteNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNodeRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Node    NodeId    `json:"node"`
+	Params  UpdateNodeParams
+	Body    *UpdateNodeJSONRequestBody
+}
+
+type UpdateNodeResponseObject interface {
+	VisitUpdateNodeResponse(w http.ResponseWriter) error
+}
+
+type UpdateNode200JSONResponse Node
+
+func (response UpdateNode200JSONResponse) VisitUpdateNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNodedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateNodedefaultApplicationProblemPlusJSONResponse) VisitUpdateNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveNodeRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Node    NodeId    `json:"node"`
+	Params  MoveNodeParams
+	Body    *MoveNodeJSONRequestBody
+}
+
+type MoveNodeResponseObject interface {
+	VisitMoveNodeResponse(w http.ResponseWriter) error
+}
+
+type MoveNode200JSONResponse Node
+
+func (response MoveNode200JSONResponse) VisitMoveNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveNodedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveNodedefaultApplicationProblemPlusJSONResponse) VisitMoveNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNetworkRequestObject struct {
 	Ws Workspace `json:"ws"`
 }
@@ -3315,6 +4155,9 @@ type StrictServerInterface interface {
 	// GetMyProject One job the caller follows as a customer contact
 	// (GET /v1/projects/{project})
 	GetMyProject(ctx context.Context, request GetMyProjectRequestObject) (GetMyProjectResponseObject, error)
+	// GetMyOutline Outline of a job the caller follows as a customer contact (C4)
+	// (GET /v1/projects/{project}/outline)
+	GetMyOutline(ctx context.Context, request GetMyOutlineRequestObject) (GetMyOutlineResponseObject, error)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(ctx context.Context, request ListTradeTagsRequestObject) (ListTradeTagsResponseObject, error)
@@ -3348,6 +4191,21 @@ type StrictServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(ctx context.Context, request RemoveContactRequestObject) (RemoveContactResponseObject, error)
+	// ListNodes Outline of a job as a flat list (members; a crew lead sees its delegated part)
+	// (GET /v1/w/{ws}/projects/{project}/nodes)
+	ListNodes(ctx context.Context, request ListNodesRequestObject) (ListNodesResponseObject, error)
+	// CreateNode Insert a node anywhere in the outline, also into a running job (B3)
+	// (POST /v1/w/{ws}/projects/{project}/nodes)
+	CreateNode(ctx context.Context, request CreateNodeRequestObject) (CreateNodeResponseObject, error)
+	// DeleteNode Delete a node with everything below it
+	// (DELETE /v1/w/{ws}/projects/{project}/nodes/{node})
+	DeleteNode(ctx context.Context, request DeleteNodeRequestObject) (DeleteNodeResponseObject, error)
+	// UpdateNode Change a node; only owners and coordinators delegate
+	// (PATCH /v1/w/{ws}/projects/{project}/nodes/{node})
+	UpdateNode(ctx context.Context, request UpdateNodeRequestObject) (UpdateNodeResponseObject, error)
+	// MoveNode Move a node under another parent or to another position
+	// (POST /v1/w/{ws}/projects/{project}/nodes/{node}/move)
+	MoveNode(ctx context.Context, request MoveNodeRequestObject) (MoveNodeResponseObject, error)
 	// ListNetwork Craftsmen in the workspace's network (added by invitation)
 	// (GET /v1/w/{ws}/providers)
 	ListNetwork(ctx context.Context, request ListNetworkRequestObject) (ListNetworkResponseObject, error)
@@ -3646,6 +4504,32 @@ func (sh *strictHandler) GetMyProject(w http.ResponseWriter, r *http.Request, pr
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMyProjectResponseObject); ok {
 		if err := validResponse.VisitGetMyProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyOutline operation middleware
+func (sh *strictHandler) GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId) {
+	var request GetMyOutlineRequestObject
+
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyOutline(ctx, request.(GetMyOutlineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyOutline")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyOutlineResponseObject); ok {
+		if err := validResponse.VisitGetMyOutlineResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3983,6 +4867,169 @@ func (sh *strictHandler) RemoveContact(w http.ResponseWriter, r *http.Request, w
 	}
 }
 
+// ListNodes operation middleware
+func (sh *strictHandler) ListNodes(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request ListNodesRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListNodes(ctx, request.(ListNodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNodesResponseObject); ok {
+		if err := validResponse.VisitListNodesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateNode operation middleware
+func (sh *strictHandler) CreateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params CreateNodeParams) {
+	var request CreateNodeRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Params = params
+
+	var body CreateNodeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateNode(ctx, request.(CreateNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateNodeResponseObject); ok {
+		if err := validResponse.VisitCreateNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteNode operation middleware
+func (sh *strictHandler) DeleteNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params DeleteNodeParams) {
+	var request DeleteNodeRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Node = node
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteNode(ctx, request.(DeleteNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteNodeResponseObject); ok {
+		if err := validResponse.VisitDeleteNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateNode operation middleware
+func (sh *strictHandler) UpdateNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params UpdateNodeParams) {
+	var request UpdateNodeRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Node = node
+	request.Params = params
+
+	var body UpdateNodeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateNode(ctx, request.(UpdateNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateNodeResponseObject); ok {
+		if err := validResponse.VisitUpdateNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveNode operation middleware
+func (sh *strictHandler) MoveNode(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, node NodeId, params MoveNodeParams) {
+	var request MoveNodeRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Node = node
+	request.Params = params
+
+	var body MoveNodeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MoveNode(ctx, request.(MoveNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveNodeResponseObject); ok {
+		if err := validResponse.VisitMoveNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNetwork operation middleware
 func (sh *strictHandler) ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace) {
 	var request ListNetworkRequestObject
@@ -4201,78 +5248,91 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"Mc9lnIk4OA2OdPLxPwEAAP//",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

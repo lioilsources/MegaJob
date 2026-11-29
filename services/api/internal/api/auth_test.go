@@ -22,6 +22,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
+	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
@@ -81,9 +82,11 @@ func newHarness(t *testing.T) *harness {
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = "https://app.megajob.test"
 	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
+	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
-		Projects: &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}}).Handler()
+		Projects: ps,
+		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps}}).Handler()
 	return hs
 }
 
