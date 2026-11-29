@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+/* Palette of the MegaJob sketches (web plan 5.1). */
+@theme {
+	--color-ink: #222222;
+	--color-muted: #8a8a8e;
+	--color-line: #c9c9ce;
+	--color-fill: #f2f2f4;
+	--color-primary: #2f6fed;
+	--color-warn: #d97706;
+	--color-ok: #2e9e5b;
+}
+
+@layer components {
+	.card {
+		@apply rounded-xl border border-line bg-white p-4;
+	}
+	.btn {
+		@apply inline-flex items-center rounded-xl border border-line px-3 py-1.5 text-sm hover:bg-fill;
+	}
+	.btn-primary {
+		@apply inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-sm text-white hover:opacity-90;
+	}
+	.input {
+		@apply rounded-lg border border-line px-2 py-1.5 text-sm;
+	}
+	.label {
+		@apply text-xs text-muted;
+	}
+	.error {
+		@apply text-sm text-warn;
+	}
+	.chip {
+		@apply inline-block rounded-full bg-fill px-2 py-0.5 text-xs;
+	}
+}
