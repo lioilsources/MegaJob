@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lioilsources/ol1n_platform_kit/audit"
+	"github.com/lioilsources/ol1n_platform_kit/storage"
 	"github.com/lioilsources/ol1n_platform_kit/tenancy"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
@@ -44,6 +45,8 @@ func mustZone(name string) *time.Location {
 type Service struct {
 	Pool *pgxpool.Pool
 	Now  func() time.Time
+	// Blob keeps the photos (increment 1.7).
+	Blob storage.Blob
 }
 
 // Shift is a shift as its craftsman sees it.

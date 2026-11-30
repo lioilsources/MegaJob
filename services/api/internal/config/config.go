@@ -18,6 +18,10 @@ type Config struct {
 	SMTPFrom string
 	// PublicURL is the base of links sent by SMS (invitations).
 	PublicURL string
+	// S3 keeps the photos (SeaweedFS on the NAS, any S3 compatible store).
+	// An empty S3Endpoint keeps them in memory: development only.
+	S3Endpoint, S3AccessKey, S3SecretKey, S3Bucket, S3Region string
+	S3UseSSL                                                 bool
 }
 
 // Load reads the configuration; DATABASE_URL is required.
@@ -30,6 +34,15 @@ func Load() (Config, error) {
 		SMTPAddr:           os.Getenv("SMTP_ADDR"),
 		SMTPFrom:           os.Getenv("SMTP_FROM"),
 		PublicURL:          os.Getenv("PUBLIC_URL"),
+		S3Endpoint:         os.Getenv("S3_ENDPOINT"),
+		S3AccessKey:        os.Getenv("S3_ACCESS_KEY"),
+		S3SecretKey:        os.Getenv("S3_SECRET_KEY"),
+		S3Bucket:           os.Getenv("S3_BUCKET"),
+		S3Region:           os.Getenv("S3_REGION"),
+		S3UseSSL:           os.Getenv("S3_USE_SSL") == "true",
+	}
+	if c.S3Bucket == "" {
+		c.S3Bucket = "megajob"
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")

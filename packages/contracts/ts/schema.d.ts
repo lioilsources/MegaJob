@@ -646,6 +646,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shifts/{shift}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a photo taken with the app's camera during the shift
+         * @description Media come only from the app's camera (hard rule 3, A5): the photo
+         *     must be captured on the shift's day by the craftsman on the shift.
+         *     The server computes sha256 and a perceptual hash and marks a match
+         *     with a photo of another shift (A6). Repeating an Idempotency-Key
+         *     answers the stored media.
+         */
+        post: operations["uploadMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Photos of a job, with matches to other jobs (A6) */
+        get: operations["listProjectMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/media/{media}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        /** The photo itself */
+        get: operations["getMediaContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1212,6 +1278,68 @@ export interface components {
             mock_location: boolean;
             attestation_ok?: boolean;
             shift_status: components["schemas"]["ShiftStatus"];
+        };
+        /** @enum {string} */
+        MediaKind: "before" | "after" | "problem" | "other";
+        MediaUpload: {
+            /**
+             * Format: binary
+             * @description JPEG from the app's camera, at most 12 MB.
+             */
+            file: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+        };
+        Media: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description Hex digest of the stored bytes. */
+            sha256: string;
+            /** @description 64-bit perceptual (difference) hash, 16 hex digits. */
+            phash: string;
+            width: number;
+            height: number;
+            bytes: number;
+            late_sync: boolean;
+        };
+        /** @enum {string} */
+        MediaMatchKind: "exact" | "similar";
+        /**
+         * @description An earlier photo of another shift that this one matches. Details
+         *     of a match in another workspace are not shown.
+         */
+        MediaMatch: {
+            kind: components["schemas"]["MediaMatchKind"];
+            same_workspace: boolean;
+            /** Format: uuid */
+            project_id?: string;
+            project_title?: string;
+            /** Format: date-time */
+            captured_at?: string;
+        };
+        ProjectMedia: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            sha256: string;
+            phash: string;
+            late_sync: boolean;
+            member_name: string;
+            match?: components["schemas"]["MediaMatch"];
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -2373,6 +2501,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresenceEvent"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadMedia: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MediaUpload"];
+            };
+        };
+        responses: {
+            /** @description The stored media. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProjectMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMedia"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             default: components["responses"]["Problem"];

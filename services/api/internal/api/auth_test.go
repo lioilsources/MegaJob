@@ -17,11 +17,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lioilsources/ol1n_platform_kit/notify"
+	"github.com/lioilsources/ol1n_platform_kit/storage"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
+	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
@@ -72,6 +74,7 @@ type harness struct {
 	sms   *smsBox
 	pool  *pgxpool.Pool
 	craft *craft.Service
+	blob  *storage.Memory
 	logs  *syncBuffer // everything the server logs (A4)
 }
 
@@ -106,14 +109,16 @@ func newHarness(t *testing.T) *harness {
 	wsCfg.PublicURL = "https://app.megajob.test"
 	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
 	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
-	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }}
+	hs.blob = storage.NewMemory("memory://test")
+	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }, Blob: hs.blob}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
-		Log:     slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Log:      slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Projects: ps,
 		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
 		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }},
-		Craft:    hs.craft}).Handler()
+		Craft:    hs.craft,
+		Media:    &media.Service{Pool: pool, Blob: hs.blob}}).Handler()
 	return hs
 }
 

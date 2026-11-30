@@ -150,5 +150,14 @@
 	"title": "Назва",
 	"trade_new": "Додати ремесло",
 	"workspace_new": "Новий робочий простір",
-	"workspaces_empty": "У вас ще немає робочого простору."
+	"workspaces_empty": "У вас ще немає робочого простору.",
+	"photos": "Фото",
+	"mediakind_before": "До",
+	"mediakind_after": "Після",
+	"mediakind_problem": "Проблема",
+	"mediakind_other": "Інше",
+	"media_same_here": "Те саме фото вже є в замовленні {project}",
+	"media_same_elsewhere": "Те саме фото вже є в іншому робочому просторі",
+	"media_similar_here": "Схоже фото вже є в замовленні {project}",
+	"media_similar_elsewhere": "Схоже фото вже є в іншому робочому просторі"
 }

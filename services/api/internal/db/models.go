@@ -46,6 +46,29 @@ type LoginCode struct {
 	UsedAt    *time.Time
 }
 
+type Medium struct {
+	ID             uuid.UUID
+	OrgID          uuid.UUID
+	ProjectID      uuid.UUID
+	ShiftID        uuid.UUID
+	MemberID       uuid.UUID
+	UserID         uuid.UUID
+	Kind           string
+	ContentType    string
+	Bytes          int32
+	Width          int32
+	Height         int32
+	Sha256         string
+	Phash          int64
+	StorageKey     string
+	CapturedAt     time.Time
+	ReceivedAt     time.Time
+	LateSync       bool
+	MatchMediaID   *uuid.UUID
+	MatchKind      *string
+	IdempotencyKey string
+}
+
 type Membership struct {
 	OrgID     uuid.UUID
 	UserID    uuid.UUID

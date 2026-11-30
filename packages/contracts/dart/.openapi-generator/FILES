@@ -21,6 +21,11 @@ doc/InviteKind.md
 doc/InvitePreview.md
 doc/Locale.md
 doc/Me.md
+doc/Media.md
+doc/MediaApi.md
+doc/MediaKind.md
+doc/MediaMatch.md
+doc/MediaMatchKind.md
 doc/MemberRole.md
 doc/NetworkApi.md
 doc/NetworkEntry.md
@@ -46,6 +51,7 @@ doc/Problem.md
 doc/Project.md
 doc/ProjectContact.md
 doc/ProjectCreate.md
+doc/ProjectMedia.md
 doc/ProjectPatch.md
 doc/ProjectStatus.md
 doc/ProjectsApi.md
@@ -71,6 +77,7 @@ lib/api.dart
 lib/api/auth_api.dart
 lib/api/craftsman_api.dart
 lib/api/customer_api.dart
+lib/api/media_api.dart
 lib/api/network_api.dart
 lib/api/outline_api.dart
 lib/api/projects_api.dart
@@ -101,6 +108,10 @@ lib/model/invite_kind.dart
 lib/model/invite_preview.dart
 lib/model/locale.dart
 lib/model/me.dart
+lib/model/media.dart
+lib/model/media_kind.dart
+lib/model/media_match.dart
+lib/model/media_match_kind.dart
 lib/model/member_role.dart
 lib/model/network_entry.dart
 lib/model/network_patch.dart
@@ -124,6 +135,7 @@ lib/model/problem.dart
 lib/model/project.dart
 lib/model/project_contact.dart
 lib/model/project_create.dart
+lib/model/project_media.dart
 lib/model/project_patch.dart
 lib/model/project_status.dart
 lib/model/session.dart
