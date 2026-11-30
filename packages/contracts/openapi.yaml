@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.14.0
+  version: 0.15.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -1338,6 +1338,61 @@ paths:
           description: The diary as PDF.
           content:
             application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/audit:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: entity_id
+        in: query
+        description: Only the events of one shift, job or other entity.
+        schema:
+          type: string
+          format: uuid
+      - name: before
+        in: query
+        description: Events older than this time (paging).
+        schema:
+          type: string
+          format: date-time
+    get:
+      operationId: listAudit
+      summary: Who changed what and why, newest first (A12)
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: At most 200 events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEvent"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/export:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: exportWorkspace
+      summary: All data of the workspace in one ZIP (B7)
+      description: |
+        JSON of every table of the workspace (jobs, sites, contacts, outline,
+        shifts, presence, diary, media, voice notes, audit) and the photos
+        and recordings themselves. Owners only.
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The archive.
+          content:
+            application/zip:
               schema:
                 type: string
                 format: binary
@@ -2701,6 +2756,33 @@ components:
           description: The caller's unread notifications from this workspace, newest first.
           items:
             $ref: "#/components/schemas/Notification"
+    AuditEvent:
+      type: object
+      required: [id, occurred_at, entity, action, diff]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+          format: uuid
+          description: Empty for automatic steps (the freeze, late arrival alerts).
+        actor_name:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        diff:
+          type: object
+          additionalProperties: true
+          description: What changed, with the reason where one was given.
     Privacy:
       type: object
       required: [busy_visible_to_my_coordinators, share_availability_network]

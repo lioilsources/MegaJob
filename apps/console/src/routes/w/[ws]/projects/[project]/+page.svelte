@@ -212,6 +212,7 @@
 					{#if data.manager && s.status !== 'cancelled'}
 						<details>
 							<summary class="cursor-pointer text-sm text-muted">{m.shift_change()}</summary>
+							<a class="text-sm underline" href="/w/{data.ws.id}/audit?entity_id={s.id}">{m.audit_history()}</a>
 							{#if ['offered', 'declined', 'released'].includes(s.status)}
 								<form method="POST" action="?/shiftUpdate" use:enhance class="mt-2 flex flex-wrap gap-2">
 									<input type="hidden" name="key" value={k} />

@@ -20,6 +20,7 @@ import (
 	"github.com/lioilsources/ol1n_platform_kit/storage"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
+	"github.com/lioilsources/megajob/services/api/internal/archive"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
@@ -126,7 +127,8 @@ func newHarness(t *testing.T) *harness {
 		Media:    &media.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }},
 		Inbox:    &inbox.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Board:    &board.Service{Pool: pool, Now: func() time.Time { return hs.now }},
-		Export:   hs.export}).Handler()
+		Export:   hs.export,
+		Archive:  &archive.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }}}).Handler()
 	return hs
 }
 
