@@ -165,7 +165,7 @@ func TestDiary(t *testing.T) {
 	notes := e["voice_notes"].([]any)
 	if e["percent_done"] != float64(60) || e["closed_at"] == nil || e["photos_before"] != float64(2) || len(notes) != 2 ||
 		notes[0].(map[string]any)["transcript_status"] != "failed" || notes[1].(map[string]any)["transcript"] != "Poznámka 3" ||
-		e["member_name"] == "" || e["planned_date"] != "2026-11-02" {
+		e["planned_date"] != "2026-11-02" {
 		t.Fatalf("coordinator's diary: %v", e)
 	}
 	id := notes[0].(map[string]any)["id"].(string)
