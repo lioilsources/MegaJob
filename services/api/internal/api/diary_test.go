@@ -87,30 +87,32 @@ func TestDiary(t *testing.T) {
 	}
 
 	// An entry without the percent, then a newer note; an older retry changes nothing.
-	if st, d := put("dy-1", map[string]any{"note": "Penetrace", "material": "Ceresit CT 17", "captured_at": at(10 * time.Minute)}); st != http.StatusOK ||
+	hs.now = hs.now.Add(10 * time.Minute)
+	if st, d := put("dy-1", map[string]any{"note": "Penetrace", "material": "Ceresit CT 17", "captured_at": at(0)}); st != http.StatusOK ||
 		d["note"] != "Penetrace" || d["percent_done"] != nil || d["photos_before"] != float64(0) || len(d["voice_notes"].([]any)) != 1 {
 		t.Fatalf("diary: %d %v", st, d)
 	}
-	if st, d := put("dy-2", map[string]any{"note": "Starší", "captured_at": at(5 * time.Minute)}); st != http.StatusOK || d["note"] != "Penetrace" {
+	if st, d := put("dy-2", map[string]any{"note": "Starší", "captured_at": at(-5 * time.Minute)}); st != http.StatusOK || d["note"] != "Penetrace" {
 		t.Fatalf("older write: %d %v", st, d)
 	}
 	closeIt := func(key string, extra map[string]any) (int, map[string]any) {
-		body := map[string]any{"close": true, "captured_at": at(8 * time.Hour)}
+		body := map[string]any{"close": true, "captured_at": at(0)}
 		for k, x := range extra {
 			body[k] = x
 		}
 		return put(key, body)
 	}
 	// A7: two photos before, one after: no.
+	hs.now = hs.now.Add(8 * time.Hour)
 	for i, kind := range []string{"before", "before", "after"} {
-		if st, _ := hs.upload(crafts, s1, fmt.Sprintf("dy-p%d", i), kind, at(time.Duration(i)*time.Hour), photo(t, i, 90)); st != http.StatusOK {
+		if st, _ := hs.upload(crafts, s1, fmt.Sprintf("dy-p%d", i), kind, at(-time.Duration(3-i)*time.Hour), photo(t, i, 90)); st != http.StatusOK {
 			t.Fatal(st)
 		}
 	}
 	if st, body := closeIt("dy-3", map[string]any{"percent_done": 60}); st != http.StatusConflict || code(body) != "diary_incomplete" {
 		t.Fatalf("A7 one photo after: %d %v", st, body)
 	}
-	if st, _ := hs.upload(crafts, s1, "dy-p3", "after", at(7*time.Hour), photo(t, 3, 90)); st != http.StatusOK {
+	if st, _ := hs.upload(crafts, s1, "dy-p3", "after", at(-5*time.Minute), photo(t, 3, 90)); st != http.StatusOK {
 		t.Fatal(st)
 	}
 	// A7: the photos are there, the percent is not.
@@ -130,13 +132,13 @@ func TestDiary(t *testing.T) {
 	if st, again := closeIt("dy-5", map[string]any{"percent_done": 60, "tasks_done": []string{"Penetrace"}}); st != http.StatusOK || again["closed_at"] != d["closed_at"] {
 		t.Fatalf("close retry: %d %v", st, again)
 	}
-	if st, body := put("dy-6", map[string]any{"percent_done": 90, "captured_at": at(9 * time.Hour)}); st != http.StatusConflict || code(body) != "diary_closed" {
+	if st, body := put("dy-6", map[string]any{"percent_done": 90, "captured_at": at(time.Minute)}); st != http.StatusConflict || code(body) != "diary_closed" {
 		t.Fatalf("closed entry changed: %d %v", st, body)
 	}
 
 	// The service is back: the note gets its transcript. A note that keeps
 	// failing is given up after three tries, the recording stays.
-	if st, _ := hs.voice(crafts, s1, "dy-v3", at(2*time.Hour), m4a(3)); st != http.StatusOK {
+	if st, _ := hs.voice(crafts, s1, "dy-v3", at(-time.Hour), m4a(3)); st != http.StatusOK {
 		t.Fatal(st)
 	}
 	for range 2 {
