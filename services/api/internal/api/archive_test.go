@@ -22,8 +22,9 @@ func TestAuditAndExport(t *testing.T) {
 		"member_role": "coordinator", "phone": "+420600000055"}); st != http.StatusCreated {
 		t.Fatal(st)
 	}
+	link := hs.lastInviteToken()
 	coord2 := hs.signIn("+420600000055")
-	if st, _ := hs.do("POST", "/v1/invites/"+hs.lastInviteToken()+"/accept", "ar-acc", coord2, nil); st != http.StatusOK {
+	if st, _ := hs.do("POST", "/v1/invites/"+link+"/accept", "ar-acc", coord2, nil); st != http.StatusOK {
 		t.Fatal(st)
 	}
 	hs.now = time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
