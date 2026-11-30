@@ -24,6 +24,7 @@ export type ProjectContact = Schemas['ProjectContact'];
 export type CustomerProject = Schemas['CustomerProject'];
 export type Node = Schemas['Node'];
 export type OutlineNode = Schemas['OutlineNode'];
+export type Shift = Schemas['Shift'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {

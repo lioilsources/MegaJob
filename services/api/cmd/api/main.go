@@ -22,6 +22,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
+	"github.com/lioilsources/megajob/services/api/internal/shifts"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
@@ -63,6 +64,7 @@ func run(log *slog.Logger) error {
 		Network:  &network.Service{Pool: pool, Now: time.Now},
 		Projects: projectsSvc,
 		Outline:  &outline.Service{Pool: pool, Now: time.Now, Projects: projectsSvc},
+		Shifts:   &shifts.Service{Pool: pool, Now: time.Now},
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }

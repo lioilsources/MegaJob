@@ -24,6 +24,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
+	"github.com/lioilsources/megajob/services/api/internal/shifts"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
@@ -86,7 +87,8 @@ func newHarness(t *testing.T) *harness {
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Projects: ps,
-		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps}}).Handler()
+		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
+		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }}}).Handler()
 	return hs
 }
 
