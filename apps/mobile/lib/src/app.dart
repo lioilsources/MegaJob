@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../l10n/gen/app_localizations.dart';
+import 'calendar_screen.dart';
+import 'login_screen.dart';
+import 'privacy_screen.dart';
+import 'session.dart';
+import 'today_screen.dart';
+
+/// Palette of the MegaJob sketches (web plan 5.1).
+class Palette {
+  static const primary = Color(0xFF2F6FED);
+  static const warn = Color(0xFFD97706);
+  static const ok = Color(0xFF2E9E5B);
+  static const muted = Color(0xFF8A8A8E);
+  static const fill = Color(0xFFF2F2F4);
+}
+
+class MegaJobApp extends ConsumerWidget {
+  const MegaJobApp({super.key, this.locale});
+
+  /// Fixed language (tests); null follows the device.
+  final Locale? locale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(authSessionProvider) != null;
+    return MaterialApp(
+      onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+      theme: ThemeData(colorSchemeSeed: Palette.primary, useMaterial3: true),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: signedIn ? const HomeShell() : const LoginScreen(),
+    );
+  }
+}
+
+/// R02 Dnes · R08 Kalendář · R10 Soukromí.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Scaffold(
+      body: SafeArea(child: [const TodayScreen(), const CalendarScreen(), const PrivacyScreen()][_tab]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.today), label: t.tabToday),
+          NavigationDestination(icon: const Icon(Icons.calendar_view_week), label: t.tabCalendar),
+          NavigationDestination(icon: const Icon(Icons.person), label: t.tabMe),
+        ],
+      ),
+    );
+  }
+}

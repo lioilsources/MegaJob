@@ -1,0 +1,456 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_cs.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_uk.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('cs'),
+    Locale('en'),
+    Locale('uk'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In cs, this message translates to:
+  /// **'MegaJob'**
+  String get appName;
+
+  /// No description provided for @loginIntro.
+  ///
+  /// In cs, this message translates to:
+  /// **'Přihlaste se telefonním číslem, na které vám přišla pozvánka.'**
+  String get loginIntro;
+
+  /// No description provided for @phone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Telefon'**
+  String get phone;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In cs, this message translates to:
+  /// **'Poslat kód'**
+  String get sendCode;
+
+  /// No description provided for @codeSent.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kód jsme poslali na {phone}.'**
+  String codeSent(String phone);
+
+  /// No description provided for @code.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kód z SMS'**
+  String get code;
+
+  /// No description provided for @signIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Přihlásit'**
+  String get signIn;
+
+  /// No description provided for @otherNumber.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jiné číslo'**
+  String get otherNumber;
+
+  /// No description provided for @tabToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes'**
+  String get tabToday;
+
+  /// No description provided for @tabCalendar.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kalendář'**
+  String get tabCalendar;
+
+  /// No description provided for @tabMe.
+  ///
+  /// In cs, this message translates to:
+  /// **'Já'**
+  String get tabMe;
+
+  /// No description provided for @noShifts.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zatím žádné šichty. Až vám koordinátor nějakou nabídne, uvidíte ji tady.'**
+  String get noShifts;
+
+  /// No description provided for @offers.
+  ///
+  /// In cs, this message translates to:
+  /// **'{count, plural, =1{1 nabídka} few{{count} nabídky} other{{count} nabídek}}'**
+  String offers(int count);
+
+  /// No description provided for @statusOffered.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nabídka'**
+  String get statusOffered;
+
+  /// No description provided for @statusHeld.
+  ///
+  /// In cs, this message translates to:
+  /// **'Předběžně'**
+  String get statusHeld;
+
+  /// No description provided for @statusFirm.
+  ///
+  /// In cs, this message translates to:
+  /// **'Potvrzeno'**
+  String get statusFirm;
+
+  /// No description provided for @statusEnRoute.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na cestě'**
+  String get statusEnRoute;
+
+  /// No description provided for @statusCheckedIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na místě'**
+  String get statusCheckedIn;
+
+  /// No description provided for @statusCheckedOut.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hotovo'**
+  String get statusCheckedOut;
+
+  /// No description provided for @statusDeclined.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odmítnuto'**
+  String get statusDeclined;
+
+  /// No description provided for @statusReleased.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uvolněno'**
+  String get statusReleased;
+
+  /// No description provided for @statusNoShow.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nedorazil'**
+  String get statusNoShow;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zrušeno'**
+  String get statusCancelled;
+
+  /// No description provided for @addressAfterAccept.
+  ///
+  /// In cs, this message translates to:
+  /// **'Přesnou adresu uvidíte po přijetí.'**
+  String get addressAfterAccept;
+
+  /// No description provided for @access.
+  ///
+  /// In cs, this message translates to:
+  /// **'Přístup: {note}'**
+  String access(String note);
+
+  /// No description provided for @locksAt.
+  ///
+  /// In cs, this message translates to:
+  /// **'Závazné od {when}. Do té doby můžete uvolnit jedním klepnutím.'**
+  String locksAt(String when);
+
+  /// No description provided for @firmNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Šichta je závazná. Uvolnit ji jde jen s důvodem.'**
+  String get firmNote;
+
+  /// No description provided for @accept.
+  ///
+  /// In cs, this message translates to:
+  /// **'Beru'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nemůžu'**
+  String get decline;
+
+  /// No description provided for @declineNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odmítnutí nemá žádný dopad.'**
+  String get declineNote;
+
+  /// No description provided for @release.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uvolnit'**
+  String get release;
+
+  /// No description provided for @releaseFirmTitle.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uvolnit potvrzenou šichtu'**
+  String get releaseFirmTitle;
+
+  /// No description provided for @releaseFirmBody.
+  ///
+  /// In cs, this message translates to:
+  /// **'Koordinátor bude hledat náhradu. Napište proč.'**
+  String get releaseFirmBody;
+
+  /// No description provided for @back.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zpět'**
+  String get back;
+
+  /// No description provided for @previousWeek.
+  ///
+  /// In cs, this message translates to:
+  /// **'Předchozí týden'**
+  String get previousWeek;
+
+  /// No description provided for @nextWeek.
+  ///
+  /// In cs, this message translates to:
+  /// **'Další týden'**
+  String get nextWeek;
+
+  /// No description provided for @weekOf.
+  ///
+  /// In cs, this message translates to:
+  /// **'Týden od {day}'**
+  String weekOf(String day);
+
+  /// No description provided for @free.
+  ///
+  /// In cs, this message translates to:
+  /// **'volno'**
+  String get free;
+
+  /// No description provided for @privacy.
+  ///
+  /// In cs, this message translates to:
+  /// **'Soukromí'**
+  String get privacy;
+
+  /// No description provided for @privacyLocation.
+  ///
+  /// In cs, this message translates to:
+  /// **'Polohu appka zjišťuje jen během šichty a souřadnice se po ověření zahazují.'**
+  String get privacyLocation;
+
+  /// No description provided for @busyVisible.
+  ///
+  /// In cs, this message translates to:
+  /// **'Ukázat koordinátorům, kdy jsem obsazený'**
+  String get busyVisible;
+
+  /// No description provided for @busyVisibleNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uvidí jen čas, ne kde ani pro koho pracujete.'**
+  String get busyVisibleNote;
+
+  /// No description provided for @signOut.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odhlásit'**
+  String get signOut;
+
+  /// No description provided for @errOffline.
+  ///
+  /// In cs, this message translates to:
+  /// **'Bez připojení. Zkuste to znovu.'**
+  String get errOffline;
+
+  /// No description provided for @errInvalidPhone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Neplatné telefonní číslo.'**
+  String get errInvalidPhone;
+
+  /// No description provided for @errInvalidCode.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kód nesouhlasí.'**
+  String get errInvalidCode;
+
+  /// No description provided for @errCodeExpired.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kód vypršel. Pošlete si nový.'**
+  String get errCodeExpired;
+
+  /// No description provided for @errTooMany.
+  ///
+  /// In cs, this message translates to:
+  /// **'Příliš mnoho pokusů. Zkuste to za chvíli.'**
+  String get errTooMany;
+
+  /// No description provided for @errSms.
+  ///
+  /// In cs, this message translates to:
+  /// **'SMS teď nejde odeslat. Zkuste to za chvíli.'**
+  String get errSms;
+
+  /// No description provided for @errReasonRequired.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uveďte důvod.'**
+  String get errReasonRequired;
+
+  /// No description provided for @errShiftChanged.
+  ///
+  /// In cs, this message translates to:
+  /// **'Šichta se mezitím změnila. Obnovte seznam.'**
+  String get errShiftChanged;
+
+  /// No description provided for @errShiftPast.
+  ///
+  /// In cs, this message translates to:
+  /// **'Šichta už proběhla.'**
+  String get errShiftPast;
+
+  /// No description provided for @errGeneric.
+  ///
+  /// In cs, this message translates to:
+  /// **'Něco se nepovedlo. Zkuste to znovu.'**
+  String get errGeneric;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['cs', 'en', 'uk'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'cs':
+      return AppLocalizationsCs();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'uk':
+      return AppLocalizationsUk();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

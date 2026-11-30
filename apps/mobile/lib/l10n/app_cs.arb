@@ -1,0 +1,91 @@
+{
+  "@@locale": "cs",
+  "appName": "MegaJob",
+  "loginIntro": "Přihlaste se telefonním číslem, na které vám přišla pozvánka.",
+  "phone": "Telefon",
+  "sendCode": "Poslat kód",
+  "codeSent": "Kód jsme poslali na {phone}.",
+  "@codeSent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "code": "Kód z SMS",
+  "signIn": "Přihlásit",
+  "otherNumber": "Jiné číslo",
+  "tabToday": "Dnes",
+  "tabCalendar": "Kalendář",
+  "tabMe": "Já",
+  "noShifts": "Zatím žádné šichty. Až vám koordinátor nějakou nabídne, uvidíte ji tady.",
+  "offers": "{count, plural, =1{1 nabídka} few{{count} nabídky} other{{count} nabídek}}",
+  "@offers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusOffered": "Nabídka",
+  "statusHeld": "Předběžně",
+  "statusFirm": "Potvrzeno",
+  "statusEnRoute": "Na cestě",
+  "statusCheckedIn": "Na místě",
+  "statusCheckedOut": "Hotovo",
+  "statusDeclined": "Odmítnuto",
+  "statusReleased": "Uvolněno",
+  "statusNoShow": "Nedorazil",
+  "statusCancelled": "Zrušeno",
+  "addressAfterAccept": "Přesnou adresu uvidíte po přijetí.",
+  "access": "Přístup: {note}",
+  "@access": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "locksAt": "Závazné od {when}. Do té doby můžete uvolnit jedním klepnutím.",
+  "@locksAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "firmNote": "Šichta je závazná. Uvolnit ji jde jen s důvodem.",
+  "accept": "Beru",
+  "decline": "Nemůžu",
+  "declineNote": "Odmítnutí nemá žádný dopad.",
+  "release": "Uvolnit",
+  "releaseFirmTitle": "Uvolnit potvrzenou šichtu",
+  "releaseFirmBody": "Koordinátor bude hledat náhradu. Napište proč.",
+  "back": "Zpět",
+  "previousWeek": "Předchozí týden",
+  "nextWeek": "Další týden",
+  "weekOf": "Týden od {day}",
+  "@weekOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "free": "volno",
+  "privacy": "Soukromí",
+  "privacyLocation": "Polohu appka zjišťuje jen během šichty a souřadnice se po ověření zahazují.",
+  "busyVisible": "Ukázat koordinátorům, kdy jsem obsazený",
+  "busyVisibleNote": "Uvidí jen čas, ne kde ani pro koho pracujete.",
+  "signOut": "Odhlásit",
+  "errOffline": "Bez připojení. Zkuste to znovu.",
+  "errInvalidPhone": "Neplatné telefonní číslo.",
+  "errInvalidCode": "Kód nesouhlasí.",
+  "errCodeExpired": "Kód vypršel. Pošlete si nový.",
+  "errTooMany": "Příliš mnoho pokusů. Zkuste to za chvíli.",
+  "errSms": "SMS teď nejde odeslat. Zkuste to za chvíli.",
+  "errReasonRequired": "Uveďte důvod.",
+  "errShiftChanged": "Šichta se mezitím změnila. Obnovte seznam.",
+  "errShiftPast": "Šichta už proběhla.",
+  "errGeneric": "Něco se nepovedlo. Zkuste to znovu."
+}
