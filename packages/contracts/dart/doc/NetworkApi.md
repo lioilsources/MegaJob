@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**createSite**](NetworkApi.md#createsite) | **POST** /v1/w/{ws}/sites | Add a site from a RÚIAN address or a map point
 [**createTradeTag**](NetworkApi.md#createtradetag) | **POST** /v1/trade-tags | Add a trade to a workspace and use it at once (B4)
 [**listNetwork**](NetworkApi.md#listnetwork) | **GET** /v1/w/{ws}/providers | Craftsmen in the workspace's network (added by invitation)
+[**listProviderBusy**](NetworkApi.md#listproviderbusy) | **GET** /v1/w/{ws}/providers/{provider}/busy | When a craftsman of the network is busy elsewhere, only as time (B2)
 [**listSites**](NetworkApi.md#listsites) | **GET** /v1/w/{ws}/sites | Sites of the workspace
 [**listTradeTags**](NetworkApi.md#listtradetags) | **GET** /v1/trade-tags | Trades, global ones and those of my workspaces
 [**searchAddresses**](NetworkApi.md#searchaddresses) | **GET** /v1/addresses | Search RÚIAN addresses
@@ -156,6 +157,59 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**List<NetworkEntry>**](NetworkEntry.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listProviderBusy**
+> List<BusySlot> listProviderBusy(ws, provider, from, to)
+
+When a craftsman of the network is busy elsewhere, only as time (B2)
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = NetworkApi();
+final ws = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final provider = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final from = 2013-10-20; // DateTime | 
+final to = 2013-10-20; // DateTime | 
+
+try {
+    final result = api_instance.listProviderBusy(ws, provider, from, to);
+    print(result);
+} catch (e) {
+    print('Exception when calling NetworkApi->listProviderBusy: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **ws** | **String**|  | 
+ **provider** | **String**|  | 
+ **from** | **DateTime**|  | [optional] 
+ **to** | **DateTime**|  | [optional] 
+
+### Return type
+
+[**List<BusySlot>**](BusySlot.md)
 
 ### Authorization
 

@@ -58,6 +58,17 @@ type NodeDependency struct {
 	DependsOnNodeID uuid.UUID
 }
 
+type Notification struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	OrgID     *uuid.UUID
+	Type      string
+	Payload   []byte
+	CreatedAt time.Time
+	SentAt    *time.Time
+	ReadAt    *time.Time
+}
+
 type Organization struct {
 	ID               uuid.UUID
 	Name             string

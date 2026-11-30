@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -817,6 +817,195 @@ paths:
                 $ref: "#/components/schemas/Shift"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/shifts:
+    get:
+      operationId: listMyShifts
+      summary: The caller's shifts across all workspaces (B2)
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - name: from
+          in: query
+          description: First day; default today.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Last day; default 14 days after from, at most 62.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: By day and time; cancelled shifts left out.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CraftShift"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/accept:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: acceptShift
+      summary: Take an offered shift (Beru)
+      description: offered becomes held, or firm when the freeze time has passed (C2).
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The shift after the step (repeating it answers the same).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CraftShift"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/decline:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: declineShift
+      summary: Decline an offered shift (Nemůžu)
+      description: Declining has no effect on the craftsman beyond the audit record (C1).
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The shift after the step (repeating it answers the same).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CraftShift"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/release:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: releaseShift
+      summary: Release a held or firm shift
+      description: Released from held with one tap; from firm a reason is required. Coordinators are notified (C3).
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftRelease"
+      responses:
+        "200":
+          description: The shift after the step (repeating it answers the same).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CraftShift"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/privacy:
+    get:
+      operationId: getPrivacy
+      summary: What coordinators see of the caller's other work
+      tags: [craftsman]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Privacy"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updatePrivacy
+      summary: Change what coordinators see of the caller's other work
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrivacyPatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Privacy"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/providers/{provider}/busy:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+    get:
+      operationId: listProviderBusy
+      summary: When a craftsman of the network is busy elsewhere, only as time (B2)
+      tags: [network]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Busy slots in other workspaces; empty when the craftsman hides them.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BusySlot"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearer:
@@ -1623,6 +1812,90 @@ components:
           type: string
           maxLength: 500
           description: Required with cancel.
+    CraftShift:
+      type: object
+      description: A shift as its craftsman sees it. The address shows once the shift is taken.
+      required: [id, workspace_id, workspace_name, project_title, planned_date, window_start, window_end, kind,
+                 task_summary, tasks, status, freeze_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspace_id:
+          type: string
+          format: uuid
+        workspace_name:
+          type: string
+        project_title:
+          type: string
+        node_title:
+          type: string
+        address_text:
+          type: string
+        access_note:
+          type: string
+        planned_date:
+          type: string
+          format: date
+        window_start:
+          type: string
+          example: "07:30"
+        window_end:
+          type: string
+          example: "07:30"
+        kind:
+          $ref: "#/components/schemas/ShiftKind"
+        task_summary:
+          type: string
+        tasks:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/ShiftStatus"
+        freeze_at:
+          type: string
+          format: date-time
+          description: From then on a held shift is firm.
+        firm_at:
+          type: string
+          format: date-time
+    ShiftRelease:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: Required when the shift is firm.
+    Privacy:
+      type: object
+      required: [busy_visible_to_my_coordinators, share_availability_network]
+      properties:
+        busy_visible_to_my_coordinators:
+          type: boolean
+          description: Coordinators see "busy" (never where or for whom) at times of other work.
+        share_availability_network:
+          type: boolean
+    PrivacyPatch:
+      type: object
+      properties:
+        busy_visible_to_my_coordinators:
+          type: boolean
+        share_availability_network:
+          type: boolean
+    BusySlot:
+      type: object
+      required: [planned_date, window_start, window_end]
+      properties:
+        planned_date:
+          type: string
+          format: date
+        window_start:
+          type: string
+          example: "07:30"
+        window_end:
+          type: string
+          example: "07:30"
     Locale:
       type: string
       enum: [cs, uk, en]

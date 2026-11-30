@@ -19,6 +19,7 @@ import (
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/craft"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
@@ -64,11 +65,12 @@ func (b *smsBox) count() int {
 }
 
 type harness struct {
-	t    *testing.T
-	h    http.Handler
-	now  time.Time
-	sms  *smsBox
-	pool *pgxpool.Pool
+	t     *testing.T
+	h     http.Handler
+	now   time.Time
+	sms   *smsBox
+	pool  *pgxpool.Pool
+	craft *craft.Service
 }
 
 func newHarness(t *testing.T) *harness {
@@ -84,11 +86,13 @@ func newHarness(t *testing.T) *harness {
 	wsCfg.PublicURL = "https://app.megajob.test"
 	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
 	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
+	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Projects: ps,
 		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
-		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }}}).Handler()
+		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }},
+		Craft:    hs.craft}).Handler()
 	return hs
 }
 

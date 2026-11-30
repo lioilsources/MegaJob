@@ -5,7 +5,7 @@ API := services/api
 -include .env
 export
 
-.PHONY: help setup migrate api console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts lint
+.PHONY: help setup migrate api worker console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts lint
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -20,6 +20,9 @@ migrate: ## Apply MegaJob + platform kit migrations (MIGRATE_DATABASE_URL or DAT
 
 api: ## Run the API (DATABASE_URL)
 	cd $(API) && go run ./cmd/api
+
+worker: ## Run background jobs: held shifts turn firm on time (DATABASE_URL)
+	cd $(API) && go run ./cmd/worker
 
 console: ## Run the coordinator console on :5173 (API_URL)
 	npm run dev:console

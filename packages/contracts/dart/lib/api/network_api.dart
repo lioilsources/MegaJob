@@ -201,6 +201,82 @@ class NetworkApi {
     return null;
   }
 
+  /// When a craftsman of the network is busy elsewhere, only as time (B2)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] provider (required):
+  ///
+  /// * [DateTime] from:
+  ///
+  /// * [DateTime] to:
+  Future<Response> listProviderBusyWithHttpInfo(String ws, String provider, { DateTime? from, DateTime? to, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/providers/{provider}/busy'
+      .replaceAll('{ws}', ws)
+      .replaceAll('{provider}', provider);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (from != null) {
+      queryParams.addAll(_queryParams('', 'from', from));
+    }
+    if (to != null) {
+      queryParams.addAll(_queryParams('', 'to', to));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// When a craftsman of the network is busy elsewhere, only as time (B2)
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] provider (required):
+  ///
+  /// * [DateTime] from:
+  ///
+  /// * [DateTime] to:
+  Future<List<BusySlot>?> listProviderBusy(String ws, String provider, { DateTime? from, DateTime? to, }) async {
+    final response = await listProviderBusyWithHttpInfo(ws, provider,  from: from, to: to, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<BusySlot>') as List)
+        .cast<BusySlot>()
+        .toList(growable: false);
+
+    }
+    return null;
+  }
+
   /// Sites of the workspace
   ///
   /// Note: This method returns the HTTP [Response].

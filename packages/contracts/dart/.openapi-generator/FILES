@@ -4,9 +4,12 @@ README.md
 analysis_options.yaml
 doc/Address.md
 doc/AuthApi.md
+doc/BusySlot.md
 doc/ContactInvite.md
 doc/ContactNotify.md
 doc/ContactRole.md
+doc/CraftShift.md
+doc/CraftsmanApi.md
 doc/CustomerApi.md
 doc/CustomerProject.md
 doc/Health.md
@@ -33,6 +36,8 @@ doc/OtpRequested.md
 doc/OtpVerify.md
 doc/OutlineApi.md
 doc/OutlineNode.md
+doc/Privacy.md
+doc/PrivacyPatch.md
 doc/Problem.md
 doc/Project.md
 doc/ProjectContact.md
@@ -45,6 +50,7 @@ doc/Shift.md
 doc/ShiftCreate.md
 doc/ShiftKind.md
 doc/ShiftPatch.md
+doc/ShiftRelease.md
 doc/ShiftStatus.md
 doc/ShiftsApi.md
 doc/Site.md
@@ -59,6 +65,7 @@ doc/WorkspacesApi.md
 git_push.sh
 lib/api.dart
 lib/api/auth_api.dart
+lib/api/craftsman_api.dart
 lib/api/customer_api.dart
 lib/api/network_api.dart
 lib/api/outline_api.dart
@@ -75,9 +82,11 @@ lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/address.dart
+lib/model/busy_slot.dart
 lib/model/contact_invite.dart
 lib/model/contact_notify.dart
 lib/model/contact_role.dart
+lib/model/craft_shift.dart
 lib/model/customer_project.dart
 lib/model/health.dart
 lib/model/invite.dart
@@ -101,6 +110,8 @@ lib/model/otp_request.dart
 lib/model/otp_requested.dart
 lib/model/otp_verify.dart
 lib/model/outline_node.dart
+lib/model/privacy.dart
+lib/model/privacy_patch.dart
 lib/model/problem.dart
 lib/model/project.dart
 lib/model/project_contact.dart
@@ -112,6 +123,7 @@ lib/model/shift.dart
 lib/model/shift_create.dart
 lib/model/shift_kind.dart
 lib/model/shift_patch.dart
+lib/model/shift_release.dart
 lib/model/shift_status.dart
 lib/model/site.dart
 lib/model/site_create.dart
