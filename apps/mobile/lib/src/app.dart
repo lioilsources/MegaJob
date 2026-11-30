@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'calendar_screen.dart';
 import 'login_screen.dart';
+import 'outbox.dart';
 import 'privacy_screen.dart';
 import 'session.dart';
 import 'today_screen.dart';
@@ -45,15 +46,30 @@ class MegaJobApp extends ConsumerWidget {
 }
 
 /// R02 Dnes · R08 Kalendář · R10 Soukromí.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 0;
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    // The queue loads and sends what waits; back in the app it tries again (A3).
+    ref.read(outboxProvider);
+    _life = AppLifecycleListener(onResume: () => ref.read(outboxProvider.notifier).flush());
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

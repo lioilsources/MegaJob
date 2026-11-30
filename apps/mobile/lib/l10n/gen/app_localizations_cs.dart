@@ -187,4 +187,70 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get errGeneric => 'Něco se nepovedlo. Zkuste to znovu.';
+
+  @override
+  String get enRoute => 'Vyrážím';
+
+  @override
+  String get checkIn => 'Jsem na místě';
+
+  @override
+  String get checkOut => 'Odcházím';
+
+  @override
+  String get locationNote =>
+      'Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.';
+
+  @override
+  String get presenceVerified => 'Příchod ověřen';
+
+  @override
+  String get presenceUnverified =>
+      'Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.';
+
+  @override
+  String get departureSaved => 'Odchod zaznamenán';
+
+  @override
+  String get waiting => 'Čeká na odeslání';
+
+  @override
+  String outboxPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count záznamů čeká na signál',
+      few: '$count záznamy čekají na signál',
+      one: '1 záznam čeká na signál',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sendNow => 'Odeslat teď';
+
+  @override
+  String outboxRefused(String what, String why) {
+    return 'Nepodařilo se odeslat ($what): $why';
+  }
+
+  @override
+  String get dismiss => 'Zahodit';
+
+  @override
+  String get errLocationOff => 'Zapněte polohové služby.';
+
+  @override
+  String get errLocationDenied =>
+      'Appka nemá přístup k poloze. Povolte ho v Nastavení.';
+
+  @override
+  String get errLocationTimeout =>
+      'Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.';
+
+  @override
+  String get errShiftNotToday => 'Šichta není dnes.';
+
+  @override
+  String get errNotYourShift => 'Tuhle šichtu má někdo jiný.';
 }

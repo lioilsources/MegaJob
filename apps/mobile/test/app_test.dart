@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:megajob/src/app.dart';
+import 'package:megajob/src/locator.dart';
+import 'package:megajob/src/outbox.dart';
 import 'package:megajob/src/repository.dart';
 import 'package:megajob/src/session.dart';
 import 'package:megajob_api/api.dart' as api;
@@ -30,6 +32,16 @@ class FakeRepo implements CraftRepository {
   final List<api.CraftShift> list;
   final calls = <String>[];
   bool busyVisible = true;
+
+  /// No signal: presence calls fail like a dropped connection.
+  bool offline = false;
+
+  /// The server stores the event, but the answer never reaches the phone.
+  bool dropAnswer = false;
+
+  /// Events the server stored, by Idempotency-Key.
+  final stored = <String, api.PresenceCapture>{};
+  final sent = <String>[];
 
   api.CraftShift _set(String id, api.ShiftStatus s) {
     final i = list.indexWhere((x) => x.id == id);
@@ -78,6 +90,27 @@ class FakeRepo implements CraftRepository {
   }
 
   @override
+  Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture c) async {
+    if (offline) throw AppError(0, 'offline');
+    sent.add('${c.kind.value} $key');
+    stored.putIfAbsent(key, () => c);
+    if (dropAnswer) {
+      dropAnswer = false;
+      throw AppError(0, 'offline');
+    }
+    return api.PresenceEvent(
+        id: 'ev-$key',
+        shiftId: shiftId,
+        kind: c.kind,
+        capturedAt: c.capturedAt,
+        receivedAt: c.capturedAt,
+        withinGeofence: c.lat == null ? null : c.lat! < 50.11,
+        lateSync: false,
+        mockLocation: c.mockLocation ?? false,
+        shiftStatus: c.kind == api.PresenceKind.checkOut ? api.ShiftStatus.checkedOut : api.ShiftStatus.checkedIn);
+  }
+
+  @override
   Future<api.Privacy> privacy() async =>
       api.Privacy(busyVisibleToMyCoordinators: busyVisible, shareAvailabilityNetwork: false);
 
@@ -89,13 +122,28 @@ class FakeRepo implements CraftRepository {
   }
 }
 
-Future<FakeRepo> pumpApp(WidgetTester tester, {String? token, List<api.CraftShift>? shifts}) async {
+class FakeLocator implements Locator {
+  Fix next = const Fix(lat: 50.1003, lon: 14.4002, accuracyM: 12);
+
+  @override
+  Future<Fix> fix() async => next;
+}
+
+/// The phone's clock in tests: the morning of the shift day (3 Dec 2026).
+DateTime clock = DateTime(2026, 12, 3, 8);
+
+Future<FakeRepo> pumpApp(WidgetTester tester,
+    {String? token, List<api.CraftShift>? shifts, MemoryOutboxStore? store, FakeLocator? locator}) async {
   final repo = FakeRepo(shifts ?? []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       tokenStoreProvider.overrideWithValue(MemoryTokenStore(token)),
       initialSessionProvider.overrideWithValue(token),
       repositoryProvider.overrideWithValue(repo),
+      outboxStoreProvider.overrideWithValue(store ?? MemoryOutboxStore()),
+      outboxRetryProvider.overrideWithValue(null),
+      locatorProvider.overrideWithValue(locator ?? FakeLocator()),
+      clockProvider.overrideWithValue(() => clock),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
   ));
@@ -133,6 +181,7 @@ void main() {
   });
 
   testWidgets('C1, C2: take an offer, the address shows; release a held one with one tap', (tester) async {
+    clock = DateTime(2026, 12, 1, 8); // not the shift's day
     final repo = await pumpApp(tester, token: 't', shifts: [shift('b', 'Studio B', api.ShiftStatus.offered)]);
     await tester.tap(find.textContaining('Obklady b'));
     await tester.pumpAndSettle();
@@ -142,6 +191,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Předběžně'), findsOneWidget);
     expect(find.text('Dejvická 1, Praha'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('release')));
     await tester.tap(find.byKey(const Key('release')));
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'release b -');
@@ -149,9 +199,11 @@ void main() {
   });
 
   testWidgets('C3: releasing a firm shift asks for a reason', (tester) async {
+    clock = DateTime(2026, 12, 1, 8); // not the shift's day
     final repo = await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)]);
     await tester.tap(find.textContaining('Obklady a'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('release')));
     await tester.tap(find.byKey(const Key('release')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-release')));
@@ -170,5 +222,90 @@ void main() {
     await tester.tap(find.byKey(const Key('busy-visible')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['busy false']);
+  });
+
+  testWidgets('A3: arrival and departure without signal are sent later, in order, once each', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final store = MemoryOutboxStore();
+    final repo = await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)], store: store);
+    repo.offline = true;
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    expect(find.text('Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('check-in')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('waiting')), findsOneWidget);
+    expect(find.text('Na místě'), findsOneWidget, reason: 'the app moves on without signal');
+    clock = DateTime(2026, 12, 3, 15, 10);
+    await tester.tap(find.byKey(const Key('check-out')));
+    await tester.pumpAndSettle();
+    expect(store.items.map((e) => e.kind.value), ['check_in', 'check_out'], reason: 'the queue survives a restart');
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('2 záznamy čekají na signál'), findsOneWidget);
+
+    // Signal is back, but the first answer is lost on the way: the retry
+    // carries the same key, so the server keeps one event.
+    repo.offline = false;
+    repo.dropAnswer = true;
+    await tester.tap(find.byKey(const Key('send-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-now')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('outbox')), findsNothing);
+    expect(repo.sent.map((e) => e.split(' ').first), ['check_in', 'check_in', 'check_out']);
+    expect(repo.sent[0], repo.sent[1], reason: 'a retry is the same write');
+    expect(repo.stored.values.map((c) => c.kind.value), ['check_in', 'check_out']);
+    expect(repo.stored.values.map((c) => c.capturedAt), [DateTime(2026, 12, 3, 8).toUtc(), DateTime(2026, 12, 3, 15, 10).toUtc()],
+        reason: 'captured_at is the time of the tap, not of sending');
+    expect(store.items, isEmpty);
+  });
+
+  testWidgets('R04: an arrival away from the site says so', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final locator = FakeLocator()..next = const Fix(lat: 50.118, lon: 14.4, accuracyM: 20);
+    await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)], locator: locator);
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('en-route')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('check-in')));
+    await tester.pumpAndSettle();
+    expect(find.text('Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.'), findsOneWidget);
+  });
+
+  testWidgets('No presence buttons on another day', (tester) async {
+    clock = DateTime(2026, 12, 2, 8);
+    await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)]);
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('check-in')), findsNothing);
+  });
+
+  test('A refused capture keeps what and when, never where', () {
+    final item = OutboxItem(
+        key: 'k', shiftId: 's', kind: api.PresenceKind.checkIn, capturedAt: DateTime.utc(2026, 12, 3, 7), lat: 50.1, lon: 14.4);
+    final j = item.refused('shift_not_today').toJson();
+    expect(j.containsKey('lat') || j.containsKey('lon'), isFalse);
+    expect(j['error'], 'shift_not_today');
+  });
+
+  test('A3: after a restart the queue sends what waited', () async {
+    final store = MemoryOutboxStore()
+      ..items = [
+        OutboxItem(key: 'k1', shiftId: 'a', kind: api.PresenceKind.checkIn, capturedAt: DateTime.utc(2026, 12, 3, 7), lat: 50.1, lon: 14.4),
+      ];
+    final repo = FakeRepo([]);
+    final c = ProviderContainer(overrides: [
+      repositoryProvider.overrideWithValue(repo),
+      outboxStoreProvider.overrideWithValue(store),
+      outboxRetryProvider.overrideWithValue(null),
+    ]);
+    addTearDown(c.dispose);
+    c.read(outboxProvider);
+    await c.read(outboxProvider.notifier).flush();
+    expect(repo.sent, ['check_in k1']);
+    expect(store.items, isEmpty);
+    expect(c.read(outboxProvider).results['a']?.withinGeofence, isTrue);
   });
 }

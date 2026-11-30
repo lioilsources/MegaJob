@@ -87,5 +87,39 @@
   "errReasonRequired": "Uveďte důvod.",
   "errShiftChanged": "Šichta se mezitím změnila. Obnovte seznam.",
   "errShiftPast": "Šichta už proběhla.",
-  "errGeneric": "Něco se nepovedlo. Zkuste to znovu."
+  "errGeneric": "Něco se nepovedlo. Zkuste to znovu.",
+  "enRoute": "Vyrážím",
+  "checkIn": "Jsem na místě",
+  "checkOut": "Odcházím",
+  "locationNote": "Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.",
+  "presenceVerified": "Příchod ověřen",
+  "presenceUnverified": "Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.",
+  "departureSaved": "Odchod zaznamenán",
+  "waiting": "Čeká na odeslání",
+  "outboxPending": "{count, plural, =1{1 záznam čeká na signál} few{{count} záznamy čekají na signál} other{{count} záznamů čeká na signál}}",
+  "@outboxPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNow": "Odeslat teď",
+  "outboxRefused": "Nepodařilo se odeslat ({what}): {why}",
+  "@outboxRefused": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Zahodit",
+  "errLocationOff": "Zapněte polohové služby.",
+  "errLocationDenied": "Appka nemá přístup k poloze. Povolte ho v Nastavení.",
+  "errLocationTimeout": "Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.",
+  "errShiftNotToday": "Šichta není dnes.",
+  "errNotYourShift": "Tuhle šichtu má někdo jiný."
 }

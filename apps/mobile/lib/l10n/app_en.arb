@@ -52,5 +52,39 @@
   "errReasonRequired": "Give a reason.",
   "errShiftChanged": "The shift changed meanwhile. Refresh the list.",
   "errShiftPast": "The shift is over.",
-  "errGeneric": "Something went wrong. Please try again."
+  "errGeneric": "Something went wrong. Please try again.",
+  "enRoute": "On my way",
+  "checkIn": "I'm on site",
+  "checkOut": "Leaving",
+  "locationNote": "Your location is read only now. The server checks that you are on site and discards it.",
+  "presenceVerified": "Arrival verified",
+  "presenceUnverified": "You are away from the site. The coordinator will see the arrival as not verified.",
+  "departureSaved": "Departure recorded",
+  "waiting": "Waiting to be sent",
+  "outboxPending": "{count, plural, =1{1 record waits for signal} other{{count} records wait for signal}}",
+  "@outboxPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNow": "Send now",
+  "outboxRefused": "Could not send ({what}): {why}",
+  "@outboxRefused": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Dismiss",
+  "errLocationOff": "Turn on location services.",
+  "errLocationDenied": "The app has no access to your location. Allow it in Settings.",
+  "errLocationTimeout": "Could not get a location. Try outside or near a window.",
+  "errShiftNotToday": "This shift is not today.",
+  "errNotYourShift": "Someone else has this shift."
 }

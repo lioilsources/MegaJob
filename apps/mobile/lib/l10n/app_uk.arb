@@ -52,5 +52,39 @@
   "errReasonRequired": "Вкажіть причину.",
   "errShiftChanged": "Зміна тим часом змінилася. Оновіть список.",
   "errShiftPast": "Зміна вже минула.",
-  "errGeneric": "Щось пішло не так. Спробуйте ще раз."
+  "errGeneric": "Щось пішло не так. Спробуйте ще раз.",
+  "enRoute": "Виїжджаю",
+  "checkIn": "Я на місці",
+  "checkOut": "Йду з об'єкта",
+  "locationNote": "Місцезнаходження визначається лише зараз. Сервер перевірить, що ви на місці, і видалить його.",
+  "presenceVerified": "Прихід підтверджено",
+  "presenceUnverified": "Ви поза об'єктом. Координатор побачить, що прихід не підтверджено.",
+  "departureSaved": "Відхід записано",
+  "waiting": "Очікує надсилання",
+  "outboxPending": "{count, plural, =1{1 запис чекає на сигнал} few{{count} записи чекають на сигнал} other{{count} записів чекають на сигнал}}",
+  "@outboxPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNow": "Надіслати зараз",
+  "outboxRefused": "Не вдалося надіслати ({what}): {why}",
+  "@outboxRefused": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Відкинути",
+  "errLocationOff": "Увімкніть служби геолокації.",
+  "errLocationDenied": "Застосунок не має доступу до геолокації. Дозвольте його в Налаштуваннях.",
+  "errLocationTimeout": "Не вдалося визначити місцезнаходження. Спробуйте надворі або біля вікна.",
+  "errShiftNotToday": "Зміна не сьогодні.",
+  "errNotYourShift": "Цю зміну має хтось інший."
 }

@@ -417,6 +417,108 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Něco se nepovedlo. Zkuste to znovu.'**
   String get errGeneric;
+
+  /// No description provided for @enRoute.
+  ///
+  /// In cs, this message translates to:
+  /// **'Vyrážím'**
+  String get enRoute;
+
+  /// No description provided for @checkIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jsem na místě'**
+  String get checkIn;
+
+  /// No description provided for @checkOut.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odcházím'**
+  String get checkOut;
+
+  /// No description provided for @locationNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.'**
+  String get locationNote;
+
+  /// No description provided for @presenceVerified.
+  ///
+  /// In cs, this message translates to:
+  /// **'Příchod ověřen'**
+  String get presenceVerified;
+
+  /// No description provided for @presenceUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.'**
+  String get presenceUnverified;
+
+  /// No description provided for @departureSaved.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odchod zaznamenán'**
+  String get departureSaved;
+
+  /// No description provided for @waiting.
+  ///
+  /// In cs, this message translates to:
+  /// **'Čeká na odeslání'**
+  String get waiting;
+
+  /// No description provided for @outboxPending.
+  ///
+  /// In cs, this message translates to:
+  /// **'{count, plural, =1{1 záznam čeká na signál} few{{count} záznamy čekají na signál} other{{count} záznamů čeká na signál}}'**
+  String outboxPending(int count);
+
+  /// No description provided for @sendNow.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odeslat teď'**
+  String get sendNow;
+
+  /// No description provided for @outboxRefused.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nepodařilo se odeslat ({what}): {why}'**
+  String outboxRefused(String what, String why);
+
+  /// No description provided for @dismiss.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zahodit'**
+  String get dismiss;
+
+  /// No description provided for @errLocationOff.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zapněte polohové služby.'**
+  String get errLocationOff;
+
+  /// No description provided for @errLocationDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Appka nemá přístup k poloze. Povolte ho v Nastavení.'**
+  String get errLocationDenied;
+
+  /// No description provided for @errLocationTimeout.
+  ///
+  /// In cs, this message translates to:
+  /// **'Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.'**
+  String get errLocationTimeout;
+
+  /// No description provided for @errShiftNotToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Šichta není dnes.'**
+  String get errShiftNotToday;
+
+  /// No description provided for @errNotYourShift.
+  ///
+  /// In cs, this message translates to:
+  /// **'Tuhle šichtu má někdo jiný.'**
+  String get errNotYourShift;
 }
 
 class _AppLocalizationsDelegate

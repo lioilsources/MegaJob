@@ -189,4 +189,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get enRoute => 'On my way';
+
+  @override
+  String get checkIn => 'I\'m on site';
+
+  @override
+  String get checkOut => 'Leaving';
+
+  @override
+  String get locationNote =>
+      'Your location is read only now. The server checks that you are on site and discards it.';
+
+  @override
+  String get presenceVerified => 'Arrival verified';
+
+  @override
+  String get presenceUnverified =>
+      'You are away from the site. The coordinator will see the arrival as not verified.';
+
+  @override
+  String get departureSaved => 'Departure recorded';
+
+  @override
+  String get waiting => 'Waiting to be sent';
+
+  @override
+  String outboxPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records wait for signal',
+      one: '1 record waits for signal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
+  String outboxRefused(String what, String why) {
+    return 'Could not send ($what): $why';
+  }
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get errLocationOff => 'Turn on location services.';
+
+  @override
+  String get errLocationDenied =>
+      'The app has no access to your location. Allow it in Settings.';
+
+  @override
+  String get errLocationTimeout =>
+      'Could not get a location. Try outside or near a window.';
+
+  @override
+  String get errShiftNotToday => 'This shift is not today.';
+
+  @override
+  String get errNotYourShift => 'Someone else has this shift.';
 }

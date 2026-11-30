@@ -45,6 +45,9 @@ abstract class CraftRepository {
   Future<api.CraftShift> release(String id, {String? reason});
   Future<api.Privacy> privacy();
   Future<api.Privacy> setBusyVisible(bool visible);
+
+  /// Sends one queued capture; [key] was made when it was captured.
+  Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture);
 }
 
 /// [CraftRepository] over the generated client. Every write sends a fresh
@@ -109,6 +112,10 @@ class ApiCraftRepository implements CraftRepository {
   @override
   Future<api.Privacy> setBusyVisible(bool visible) => _call(
       () => api.CraftsmanApi(client).updatePrivacy(_key, api.PrivacyPatch(busyVisibleToMyCoordinators: visible)));
+
+  @override
+  Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture) =>
+      _call(() => api.CraftsmanApi(client).recordPresence(shiftId, key, capture));
 }
 
 final repositoryProvider = Provider<CraftRepository>((ref) {

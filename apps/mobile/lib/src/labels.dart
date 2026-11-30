@@ -3,6 +3,7 @@ import 'package:megajob_api/api.dart' as api;
 
 import '../l10n/gen/app_localizations.dart';
 import 'app.dart';
+import 'locator.dart';
 import 'repository.dart';
 
 String statusLabel(AppLocalizations t, api.ShiftStatus s) => switch (s.value) {
@@ -25,7 +26,9 @@ Color statusColor(api.ShiftStatus s) => switch (s.value) {
       _ => Palette.muted,
     };
 
-String errorText(AppLocalizations t, Object e) => switch (AppError.from(e).code) {
+String errorText(AppLocalizations t, Object e) => codeText(t, e is LocationError ? e.code : AppError.from(e).code);
+
+String codeText(AppLocalizations t, String code) => switch (code) {
       'offline' => t.errOffline,
       'invalid_phone' => t.errInvalidPhone,
       'invalid_code' => t.errInvalidCode,
@@ -36,8 +39,19 @@ String errorText(AppLocalizations t, Object e) => switch (AppError.from(e).code)
       'shift_not_offered' || 'shift_not_taken' => t.errShiftChanged,
       'shift_past' => t.errShiftPast,
       'not_found' => t.errShiftChanged,
+      'shift_not_today' => t.errShiftNotToday,
+      'not_your_shift' => t.errNotYourShift,
+      'location_off' => t.errLocationOff,
+      'location_denied' => t.errLocationDenied,
+      'location_timeout' => t.errLocationTimeout,
       _ => t.errGeneric,
     };
 
 /// "Fri, Dec 4" in the app's language (MaterialLocalizations, no strings here).
 String dayLabel(BuildContext context, DateTime d) => MaterialLocalizations.of(context).formatMediumDate(d);
+
+String presenceLabel(AppLocalizations t, api.PresenceKind k) => switch (k.value) {
+      'en_route' => t.enRoute,
+      'check_in' => t.checkIn,
+      _ => t.checkOut,
+    };

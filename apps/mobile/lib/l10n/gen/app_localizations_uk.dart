@@ -188,4 +188,70 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get errGeneric => 'Щось пішло не так. Спробуйте ще раз.';
+
+  @override
+  String get enRoute => 'Виїжджаю';
+
+  @override
+  String get checkIn => 'Я на місці';
+
+  @override
+  String get checkOut => 'Йду з об\'єкта';
+
+  @override
+  String get locationNote =>
+      'Місцезнаходження визначається лише зараз. Сервер перевірить, що ви на місці, і видалить його.';
+
+  @override
+  String get presenceVerified => 'Прихід підтверджено';
+
+  @override
+  String get presenceUnverified =>
+      'Ви поза об\'єктом. Координатор побачить, що прихід не підтверджено.';
+
+  @override
+  String get departureSaved => 'Відхід записано';
+
+  @override
+  String get waiting => 'Очікує надсилання';
+
+  @override
+  String outboxPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count записів чекають на сигнал',
+      few: '$count записи чекають на сигнал',
+      one: '1 запис чекає на сигнал',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sendNow => 'Надіслати зараз';
+
+  @override
+  String outboxRefused(String what, String why) {
+    return 'Не вдалося надіслати ($what): $why';
+  }
+
+  @override
+  String get dismiss => 'Відкинути';
+
+  @override
+  String get errLocationOff => 'Увімкніть служби геолокації.';
+
+  @override
+  String get errLocationDenied =>
+      'Застосунок не має доступу до геолокації. Дозвольте його в Налаштуваннях.';
+
+  @override
+  String get errLocationTimeout =>
+      'Не вдалося визначити місцезнаходження. Спробуйте надворі або біля вікна.';
+
+  @override
+  String get errShiftNotToday => 'Зміна не сьогодні.';
+
+  @override
+  String get errNotYourShift => 'Цю зміну має хтось інший.';
 }
