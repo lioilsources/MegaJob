@@ -354,4 +354,82 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get save => 'Uložit';
+
+  @override
+  String get tabJobs => 'Zakázky';
+
+  @override
+  String get noJobs => 'Zatím nesledujete žádnou zakázku.';
+
+  @override
+  String get inbox => 'Oznámení';
+
+  @override
+  String get inboxEmpty => 'Žádná oznámení.';
+
+  @override
+  String get jobToday => 'Dnes';
+
+  @override
+  String get jobDiary => 'Deník';
+
+  @override
+  String get jobOutline => 'Osnova';
+
+  @override
+  String get nobodyToday => 'Dnes tu nikdo nepracuje.';
+
+  @override
+  String onSiteSince(String name, String time) {
+    return '$name je na místě od $time';
+  }
+
+  @override
+  String wasOnSite(String name, String from, String to) {
+    return '$name: na místě $from–$to';
+  }
+
+  @override
+  String onSiteFromTo(String from, String to) {
+    return 'Na místě $from–$to';
+  }
+
+  @override
+  String comesAt(String name, String window) {
+    return '$name přijde $window';
+  }
+
+  @override
+  String leftAt(String name, String time) {
+    return '$name: odchod v $time';
+  }
+
+  @override
+  String get arrivalUnverified => 'příchod neověřený';
+
+  @override
+  String get diaryEmpty => 'Deník je zatím prázdný.';
+
+  @override
+  String daySummary(String name, String from, String to) {
+    return 'Souhrn dne: $name $from–$to';
+  }
+
+  @override
+  String get newNotification => 'Nové oznámení';
+
+  @override
+  String get nodePlanned => 'Naplánováno';
+
+  @override
+  String get nodeReady => 'Připraveno';
+
+  @override
+  String get nodeInProgress => 'Probíhá';
+
+  @override
+  String get nodeDone => 'Hotovo';
+
+  @override
+  String get nodeCancelled => 'Zrušeno';
 }

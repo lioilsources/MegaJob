@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import 'calendar_screen.dart';
+import 'customer_screens.dart';
 import 'login_screen.dart';
 import 'outbox.dart';
 import 'privacy_screen.dart';
@@ -45,7 +46,7 @@ class MegaJobApp extends ConsumerWidget {
   }
 }
 
-/// R02 Dnes · R08 Kalendář · R10 Soukromí.
+/// R02 Dnes · R08 Kalendář · Zakázky (the customer's jobs, plan 10) · R10 Soukromí.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -75,13 +76,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Scaffold(
-      body: SafeArea(child: [const TodayScreen(), const CalendarScreen(), const PrivacyScreen()][_tab]),
+      body: SafeArea(child: [const TodayScreen(), const CalendarScreen(), const JobsScreen(), const PrivacyScreen()][_tab]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
           NavigationDestination(icon: const Icon(Icons.today), label: t.tabToday),
           NavigationDestination(icon: const Icon(Icons.calendar_view_week), label: t.tabCalendar),
+          NavigationDestination(icon: const Icon(Icons.home_work), label: t.tabJobs),
           NavigationDestination(icon: const Icon(Icons.person), label: t.tabMe),
         ],
       ),

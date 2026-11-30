@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:megajob/src/app.dart';
 import 'package:megajob/src/camera.dart';
+import 'package:megajob/src/customer.dart';
 import 'package:megajob/src/locator.dart';
 import 'package:megajob/src/outbox.dart';
 import 'package:megajob/src/recorder.dart';
@@ -205,6 +206,85 @@ class FakeCamera implements Camera {
   Future<Uint8List?> take() async => Uint8List.fromList([0xff, 0xd8, ++shots, 0xff, 0xd9]);
 }
 
+/// The customer's side of the api, in memory.
+class FakeCustomerRepo implements CustomerRepository {
+  final jobs = [
+    api.CustomerProject(
+        id: 'p1', title: 'Byt Dejvická', status: api.ProjectStatus.active, addressText: 'Dejvická 1, Praha',
+        myRole: api.ContactRole.manager),
+  ];
+  final days = [
+    api.CustomerShift(
+        id: 's1',
+        plannedDate: DateTime.utc(2026, 12, 2),
+        windowStart: '07:30',
+        windowEnd: '15:30',
+        memberName: 'Petr',
+        nodeTitle: 'Obklady',
+        status: api.ShiftStatus.checkedOut,
+        checkInAt: DateTime(2026, 12, 2, 7, 42),
+        checkInVerified: true,
+        checkOutAt: DateTime(2026, 12, 2, 15, 10),
+        percentDone: 60,
+        note: 'Penetrace hotová',
+        tasksDone: ['Penetrace'],
+        photos: [api.CustomerPhoto(id: 'm1', kind: api.MediaKind.before, capturedAt: DateTime(2026, 12, 2, 7, 50))],
+        transcripts: ['Zítra lepení']),
+    api.CustomerShift(
+        id: 's2',
+        plannedDate: DateTime.utc(2026, 12, 3),
+        windowStart: '07:30',
+        windowEnd: '15:30',
+        memberName: 'Petr',
+        status: api.ShiftStatus.checkedIn,
+        checkInAt: DateTime(2026, 12, 3, 7, 35),
+        checkInVerified: true,
+        photos: [],
+        transcripts: []),
+  ];
+  final inbox = [
+    api.Notification(id: 'n1', type: 'day_summary', createdAt: DateTime(2026, 12, 2, 15, 10), payload: {
+      'member': 'Petr',
+      'check_in_at': DateTime(2026, 12, 2, 7, 42).toUtc().toIso8601String(),
+      'check_out_at': DateTime(2026, 12, 2, 15, 10).toUtc().toIso8601String(),
+      'percent_done': 60,
+      'photos_before': 2,
+      'photos_after': 2,
+    }),
+  ];
+  DateTime? readUpTo;
+
+  @override
+  Future<List<api.CustomerProject>> projects() async => jobs;
+
+  @override
+  Future<List<api.CustomerShift>> shifts(String projectId) async => days;
+
+  @override
+  Future<List<api.OutlineNode>> outline(String projectId) async => [
+        api.OutlineNode(id: 'l1', kind: api.NodeKind.layer, title: 'Koupelna', position: 0, status: api.NodeStatus.inProgress),
+        api.OutlineNode(
+            id: 'n1', parentId: 'l1', kind: api.NodeKind.package, title: 'Obklady', position: 0, status: api.NodeStatus.done),
+      ];
+
+  @override
+  Future<Uint8List> photo(String projectId, String mediaId) async => Uint8List(0);
+
+  @override
+  Future<List<api.Notification>> notifications() async => [
+        for (final n in inbox)
+          api.Notification(
+              id: n.id,
+              type: n.type,
+              payload: n.payload,
+              createdAt: n.createdAt,
+              readAt: readUpTo != null && !n.createdAt.isAfter(readUpTo!) ? readUpTo : null),
+      ];
+
+  @override
+  Future<void> markRead(DateTime upTo) async => readUpTo = upTo;
+}
+
 class FakeRecorder implements Recorder {
   @override
   Future<void> start() async {}
@@ -217,7 +297,12 @@ class FakeRecorder implements Recorder {
 DateTime clock = DateTime(2026, 12, 3, 8);
 
 Future<FakeRepo> pumpApp(WidgetTester tester,
-    {String? token, List<api.CraftShift>? shifts, MemoryOutboxStore? store, FakeLocator? locator, Camera? camera}) async {
+    {String? token,
+    List<api.CraftShift>? shifts,
+    MemoryOutboxStore? store,
+    FakeLocator? locator,
+    Camera? camera,
+    FakeCustomerRepo? customer}) async {
   final repo = FakeRepo(shifts ?? []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -229,6 +314,7 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
       locatorProvider.overrideWithValue(locator ?? FakeLocator()),
       cameraProvider.overrideWithValue(camera ?? FakeCamera()),
       recorderProvider.overrideWithValue(FakeRecorder()),
+      customerRepositoryProvider.overrideWithValue(customer ?? FakeCustomerRepo()),
       clockProvider.overrideWithValue(() => clock),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
@@ -508,6 +594,44 @@ void main() {
     await tap('diary');
     expect(find.byKey(const Key('diary-closed')), findsOneWidget);
     expect(find.byKey(const Key('diary-close')), findsNothing);
+  });
+
+  testWidgets('A8, A9: the customer sees who is on site since when, the diary and the summary of the day', (tester) async {
+    clock = DateTime(2026, 12, 3, 9);
+    final customer = FakeCustomerRepo();
+    await pumpApp(tester, token: 't', customer: customer);
+    await tester.tap(find.text('Zakázky'));
+    await tester.pumpAndSettle();
+    expect(find.text('Byt Dejvická'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget, reason: 'one unread notification');
+    await tester.tap(find.text('Byt Dejvická'));
+    await tester.pumpAndSettle();
+    expect(find.text('Petr je na místě od 07:35'), findsOneWidget);
+    await tester.tap(find.text('Deník'));
+    await tester.pumpAndSettle();
+    expect(find.text('Na místě 07:42–15:10'), findsOneWidget);
+    expect(find.text('Hotovo 60 %'), findsOneWidget);
+    expect(find.text('„Zítra lepení“'), findsOneWidget);
+    expect(find.text('Fotka před'), findsOneWidget);
+    await tester.tap(find.text('Osnova'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obklady'), findsOneWidget);
+    expect(find.text('Hotovo'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('inbox')));
+    await tester.pumpAndSettle();
+    expect(find.text('Souhrn dne: Petr 07:42–15:10 · Hotovo 60 % · Fotky před: 2 · po: 2'), findsOneWidget);
+    expect(customer.readUpTo, DateTime(2026, 12, 2, 15, 10), reason: 'opening the inbox reads it');
+  });
+
+  test('A8: the customer side never asks for or shows a place', () {
+    for (final f in ['lib/src/customer.dart', 'lib/src/customer_screens.dart']) {
+      expect(RegExp(r'\blat\b|\blon\b|latitude|longitude|geolocator|locatorProvider').hasMatch(File(f).readAsStringSync()),
+          isFalse,
+          reason: f);
+    }
   });
 }
 

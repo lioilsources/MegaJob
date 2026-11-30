@@ -687,6 +687,138 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Uložit'**
   String get save;
+
+  /// No description provided for @tabJobs.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zakázky'**
+  String get tabJobs;
+
+  /// No description provided for @noJobs.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zatím nesledujete žádnou zakázku.'**
+  String get noJobs;
+
+  /// No description provided for @inbox.
+  ///
+  /// In cs, this message translates to:
+  /// **'Oznámení'**
+  String get inbox;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Žádná oznámení.'**
+  String get inboxEmpty;
+
+  /// No description provided for @jobToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes'**
+  String get jobToday;
+
+  /// No description provided for @jobDiary.
+  ///
+  /// In cs, this message translates to:
+  /// **'Deník'**
+  String get jobDiary;
+
+  /// No description provided for @jobOutline.
+  ///
+  /// In cs, this message translates to:
+  /// **'Osnova'**
+  String get jobOutline;
+
+  /// No description provided for @nobodyToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes tu nikdo nepracuje.'**
+  String get nobodyToday;
+
+  /// No description provided for @onSiteSince.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name} je na místě od {time}'**
+  String onSiteSince(String name, String time);
+
+  /// No description provided for @wasOnSite.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name}: na místě {from}–{to}'**
+  String wasOnSite(String name, String from, String to);
+
+  /// No description provided for @onSiteFromTo.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na místě {from}–{to}'**
+  String onSiteFromTo(String from, String to);
+
+  /// No description provided for @comesAt.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name} přijde {window}'**
+  String comesAt(String name, String window);
+
+  /// No description provided for @leftAt.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name}: odchod v {time}'**
+  String leftAt(String name, String time);
+
+  /// No description provided for @arrivalUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'příchod neověřený'**
+  String get arrivalUnverified;
+
+  /// No description provided for @diaryEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Deník je zatím prázdný.'**
+  String get diaryEmpty;
+
+  /// No description provided for @daySummary.
+  ///
+  /// In cs, this message translates to:
+  /// **'Souhrn dne: {name} {from}–{to}'**
+  String daySummary(String name, String from, String to);
+
+  /// No description provided for @newNotification.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nové oznámení'**
+  String get newNotification;
+
+  /// No description provided for @nodePlanned.
+  ///
+  /// In cs, this message translates to:
+  /// **'Naplánováno'**
+  String get nodePlanned;
+
+  /// No description provided for @nodeReady.
+  ///
+  /// In cs, this message translates to:
+  /// **'Připraveno'**
+  String get nodeReady;
+
+  /// No description provided for @nodeInProgress.
+  ///
+  /// In cs, this message translates to:
+  /// **'Probíhá'**
+  String get nodeInProgress;
+
+  /// No description provided for @nodeDone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hotovo'**
+  String get nodeDone;
+
+  /// No description provided for @nodeCancelled.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zrušeno'**
+  String get nodeCancelled;
 }
 
 class _AppLocalizationsDelegate

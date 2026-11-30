@@ -355,4 +355,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get save => 'Save';
+
+  @override
+  String get tabJobs => 'Jobs';
+
+  @override
+  String get noJobs => 'You don\'t follow any job yet.';
+
+  @override
+  String get inbox => 'Notifications';
+
+  @override
+  String get inboxEmpty => 'No notifications.';
+
+  @override
+  String get jobToday => 'Today';
+
+  @override
+  String get jobDiary => 'Diary';
+
+  @override
+  String get jobOutline => 'Outline';
+
+  @override
+  String get nobodyToday => 'Nobody works here today.';
+
+  @override
+  String onSiteSince(String name, String time) {
+    return '$name on site since $time';
+  }
+
+  @override
+  String wasOnSite(String name, String from, String to) {
+    return '$name: on site $from–$to';
+  }
+
+  @override
+  String onSiteFromTo(String from, String to) {
+    return 'On site $from–$to';
+  }
+
+  @override
+  String comesAt(String name, String window) {
+    return '$name comes $window';
+  }
+
+  @override
+  String leftAt(String name, String time) {
+    return '$name: left at $time';
+  }
+
+  @override
+  String get arrivalUnverified => 'arrival not verified';
+
+  @override
+  String get diaryEmpty => 'The diary is empty so far.';
+
+  @override
+  String daySummary(String name, String from, String to) {
+    return 'Summary of the day: $name $from–$to';
+  }
+
+  @override
+  String get newNotification => 'New notification';
+
+  @override
+  String get nodePlanned => 'Planned';
+
+  @override
+  String get nodeReady => 'Ready';
+
+  @override
+  String get nodeInProgress => 'In progress';
+
+  @override
+  String get nodeDone => 'Done';
+
+  @override
+  String get nodeCancelled => 'Cancelled';
 }

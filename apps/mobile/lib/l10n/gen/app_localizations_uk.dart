@@ -357,4 +357,82 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get save => 'Зберегти';
+
+  @override
+  String get tabJobs => 'Замовлення';
+
+  @override
+  String get noJobs => 'Ви поки не стежите за жодним замовленням.';
+
+  @override
+  String get inbox => 'Сповіщення';
+
+  @override
+  String get inboxEmpty => 'Немає сповіщень.';
+
+  @override
+  String get jobToday => 'Сьогодні';
+
+  @override
+  String get jobDiary => 'Щоденник';
+
+  @override
+  String get jobOutline => 'План';
+
+  @override
+  String get nobodyToday => 'Сьогодні тут ніхто не працює.';
+
+  @override
+  String onSiteSince(String name, String time) {
+    return '$name на місці з $time';
+  }
+
+  @override
+  String wasOnSite(String name, String from, String to) {
+    return '$name: на місці $from–$to';
+  }
+
+  @override
+  String onSiteFromTo(String from, String to) {
+    return 'На місці $from–$to';
+  }
+
+  @override
+  String comesAt(String name, String window) {
+    return '$name прийде $window';
+  }
+
+  @override
+  String leftAt(String name, String time) {
+    return '$name: відхід о $time';
+  }
+
+  @override
+  String get arrivalUnverified => 'прихід не підтверджено';
+
+  @override
+  String get diaryEmpty => 'Щоденник поки порожній.';
+
+  @override
+  String daySummary(String name, String from, String to) {
+    return 'Підсумок дня: $name $from–$to';
+  }
+
+  @override
+  String get newNotification => 'Нове сповіщення';
+
+  @override
+  String get nodePlanned => 'Заплановано';
+
+  @override
+  String get nodeReady => 'Готово до роботи';
+
+  @override
+  String get nodeInProgress => 'Триває';
+
+  @override
+  String get nodeDone => 'Виконано';
+
+  @override
+  String get nodeCancelled => 'Скасовано';
 }

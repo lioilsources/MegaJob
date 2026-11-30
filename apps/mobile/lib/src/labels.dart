@@ -86,3 +86,11 @@ String itemLabel(AppLocalizations t, OutboxItem e) => switch (e) {
       OutboxItem(voice: true) => t.voiceLabel,
       _ => t.diaryTitle,
     };
+
+String nodeStatusLabel(AppLocalizations t, api.NodeStatus s) => switch (s.value) {
+      'ready' => t.nodeReady,
+      'in_progress' => t.nodeInProgress,
+      'done' => t.nodeDone,
+      'cancelled' => t.nodeCancelled,
+      _ => t.nodePlanned,
+    };

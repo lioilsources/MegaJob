@@ -173,5 +173,93 @@
   "errMicrophoneDenied": "Povolte mikrofon v nastavení telefonu.",
   "errDiaryIncomplete": "K uzavření chybí fotky nebo kolik je hotovo.",
   "errDiaryClosed": "Zápis už je uzavřený.",
-  "save": "Uložit"
+  "save": "Uložit",
+  "tabJobs": "Zakázky",
+  "noJobs": "Zatím nesledujete žádnou zakázku.",
+  "inbox": "Oznámení",
+  "inboxEmpty": "Žádná oznámení.",
+  "jobToday": "Dnes",
+  "jobDiary": "Deník",
+  "jobOutline": "Osnova",
+  "nobodyToday": "Dnes tu nikdo nepracuje.",
+  "onSiteSince": "{name} je na místě od {time}",
+  "@onSiteSince": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "wasOnSite": "{name}: na místě {from}–{to}",
+  "@wasOnSite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "onSiteFromTo": "Na místě {from}–{to}",
+  "@onSiteFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "comesAt": "{name} přijde {window}",
+  "@comesAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "leftAt": "{name}: odchod v {time}",
+  "@leftAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalUnverified": "příchod neověřený",
+  "diaryEmpty": "Deník je zatím prázdný.",
+  "daySummary": "Souhrn dne: {name} {from}–{to}",
+  "@daySummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "newNotification": "Nové oznámení",
+  "nodePlanned": "Naplánováno",
+  "nodeReady": "Připraveno",
+  "nodeInProgress": "Probíhá",
+  "nodeDone": "Hotovo",
+  "nodeCancelled": "Zrušeno"
 }
