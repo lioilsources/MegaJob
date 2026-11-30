@@ -20,6 +20,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/network"
+	"github.com/lioilsources/megajob/services/api/internal/projects"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
@@ -33,6 +34,7 @@ type Server struct {
 	Auth       *auth.Service
 	Workspaces *workspaces.Service
 	Network    *network.Service
+	Projects   *projects.Service
 	Log        *slog.Logger
 }
 
@@ -217,6 +219,10 @@ func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestOb
 	if b.MemberRole != nil {
 		in.MemberRole = string(*b.MemberRole)
 	}
+	in.ProjectID = b.ProjectId
+	if b.ContactRole != nil {
+		in.ContactRole = string(*b.ContactRole)
+	}
 	inv, err := s.Workspaces.CreateInvite(ctx, p.UserID, req.Ws, req.Params.IdempotencyKey, in)
 	if pr := s.problem(err); pr != nil {
 		return fail(pr)
@@ -230,8 +236,12 @@ func (s *Server) GetInvite(ctx context.Context, req gen.GetInviteRequestObject) 
 	if pr := s.problem(err); pr != nil {
 		return gen.GetInvitedefaultApplicationProblemPlusJSONResponse{Body: *pr, StatusCode: pr.Status}, nil
 	}
-	return gen.GetInvite200JSONResponse{WorkspaceName: pv.WorkspaceName, Kind: gen.InviteKind(pv.Kind),
-		PhoneHint: pv.PhoneHint, Status: gen.InvitePreviewStatus(pv.Status)}, nil
+	out := gen.GetInvite200JSONResponse{WorkspaceName: pv.WorkspaceName, Kind: gen.InviteKind(pv.Kind),
+		PhoneHint: pv.PhoneHint, Status: gen.InvitePreviewStatus(pv.Status)}
+	if pv.ProjectTitle != "" {
+		out.ProjectTitle = ptr(pv.ProjectTitle)
+	}
+	return out, nil
 }
 
 // AcceptInvite implements POST /v1/invites/{token}/accept.
@@ -250,7 +260,8 @@ func (s *Server) AcceptInvite(ctx context.Context, req gen.AcceptInviteRequestOb
 	if pr := s.problem(err); pr != nil {
 		return fail(pr)
 	}
-	return gen.AcceptInvite200JSONResponse{Kind: gen.InviteKind(a.Kind), WorkspaceId: a.WorkspaceID, WorkspaceName: a.WorkspaceName}, nil
+	return gen.AcceptInvite200JSONResponse{Kind: gen.InviteKind(a.Kind), WorkspaceId: a.WorkspaceID,
+		WorkspaceName: a.WorkspaceName, ProjectId: a.ProjectID}, nil
 }
 
 func toWorkspace(w workspaces.Workspace) gen.WorkspaceRole {
@@ -259,10 +270,14 @@ func toWorkspace(w workspaces.Workspace) gen.WorkspaceRole {
 
 func toInvite(i workspaces.Invite) gen.Invite {
 	out := gen.Invite{Id: i.ID, Kind: gen.InviteKind(i.Kind), Phone: i.Phone, CreatedAt: i.CreatedAt,
-		ExpiresAt: i.ExpiresAt, AcceptedAt: i.AcceptedAt}
+		ExpiresAt: i.ExpiresAt, AcceptedAt: i.AcceptedAt, ProjectId: i.ProjectID}
 	if i.MemberRole != nil {
 		r := gen.MemberRole(*i.MemberRole)
 		out.MemberRole = &r
+	}
+	if i.ContactRole != nil {
+		r := gen.ContactRole(*i.ContactRole)
+		out.ContactRole = &r
 	}
 	return out
 }

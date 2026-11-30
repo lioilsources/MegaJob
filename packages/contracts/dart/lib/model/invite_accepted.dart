@@ -16,6 +16,7 @@ class InviteAccepted {
     required this.kind,
     required this.workspaceId,
     required this.workspaceName,
+    this.projectId,
   });
 
   InviteKind kind;
@@ -24,27 +25,43 @@ class InviteAccepted {
 
   String workspaceName;
 
+  /// The job a customer contact now follows.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? projectId;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is InviteAccepted &&
     other.kind == kind &&
     other.workspaceId == workspaceId &&
-    other.workspaceName == workspaceName;
+    other.workspaceName == workspaceName &&
+    other.projectId == projectId;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (kind.hashCode) +
     (workspaceId.hashCode) +
-    (workspaceName.hashCode);
+    (workspaceName.hashCode) +
+    (projectId == null ? 0 : projectId!.hashCode);
 
   @override
-  String toString() => 'InviteAccepted[kind=$kind, workspaceId=$workspaceId, workspaceName=$workspaceName]';
+  String toString() => 'InviteAccepted[kind=$kind, workspaceId=$workspaceId, workspaceName=$workspaceName, projectId=$projectId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'kind'] = this.kind;
       json[r'workspace_id'] = this.workspaceId;
       json[r'workspace_name'] = this.workspaceName;
+    if (this.projectId != null) {
+      json[r'project_id'] = this.projectId;
+    } else {
+      json[r'project_id'] = null;
+    }
     return json;
   }
 
@@ -70,6 +87,7 @@ class InviteAccepted {
         kind: InviteKind.fromJson(json[r'kind'])!,
         workspaceId: mapValueOfType<String>(json, r'workspace_id')!,
         workspaceName: mapValueOfType<String>(json, r'workspace_name')!,
+        projectId: mapValueOfType<String>(json, r'project_id'),
       );
     }
     return null;

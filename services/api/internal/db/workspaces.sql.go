@@ -44,30 +44,35 @@ func (q *Queries) CountInvitesSince(ctx context.Context, arg CountInvitesSincePa
 }
 
 const insertInvite = `-- name: InsertInvite :one
-INSERT INTO invites (org_id, kind, member_role, phone, token_hash, invited_by, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, kind, member_role, phone, created_at, expires_at, accepted_at
+INSERT INTO invites (org_id, kind, member_role, phone, project_id, contact_role, token_hash, invited_by, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10)
+RETURNING id, kind, member_role, phone, project_id, contact_role, created_at, expires_at, accepted_at
 `
 
 type InsertInviteParams struct {
-	OrgID      uuid.UUID
-	Kind       string
-	MemberRole *string
-	Phone      string
-	TokenHash  []byte
-	InvitedBy  uuid.UUID
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
+	OrgID       uuid.UUID
+	Kind        string
+	MemberRole  *string
+	Phone       string
+	ProjectID   *uuid.UUID
+	ContactRole *string
+	TokenHash   []byte
+	InvitedBy   uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
 }
 
 type InsertInviteRow struct {
-	ID         uuid.UUID
-	Kind       string
-	MemberRole *string
-	Phone      string
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
-	AcceptedAt *time.Time
+	ID          uuid.UUID
+	Kind        string
+	MemberRole  *string
+	Phone       string
+	ProjectID   *uuid.UUID
+	ContactRole *string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	AcceptedAt  *time.Time
 }
 
 func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) (InsertInviteRow, error) {
@@ -76,6 +81,8 @@ func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) (Ins
 		arg.Kind,
 		arg.MemberRole,
 		arg.Phone,
+		arg.ProjectID,
+		arg.ContactRole,
 		arg.TokenHash,
 		arg.InvitedBy,
 		arg.CreatedAt,
@@ -87,6 +94,8 @@ func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) (Ins
 		&i.Kind,
 		&i.MemberRole,
 		&i.Phone,
+		&i.ProjectID,
+		&i.ContactRole,
 		&i.CreatedAt,
 		&i.ExpiresAt,
 		&i.AcceptedAt,
@@ -158,8 +167,10 @@ func (q *Queries) InsertWorkspace(ctx context.Context, arg InsertWorkspaceParams
 }
 
 const inviteByToken = `-- name: InviteByToken :one
-SELECT i.id, i.org_id, i.kind, i.member_role, i.phone, i.expires_at, i.accepted_at, i.accepted_by, o.name AS workspace_name
+SELECT i.id, i.org_id, i.kind, i.member_role, i.phone, i.project_id, i.contact_role, i.expires_at, i.accepted_at,
+       i.accepted_by, o.name AS workspace_name, coalesce(p.title, '')::text AS project_title
 FROM invites i JOIN organizations o ON o.id = i.org_id AND o.deleted_at IS NULL
+LEFT JOIN projects p ON p.id = i.project_id
 WHERE i.token_hash = $1
 `
 
@@ -169,10 +180,13 @@ type InviteByTokenRow struct {
 	Kind          string
 	MemberRole    *string
 	Phone         string
+	ProjectID     *uuid.UUID
+	ContactRole   *string
 	ExpiresAt     time.Time
 	AcceptedAt    *time.Time
 	AcceptedBy    *uuid.UUID
 	WorkspaceName string
+	ProjectTitle  string
 }
 
 func (q *Queries) InviteByToken(ctx context.Context, tokenHash []byte) (InviteByTokenRow, error) {
@@ -184,10 +198,13 @@ func (q *Queries) InviteByToken(ctx context.Context, tokenHash []byte) (InviteBy
 		&i.Kind,
 		&i.MemberRole,
 		&i.Phone,
+		&i.ProjectID,
+		&i.ContactRole,
 		&i.ExpiresAt,
 		&i.AcceptedAt,
 		&i.AcceptedBy,
 		&i.WorkspaceName,
+		&i.ProjectTitle,
 	)
 	return i, err
 }
@@ -204,18 +221,20 @@ func (q *Queries) LeadProviderOf(ctx context.Context, userID uuid.UUID) (uuid.UU
 }
 
 const listInvites = `-- name: ListInvites :many
-SELECT id, kind, member_role, phone, created_at, expires_at, accepted_at FROM invites
+SELECT id, kind, member_role, phone, project_id, contact_role, created_at, expires_at, accepted_at FROM invites
 WHERE org_id = $1 ORDER BY created_at DESC, id LIMIT 200
 `
 
 type ListInvitesRow struct {
-	ID         uuid.UUID
-	Kind       string
-	MemberRole *string
-	Phone      string
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
-	AcceptedAt *time.Time
+	ID          uuid.UUID
+	Kind        string
+	MemberRole  *string
+	Phone       string
+	ProjectID   *uuid.UUID
+	ContactRole *string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	AcceptedAt  *time.Time
 }
 
 func (q *Queries) ListInvites(ctx context.Context, orgID uuid.UUID) ([]ListInvitesRow, error) {
@@ -232,6 +251,8 @@ func (q *Queries) ListInvites(ctx context.Context, orgID uuid.UUID) ([]ListInvit
 			&i.Kind,
 			&i.MemberRole,
 			&i.Phone,
+			&i.ProjectID,
+			&i.ContactRole,
 			&i.CreatedAt,
 			&i.ExpiresAt,
 			&i.AcceptedAt,
@@ -302,6 +323,23 @@ func (q *Queries) MyRole(ctx context.Context, orgID uuid.UUID) (MyRoleRow, error
 	var i MyRoleRow
 	err := row.Scan(&i.Role, &i.Name)
 	return i, err
+}
+
+const projectTitle = `-- name: ProjectTitle :one
+SELECT title FROM projects WHERE org_id = $1 AND id = $2
+`
+
+type ProjectTitleParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+// Runs under app.RLS.AsUser: no row means the job is not in the workspace.
+func (q *Queries) ProjectTitle(ctx context.Context, arg ProjectTitleParams) (string, error) {
+	row := q.db.QueryRow(ctx, projectTitle, arg.OrgID, arg.ID)
+	var title string
+	err := row.Scan(&title)
+	return title, err
 }
 
 const workspaceByID = `-- name: WorkspaceByID :one

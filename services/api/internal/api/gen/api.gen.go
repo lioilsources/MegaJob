@@ -23,6 +23,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ContactRole.
+const (
+	Manager  ContactRole = "manager"
+	Resident ContactRole = "resident"
+	Trusted  ContactRole = "trusted"
+)
+
+// Valid indicates whether the value is a known member of the ContactRole enum.
+func (e ContactRole) Valid() bool {
+	switch e {
+	case Manager:
+		return true
+	case Resident:
+		return true
+	case Trusted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	Ok HealthStatus = "ok"
@@ -40,6 +61,7 @@ func (e HealthStatus) Valid() bool {
 
 // Defines values for InviteKind.
 const (
+	Customer InviteKind = "customer"
 	Member   InviteKind = "member"
 	Provider InviteKind = "provider"
 )
@@ -47,6 +69,8 @@ const (
 // Valid indicates whether the value is a known member of the InviteKind enum.
 func (e InviteKind) Valid() bool {
 	switch e {
+	case Customer:
+		return true
 	case Member:
 		return true
 	case Provider:
@@ -133,19 +157,19 @@ func (e MemberRole) Valid() bool {
 
 // Defines values for NetworkStatus.
 const (
-	Active   NetworkStatus = "active"
-	Archived NetworkStatus = "archived"
-	Invited  NetworkStatus = "invited"
+	NetworkStatusActive   NetworkStatus = "active"
+	NetworkStatusArchived NetworkStatus = "archived"
+	NetworkStatusInvited  NetworkStatus = "invited"
 )
 
 // Valid indicates whether the value is a known member of the NetworkStatus enum.
 func (e NetworkStatus) Valid() bool {
 	switch e {
-	case Active:
+	case NetworkStatusActive:
 		return true
-	case Archived:
+	case NetworkStatusArchived:
 		return true
-	case Invited:
+	case NetworkStatusInvited:
 		return true
 	default:
 		return false
@@ -164,6 +188,30 @@ func (e OtpVerifyClient) Valid() bool {
 	case Mobile:
 		return true
 	case Web:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectStatus.
+const (
+	ProjectStatusActive    ProjectStatus = "active"
+	ProjectStatusCancelled ProjectStatus = "cancelled"
+	ProjectStatusDone      ProjectStatus = "done"
+	ProjectStatusPlanned   ProjectStatus = "planned"
+)
+
+// Valid indicates whether the value is a known member of the ProjectStatus enum.
+func (e ProjectStatus) Valid() bool {
+	switch e {
+	case ProjectStatusActive:
+		return true
+	case ProjectStatusCancelled:
+		return true
+	case ProjectStatusDone:
+		return true
+	case ProjectStatusPlanned:
 		return true
 	default:
 		return false
@@ -199,6 +247,41 @@ type Address struct {
 	RuianId int64   `json:"ruian_id"`
 }
 
+// ContactInvite defines model for ContactInvite.
+type ContactInvite struct {
+	Locale *Locale `json:"locale,omitempty"`
+	Phone  string  `json:"phone"`
+
+	// Role manager approves and pays; resident is on site; trusted co-approves changes.
+	Role ContactRole `json:"role"`
+}
+
+// ContactNotify Which events reach the contact; defaults follow the role.
+type ContactNotify struct {
+	// Approvals Decisions that wait for the customer.
+	Approvals    bool `json:"approvals"`
+	DailySummary bool `json:"daily_summary"`
+
+	// Presence Arrivals and departures on site.
+	Presence bool `json:"presence"`
+}
+
+// ContactRole manager approves and pays; resident is on site; trusted co-approves changes.
+type ContactRole string
+
+// CustomerProject A job as its customer contact sees it. No coordinates.
+type CustomerProject struct {
+	AddressText string              `json:"address_text"`
+	EndsOn      *openapi_types.Date `json:"ends_on,omitempty"`
+	Id          openapi_types.UUID  `json:"id"`
+
+	// MyRole manager approves and pays; resident is on site; trusted co-approves changes.
+	MyRole   ContactRole         `json:"my_role"`
+	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
+	Status   ProjectStatus       `json:"status"`
+	Title    string              `json:"title"`
+}
+
 // Health defines model for Health.
 type Health struct {
 	// KitSchemaVersion Applied ol1n_platform_kit migration.
@@ -217,46 +300,62 @@ type HealthStatus string
 
 // Invite defines model for Invite.
 type Invite struct {
-	AcceptedAt *time.Time         `json:"accepted_at,omitempty"`
-	CreatedAt  time.Time          `json:"created_at"`
-	ExpiresAt  time.Time          `json:"expires_at"`
-	Id         openapi_types.UUID `json:"id"`
+	AcceptedAt *time.Time `json:"accepted_at,omitempty"`
 
-	// Kind provider = craftsman or crew; member = colleague in the workspace.
-	Kind       InviteKind  `json:"kind"`
-	MemberRole *MemberRole `json:"member_role,omitempty"`
-	Phone      string      `json:"phone"`
+	// ContactRole manager approves and pays; resident is on site; trusted co-approves changes.
+	ContactRole *ContactRole       `json:"contact_role,omitempty"`
+	CreatedAt   time.Time          `json:"created_at"`
+	ExpiresAt   time.Time          `json:"expires_at"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// Kind provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
+	Kind       InviteKind          `json:"kind"`
+	MemberRole *MemberRole         `json:"member_role,omitempty"`
+	Phone      string              `json:"phone"`
+	ProjectId  *openapi_types.UUID `json:"project_id,omitempty"`
 }
 
 // InviteAccepted defines model for InviteAccepted.
 type InviteAccepted struct {
-	// Kind provider = craftsman or crew; member = colleague in the workspace.
-	Kind          InviteKind         `json:"kind"`
-	WorkspaceId   openapi_types.UUID `json:"workspace_id"`
-	WorkspaceName string             `json:"workspace_name"`
+	// Kind provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
+	Kind InviteKind `json:"kind"`
+
+	// ProjectId The job a customer contact now follows.
+	ProjectId     *openapi_types.UUID `json:"project_id,omitempty"`
+	WorkspaceId   openapi_types.UUID  `json:"workspace_id"`
+	WorkspaceName string              `json:"workspace_name"`
 }
 
 // InviteCreate defines model for InviteCreate.
 type InviteCreate struct {
-	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	// ContactRole manager approves and pays; resident is on site; trusted co-approves changes.
+	ContactRole *ContactRole `json:"contact_role,omitempty"`
+
+	// Kind provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
 	Kind       InviteKind  `json:"kind"`
 	Locale     *Locale     `json:"locale,omitempty"`
 	MemberRole *MemberRole `json:"member_role,omitempty"`
 	Phone      string      `json:"phone"`
+
+	// ProjectId Required for kind customer.
+	ProjectId *openapi_types.UUID `json:"project_id,omitempty"`
 }
 
-// InviteKind provider = craftsman or crew; member = colleague in the workspace.
+// InviteKind provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
 type InviteKind string
 
 // InvitePreview defines model for InvitePreview.
 type InvitePreview struct {
-	// Kind provider = craftsman or crew; member = colleague in the workspace.
+	// Kind provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
 	Kind InviteKind `json:"kind"`
 
 	// PhoneHint The invited number with the middle digits hidden.
 	//
 	// Example: +420 *** *** 456
-	PhoneHint     string              `json:"phone_hint"`
+	PhoneHint string `json:"phone_hint"`
+
+	// ProjectTitle The job a customer invitation is for.
+	ProjectTitle  *string             `json:"project_title,omitempty"`
 	Status        InvitePreviewStatus `json:"status"`
 	WorkspaceName string              `json:"workspace_name"`
 }
@@ -361,6 +460,57 @@ type Problem struct {
 	Type       string `json:"type"`
 }
 
+// Project defines model for Project.
+type Project struct {
+	AddressText string `json:"address_text"`
+
+	// Contacts Number of customer contacts.
+	Contacts  int                 `json:"contacts"`
+	CreatedAt time.Time           `json:"created_at"`
+	EndsOn    *openapi_types.Date `json:"ends_on,omitempty"`
+	Id        openapi_types.UUID  `json:"id"`
+	SiteId    openapi_types.UUID  `json:"site_id"`
+	StartsOn  *openapi_types.Date `json:"starts_on,omitempty"`
+	Status    ProjectStatus       `json:"status"`
+	Title     string              `json:"title"`
+}
+
+// ProjectContact defines model for ProjectContact.
+type ProjectContact struct {
+	AddedAt time.Time `json:"added_at"`
+	Name    string    `json:"name"`
+
+	// Notify Which events reach the contact; defaults follow the role.
+	Notify ContactNotify `json:"notify"`
+	Phone  string        `json:"phone"`
+
+	// Role manager approves and pays; resident is on site; trusted co-approves changes.
+	Role   ContactRole        `json:"role"`
+	UserId openapi_types.UUID `json:"user_id"`
+}
+
+// ProjectCreate defines model for ProjectCreate.
+type ProjectCreate struct {
+	EndsOn   *openapi_types.Date `json:"ends_on,omitempty"`
+	SiteId   openapi_types.UUID  `json:"site_id"`
+	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
+	Title    string              `json:"title"`
+}
+
+// ProjectPatch defines model for ProjectPatch.
+type ProjectPatch struct {
+	// ClearDates Remove both dates.
+	ClearDates *bool               `json:"clear_dates,omitempty"`
+	EndsOn     *openapi_types.Date `json:"ends_on,omitempty"`
+	SiteId     *openapi_types.UUID `json:"site_id,omitempty"`
+	StartsOn   *openapi_types.Date `json:"starts_on,omitempty"`
+	Status     *ProjectStatus      `json:"status,omitempty"`
+	Title      *string             `json:"title,omitempty"`
+}
+
+// ProjectStatus defines model for ProjectStatus.
+type ProjectStatus string
+
 // Session defines model for Session.
 type Session struct {
 	// ExpiresAt Current expiry; activity extends it.
@@ -438,6 +588,9 @@ type IdempotencyKey = string
 // InviteToken defines model for InviteToken.
 type InviteToken = string
 
+// ProjectId defines model for ProjectId.
+type ProjectId = openapi_types.UUID
+
 // Workspace defines model for Workspace.
 type Workspace = openapi_types.UUID
 
@@ -472,6 +625,30 @@ type CreateTradeTagParams struct {
 
 // CreateInviteParams defines parameters for CreateInvite.
 type CreateInviteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateProjectParams defines parameters for CreateProject.
+type CreateProjectParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateProjectParams defines parameters for UpdateProject.
+type UpdateProjectParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// InviteContactParams defines parameters for InviteContact.
+type InviteContactParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RemoveContactParams defines parameters for RemoveContact.
+type RemoveContactParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -512,6 +689,15 @@ type CreateTradeTagJSONRequestBody = TradeTagCreate
 // CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
 type CreateInviteJSONRequestBody = InviteCreate
 
+// CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
+type CreateProjectJSONRequestBody = ProjectCreate
+
+// UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
+type UpdateProjectJSONRequestBody = ProjectPatch
+
+// InviteContactJSONRequestBody defines body for InviteContact for application/json ContentType.
+type InviteContactJSONRequestBody = ContactInvite
+
 // UpdateNetworkEntryJSONRequestBody defines body for UpdateNetworkEntry for application/json ContentType.
 type UpdateNetworkEntryJSONRequestBody = NetworkPatch
 
@@ -547,6 +733,12 @@ type ServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ListMyProjects Jobs the caller follows as a customer contact
+	// (GET /v1/projects)
+	ListMyProjects(w http.ResponseWriter, r *http.Request)
+	// GetMyProject One job the caller follows as a customer contact
+	// (GET /v1/projects/{project})
+	GetMyProject(w http.ResponseWriter, r *http.Request, project ProjectId)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(w http.ResponseWriter, r *http.Request)
@@ -559,6 +751,27 @@ type ServerInterface interface {
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams)
+	// ListProjects Jobs of the workspace, open ones first
+	// (GET /v1/w/{ws}/projects)
+	ListProjects(w http.ResponseWriter, r *http.Request, ws Workspace)
+	// CreateProject Create a job on a site (owner, coordinator)
+	// (POST /v1/w/{ws}/projects)
+	CreateProject(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateProjectParams)
+	// GetProject One job of the workspace
+	// (GET /v1/w/{ws}/projects/{project})
+	GetProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
+	// UpdateProject Change title, site, dates or status of a job (owner, coordinator)
+	// (PATCH /v1/w/{ws}/projects/{project})
+	UpdateProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params UpdateProjectParams)
+	// ListContacts Customer contacts of a job (owner, coordinator)
+	// (GET /v1/w/{ws}/projects/{project}/contacts)
+	ListContacts(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
+	// InviteContact Invite a customer contact by SMS link (owner, coordinator)
+	// (POST /v1/w/{ws}/projects/{project}/contacts)
+	InviteContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params InviteContactParams)
+	// RemoveContact Remove a customer contact from a job (owner, coordinator)
+	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
+	RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams)
 	// ListNetwork Craftsmen in the workspace's network (added by invitation)
 	// (GET /v1/w/{ws}/providers)
 	ListNetwork(w http.ResponseWriter, r *http.Request, ws Workspace)
@@ -628,6 +841,18 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListMyProjects Jobs the caller follows as a customer contact
+// (GET /v1/projects)
+func (_ Unimplemented) ListMyProjects(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMyProject One job the caller follows as a customer contact
+// (GET /v1/projects/{project})
+func (_ Unimplemented) GetMyProject(w http.ResponseWriter, r *http.Request, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTradeTags Trades, global ones and those of my workspaces
 // (GET /v1/trade-tags)
 func (_ Unimplemented) ListTradeTags(w http.ResponseWriter, r *http.Request) {
@@ -649,6 +874,48 @@ func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Wo
 // CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 // (POST /v1/w/{ws}/invites)
 func (_ Unimplemented) CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProjects Jobs of the workspace, open ones first
+// (GET /v1/w/{ws}/projects)
+func (_ Unimplemented) ListProjects(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProject Create a job on a site (owner, coordinator)
+// (POST /v1/w/{ws}/projects)
+func (_ Unimplemented) CreateProject(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateProjectParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProject One job of the workspace
+// (GET /v1/w/{ws}/projects/{project})
+func (_ Unimplemented) GetProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProject Change title, site, dates or status of a job (owner, coordinator)
+// (PATCH /v1/w/{ws}/projects/{project})
+func (_ Unimplemented) UpdateProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params UpdateProjectParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListContacts Customer contacts of a job (owner, coordinator)
+// (GET /v1/w/{ws}/projects/{project}/contacts)
+func (_ Unimplemented) ListContacts(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// InviteContact Invite a customer contact by SMS link (owner, coordinator)
+// (POST /v1/w/{ws}/projects/{project}/contacts)
+func (_ Unimplemented) InviteContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params InviteContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveContact Remove a customer contact from a job (owner, coordinator)
+// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
+func (_ Unimplemented) RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -934,6 +1201,46 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ListMyProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListMyProjects(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyProjects(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMyProject operation middleware
+func (siw *ServerInterfaceWrapper) GetMyProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyProject(w, r, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTradeTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTradeTags(w http.ResponseWriter, r *http.Request) {
 
@@ -1064,6 +1371,354 @@ func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateInvite(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjects(w, r, ws)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProject operation middleware
+func (siw *ServerInterfaceWrapper) CreateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProject(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProject operation middleware
+func (siw *ServerInterfaceWrapper) GetProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProject(w, r, ws, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProject operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProject(w, r, ws, project, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListContacts operation middleware
+func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContacts(w, r, ws, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// InviteContact operation middleware
+func (siw *ServerInterfaceWrapper) InviteContact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params InviteContactParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InviteContact(w, r, ws, project, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveContact operation middleware
+func (siw *ServerInterfaceWrapper) RemoveContact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "user" -------------
+	var user openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "user", chi.URLParam(r, "user"), &user, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveContactParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveContact(w, r, ws, project, user, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1531,6 +2186,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/w/{ws}/sites/{site}", wrapper.UpdateSite)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects", wrapper.ListProjects)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/projects", wrapper.CreateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}", wrapper.GetProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/w/{ws}/projects/{project}", wrapper.UpdateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/contacts", wrapper.ListContacts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/w/{ws}/projects/{project}/contacts", wrapper.InviteContact)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/w/{ws}/projects/{project}/contacts/{user}", wrapper.RemoveContact)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects", wrapper.ListMyProjects)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects/{project}", wrapper.GetMyProject)
+	})
 
 	return r
 }
@@ -1808,6 +2490,83 @@ func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeRespons
 	return err
 }
 
+type ListMyProjectsRequestObject struct {
+}
+
+type ListMyProjectsResponseObject interface {
+	VisitListMyProjectsResponse(w http.ResponseWriter) error
+}
+
+type ListMyProjects200JSONResponse []CustomerProject
+
+func (response ListMyProjects200JSONResponse) VisitListMyProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyProjectsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListMyProjectsdefaultApplicationProblemPlusJSONResponse) VisitListMyProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyProjectRequestObject struct {
+	Project ProjectId `json:"project"`
+}
+
+type GetMyProjectResponseObject interface {
+	VisitGetMyProjectResponse(w http.ResponseWriter) error
+}
+
+type GetMyProject200JSONResponse CustomerProject
+
+func (response GetMyProject200JSONResponse) VisitGetMyProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyProjectdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMyProjectdefaultApplicationProblemPlusJSONResponse) VisitGetMyProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTradeTagsRequestObject struct {
 }
 
@@ -1955,6 +2714,286 @@ type CreateInvitedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateInvitedefaultApplicationProblemPlusJSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectsRequestObject struct {
+	Ws Workspace `json:"ws"`
+}
+
+type ListProjectsResponseObject interface {
+	VisitListProjectsResponse(w http.ResponseWriter) error
+}
+
+type ListProjects200JSONResponse []Project
+
+func (response ListProjects200JSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListProjectsdefaultApplicationProblemPlusJSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectRequestObject struct {
+	Ws     Workspace `json:"ws"`
+	Params CreateProjectParams
+	Body   *CreateProjectJSONRequestBody
+}
+
+type CreateProjectResponseObject interface {
+	VisitCreateProjectResponse(w http.ResponseWriter) error
+}
+
+type CreateProject201JSONResponse Project
+
+func (response CreateProject201JSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateProjectdefaultApplicationProblemPlusJSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type GetProjectResponseObject interface {
+	VisitGetProjectResponse(w http.ResponseWriter) error
+}
+
+type GetProject200JSONResponse Project
+
+func (response GetProject200JSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetProjectdefaultApplicationProblemPlusJSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Params  UpdateProjectParams
+	Body    *UpdateProjectJSONRequestBody
+}
+
+type UpdateProjectResponseObject interface {
+	VisitUpdateProjectResponse(w http.ResponseWriter) error
+}
+
+type UpdateProject200JSONResponse Project
+
+func (response UpdateProject200JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateProjectdefaultApplicationProblemPlusJSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListContactsRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type ListContactsResponseObject interface {
+	VisitListContactsResponse(w http.ResponseWriter) error
+}
+
+type ListContacts200JSONResponse []ProjectContact
+
+func (response ListContacts200JSONResponse) VisitListContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListContactsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListContactsdefaultApplicationProblemPlusJSONResponse) VisitListContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InviteContactRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Params  InviteContactParams
+	Body    *InviteContactJSONRequestBody
+}
+
+type InviteContactResponseObject interface {
+	VisitInviteContactResponse(w http.ResponseWriter) error
+}
+
+type InviteContact201JSONResponse Invite
+
+func (response InviteContact201JSONResponse) VisitInviteContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InviteContactdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response InviteContactdefaultApplicationProblemPlusJSONResponse) VisitInviteContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveContactRequestObject struct {
+	Ws      Workspace          `json:"ws"`
+	Project ProjectId          `json:"project"`
+	User    openapi_types.UUID `json:"user"`
+	Params  RemoveContactParams
+}
+
+type RemoveContactResponseObject interface {
+	VisitRemoveContactResponse(w http.ResponseWriter) error
+}
+
+type RemoveContact204Response struct {
+}
+
+func (response RemoveContact204Response) VisitRemoveContactResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveContactdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveContactdefaultApplicationProblemPlusJSONResponse) VisitRemoveContactResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -2270,6 +3309,12 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ListMyProjects Jobs the caller follows as a customer contact
+	// (GET /v1/projects)
+	ListMyProjects(ctx context.Context, request ListMyProjectsRequestObject) (ListMyProjectsResponseObject, error)
+	// GetMyProject One job the caller follows as a customer contact
+	// (GET /v1/projects/{project})
+	GetMyProject(ctx context.Context, request GetMyProjectRequestObject) (GetMyProjectResponseObject, error)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(ctx context.Context, request ListTradeTagsRequestObject) (ListTradeTagsResponseObject, error)
@@ -2282,6 +3327,27 @@ type StrictServerInterface interface {
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// ListProjects Jobs of the workspace, open ones first
+	// (GET /v1/w/{ws}/projects)
+	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
+	// CreateProject Create a job on a site (owner, coordinator)
+	// (POST /v1/w/{ws}/projects)
+	CreateProject(ctx context.Context, request CreateProjectRequestObject) (CreateProjectResponseObject, error)
+	// GetProject One job of the workspace
+	// (GET /v1/w/{ws}/projects/{project})
+	GetProject(ctx context.Context, request GetProjectRequestObject) (GetProjectResponseObject, error)
+	// UpdateProject Change title, site, dates or status of a job (owner, coordinator)
+	// (PATCH /v1/w/{ws}/projects/{project})
+	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// ListContacts Customer contacts of a job (owner, coordinator)
+	// (GET /v1/w/{ws}/projects/{project}/contacts)
+	ListContacts(ctx context.Context, request ListContactsRequestObject) (ListContactsResponseObject, error)
+	// InviteContact Invite a customer contact by SMS link (owner, coordinator)
+	// (POST /v1/w/{ws}/projects/{project}/contacts)
+	InviteContact(ctx context.Context, request InviteContactRequestObject) (InviteContactResponseObject, error)
+	// RemoveContact Remove a customer contact from a job (owner, coordinator)
+	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
+	RemoveContact(ctx context.Context, request RemoveContactRequestObject) (RemoveContactResponseObject, error)
 	// ListNetwork Craftsmen in the workspace's network (added by invitation)
 	// (GET /v1/w/{ws}/providers)
 	ListNetwork(ctx context.Context, request ListNetworkRequestObject) (ListNetworkResponseObject, error)
@@ -2537,6 +3603,56 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListMyProjects operation middleware
+func (sh *strictHandler) ListMyProjects(w http.ResponseWriter, r *http.Request) {
+	var request ListMyProjectsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMyProjects(ctx, request.(ListMyProjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyProjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyProjectsResponseObject); ok {
+		if err := validResponse.VisitListMyProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyProject operation middleware
+func (sh *strictHandler) GetMyProject(w http.ResponseWriter, r *http.Request, project ProjectId) {
+	var request GetMyProjectRequestObject
+
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyProject(ctx, request.(GetMyProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyProjectResponseObject); ok {
+		if err := validResponse.VisitGetMyProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTradeTags operation middleware
 func (sh *strictHandler) ListTradeTags(w http.ResponseWriter, r *http.Request) {
 	var request ListTradeTagsRequestObject
@@ -2647,6 +3763,219 @@ func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, ws
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
 		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjects operation middleware
+func (sh *strictHandler) ListProjects(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	var request ListProjectsRequestObject
+
+	request.Ws = ws
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjects(ctx, request.(ListProjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectsResponseObject); ok {
+		if err := validResponse.VisitListProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProject operation middleware
+func (sh *strictHandler) CreateProject(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateProjectParams) {
+	var request CreateProjectRequestObject
+
+	request.Ws = ws
+	request.Params = params
+
+	var body CreateProjectJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateProject(ctx, request.(CreateProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectResponseObject); ok {
+		if err := validResponse.VisitCreateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProject operation middleware
+func (sh *strictHandler) GetProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request GetProjectRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProject(ctx, request.(GetProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectResponseObject); ok {
+		if err := validResponse.VisitGetProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProject operation middleware
+func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params UpdateProjectParams) {
+	var request UpdateProjectRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Params = params
+
+	var body UpdateProjectJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateProject(ctx, request.(UpdateProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProjectResponseObject); ok {
+		if err := validResponse.VisitUpdateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListContacts operation middleware
+func (sh *strictHandler) ListContacts(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request ListContactsRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListContacts(ctx, request.(ListContactsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListContacts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListContactsResponseObject); ok {
+		if err := validResponse.VisitListContactsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InviteContact operation middleware
+func (sh *strictHandler) InviteContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params InviteContactParams) {
+	var request InviteContactRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Params = params
+
+	var body InviteContactJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.InviteContact(ctx, request.(InviteContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InviteContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InviteContactResponseObject); ok {
+		if err := validResponse.VisitInviteContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveContact operation middleware
+func (sh *strictHandler) RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams) {
+	var request RemoveContactRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.User = user
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveContact(ctx, request.(RemoveContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveContactResponseObject); ok {
+		if err := validResponse.VisitRemoveContactResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2872,62 +4201,78 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"o/w6lr89NAuKaW7jTMTBSdDTzcf/AgAA//8=",
+	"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",
+	"Mc9lnIk4OA2OdPLxPwEAAP//",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

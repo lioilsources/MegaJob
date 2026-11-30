@@ -6,5 +6,9 @@
  "invite": {
   "Subject": "Pozvánka",
   "Text": "MegaJob: {{.Workspace}} vás zve ke spolupráci. Otevřete odkaz: {{.Link}}"
+ },
+ "invite_customer": {
+  "Subject": "Pozvánka k zakázce",
+  "Text": "MegaJob: {{.Workspace}} vás zve sledovat zakázku {{.Project}}. Otevřete odkaz: {{.Link}}"
  }
 }

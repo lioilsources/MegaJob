@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -412,6 +412,195 @@ paths:
                 $ref: "#/components/schemas/Site"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: listProjects
+      summary: Jobs of the workspace, open ones first
+      tags: [projects]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createProject
+      summary: Create a job on a site (owner, coordinator)
+      tags: [projects]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getProject
+      summary: One job of the workspace
+      tags: [projects]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateProject
+      summary: Change title, site, dates or status of a job (owner, coordinator)
+      tags: [projects]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectPatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/contacts:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listContacts
+      summary: Customer contacts of a job (owner, coordinator)
+      tags: [projects]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Manager first, then trusted, then resident.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectContact"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: inviteContact
+      summary: Invite a customer contact by SMS link (owner, coordinator)
+      description: The contact joins the job when the invitation is accepted.
+      tags: [projects]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInvite"
+      responses:
+        "201":
+          description: Created and sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/contacts/{user}:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+      - name: user
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: removeContact
+      summary: Remove a customer contact from a job (owner, coordinator)
+      tags: [projects]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Removed (also when it was already gone).
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects:
+    get:
+      operationId: listMyProjects
+      summary: Jobs the caller follows as a customer contact
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Open ones first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerProject"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getMyProject
+      summary: One job the caller follows as a customer contact
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProject"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearer:
@@ -443,6 +632,13 @@ components:
         type: string
         minLength: 20
         maxLength: 100
+    ProjectId:
+      name: project
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     Problem:
       description: Error (RFC 9457).
@@ -548,8 +744,8 @@ components:
           maxLength: 200
     InviteKind:
       type: string
-      description: provider = craftsman or crew; member = colleague in the workspace.
-      enum: [provider, member]
+      description: provider = craftsman or crew; member = colleague in the workspace; customer = contact of one job.
+      enum: [provider, member, customer]
     MemberRole:
       type: string
       enum: [coordinator, viewer]
@@ -564,8 +760,18 @@ components:
           maxLength: 32
         member_role:
           $ref: "#/components/schemas/MemberRole"
+        project_id:
+          type: string
+          format: uuid
+          description: Required for kind customer.
+        contact_role:
+          $ref: "#/components/schemas/ContactRole"
         locale:
           $ref: "#/components/schemas/Locale"
+    ContactRole:
+      type: string
+      description: manager approves and pays; resident is on site; trusted co-approves changes.
+      enum: [manager, resident, trusted]
     Invite:
       type: object
       required: [id, kind, phone, created_at, expires_at]
@@ -579,6 +785,11 @@ components:
           $ref: "#/components/schemas/MemberRole"
         phone:
           type: string
+        project_id:
+          type: string
+          format: uuid
+        contact_role:
+          $ref: "#/components/schemas/ContactRole"
         created_at:
           type: string
           format: date-time
@@ -600,6 +811,9 @@ components:
           type: string
           description: The invited number with the middle digits hidden.
           example: "+420 *** *** 456"
+        project_title:
+          type: string
+          description: The job a customer invitation is for.
         status:
           type: string
           enum: [open, accepted, expired]
@@ -614,6 +828,10 @@ components:
           format: uuid
         workspace_name:
           type: string
+        project_id:
+          type: string
+          format: uuid
+          description: The job a customer contact now follows.
     TradeTag:
       type: object
       required: [slug, label, synonyms]
@@ -770,6 +988,139 @@ components:
         building_note:
           type: string
           maxLength: 2000
+    ProjectStatus:
+      type: string
+      enum: [planned, active, done, cancelled]
+    Project:
+      type: object
+      required: [id, site_id, address_text, title, status, contacts, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        site_id:
+          type: string
+          format: uuid
+        address_text:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        contacts:
+          type: integer
+          description: Number of customer contacts.
+        created_at:
+          type: string
+          format: date-time
+    ProjectCreate:
+      type: object
+      required: [site_id, title]
+      properties:
+        site_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    ProjectPatch:
+      type: object
+      properties:
+        site_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        clear_dates:
+          type: boolean
+          description: Remove both dates.
+    ContactNotify:
+      type: object
+      description: Which events reach the contact; defaults follow the role.
+      required: [presence, daily_summary, approvals]
+      properties:
+        presence:
+          type: boolean
+          description: Arrivals and departures on site.
+        daily_summary:
+          type: boolean
+        approvals:
+          type: boolean
+          description: Decisions that wait for the customer.
+    ProjectContact:
+      type: object
+      required: [user_id, name, phone, role, notify, added_at]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        role:
+          $ref: "#/components/schemas/ContactRole"
+        notify:
+          $ref: "#/components/schemas/ContactNotify"
+        added_at:
+          type: string
+          format: date-time
+    ContactInvite:
+      type: object
+      required: [phone, role]
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+        role:
+          $ref: "#/components/schemas/ContactRole"
+        locale:
+          $ref: "#/components/schemas/Locale"
+    CustomerProject:
+      type: object
+      description: A job as its customer contact sees it. No coordinates.
+      required: [id, title, status, address_text, my_role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        address_text:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        my_role:
+          $ref: "#/components/schemas/ContactRole"
     Locale:
       type: string
       enum: [cs, uk, en]

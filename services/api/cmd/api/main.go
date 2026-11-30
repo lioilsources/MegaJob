@@ -20,6 +20,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/config"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
+	"github.com/lioilsources/megajob/services/api/internal/projects"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
@@ -58,6 +59,7 @@ func run(log *slog.Logger) error {
 	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}
 	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc, Workspaces: wsSvc,
 		Network:  &network.Service{Pool: pool, Now: time.Now},
+		Projects: &projects.Service{Pool: pool, Now: time.Now},
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }

@@ -12,6 +12,8 @@ Name | Type | Description | Notes
 **kind** | [**InviteKind**](InviteKind.md) |  | 
 **memberRole** | [**MemberRole**](MemberRole.md) |  | [optional] 
 **phone** | **String** |  | 
+**projectId** | **String** |  | [optional] 
+**contactRole** | [**ContactRole**](ContactRole.md) |  | [optional] 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
 **expiresAt** | [**DateTime**](DateTime.md) |  | 
 **acceptedAt** | [**DateTime**](DateTime.md) |  | [optional] 

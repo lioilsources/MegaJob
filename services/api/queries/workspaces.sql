@@ -20,17 +20,20 @@ SELECT role FROM memberships WHERE org_id = @org_id AND user_id = @user_id;
 SELECT count(*)::int FROM invites WHERE org_id = @org_id AND created_at > @since;
 
 -- name: InsertInvite :one
-INSERT INTO invites (org_id, kind, member_role, phone, token_hash, invited_by, created_at, expires_at)
-VALUES (@org_id, @kind, sqlc.narg(member_role), @phone, @token_hash, @invited_by, @created_at, @expires_at)
-RETURNING id, kind, member_role, phone, created_at, expires_at, accepted_at;
+INSERT INTO invites (org_id, kind, member_role, phone, project_id, contact_role, token_hash, invited_by, created_at, expires_at)
+VALUES (@org_id, @kind, sqlc.narg(member_role), @phone, sqlc.narg(project_id), sqlc.narg(contact_role), @token_hash,
+        @invited_by, @created_at, @expires_at)
+RETURNING id, kind, member_role, phone, project_id, contact_role, created_at, expires_at, accepted_at;
 
 -- name: ListInvites :many
-SELECT id, kind, member_role, phone, created_at, expires_at, accepted_at FROM invites
+SELECT id, kind, member_role, phone, project_id, contact_role, created_at, expires_at, accepted_at FROM invites
 WHERE org_id = @org_id ORDER BY created_at DESC, id LIMIT 200;
 
 -- name: InviteByToken :one
-SELECT i.id, i.org_id, i.kind, i.member_role, i.phone, i.expires_at, i.accepted_at, i.accepted_by, o.name AS workspace_name
+SELECT i.id, i.org_id, i.kind, i.member_role, i.phone, i.project_id, i.contact_role, i.expires_at, i.accepted_at,
+       i.accepted_by, o.name AS workspace_name, coalesce(p.title, '')::text AS project_title
 FROM invites i JOIN organizations o ON o.id = i.org_id AND o.deleted_at IS NULL
+LEFT JOIN projects p ON p.id = i.project_id
 WHERE i.token_hash = @token_hash;
 
 -- name: LockInvite :exec
@@ -51,3 +54,7 @@ INSERT INTO provider_members (provider_id, user_id, display_name, is_lead) VALUE
 -- name: AddWorkspaceProvider :exec
 INSERT INTO workspace_providers (org_id, provider_id, status) VALUES (@org_id, @provider_id, 'active')
 ON CONFLICT (org_id, provider_id) DO NOTHING;
+
+-- name: ProjectTitle :one
+-- Runs under app.RLS.AsUser: no row means the job is not in the workspace.
+SELECT title FROM projects WHERE org_id = @org_id AND id = @id;
