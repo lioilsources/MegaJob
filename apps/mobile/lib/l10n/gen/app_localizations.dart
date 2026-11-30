@@ -519,6 +519,72 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Tuhle šichtu má někdo jiný.'**
   String get errNotYourShift;
+
+  /// No description provided for @photoBefore.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka před'**
+  String get photoBefore;
+
+  /// No description provided for @photoAfter.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka po'**
+  String get photoAfter;
+
+  /// No description provided for @photoProblem.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka problému'**
+  String get photoProblem;
+
+  /// No description provided for @photoOther.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka'**
+  String get photoOther;
+
+  /// No description provided for @photoCount.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotky před: {before} · po: {after}'**
+  String photoCount(int before, int after);
+
+  /// No description provided for @photoNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotí se jen fotoaparátem v appce. Fotky se neukládají do galerie.'**
+  String get photoNote;
+
+  /// No description provided for @errCameraDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Povolte fotoaparát v nastavení telefonu.'**
+  String get errCameraDenied;
+
+  /// No description provided for @errCameraUnavailable.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotoaparát není k dispozici.'**
+  String get errCameraUnavailable;
+
+  /// No description provided for @errPhotoLost.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka se v telefonu ztratila. Vyfoťte ji znovu.'**
+  String get errPhotoLost;
+
+  /// No description provided for @errUnsupportedMedia.
+  ///
+  /// In cs, this message translates to:
+  /// **'Tohle není fotka z fotoaparátu.'**
+  String get errUnsupportedMedia;
+
+  /// No description provided for @errFileTooLarge.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka je moc velká.'**
+  String get errFileTooLarge;
 }
 
 class _AppLocalizationsDelegate

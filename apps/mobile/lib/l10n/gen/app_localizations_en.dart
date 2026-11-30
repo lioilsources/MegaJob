@@ -254,4 +254,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errNotYourShift => 'Someone else has this shift.';
+
+  @override
+  String get photoBefore => 'Photo before';
+
+  @override
+  String get photoAfter => 'Photo after';
+
+  @override
+  String get photoProblem => 'Photo of a problem';
+
+  @override
+  String get photoOther => 'Photo';
+
+  @override
+  String photoCount(int before, int after) {
+    return 'Photos before: $before · after: $after';
+  }
+
+  @override
+  String get photoNote =>
+      'Photos are taken only with the app\'s camera. They are not saved to the gallery.';
+
+  @override
+  String get errCameraDenied => 'Allow the camera in the phone\'s settings.';
+
+  @override
+  String get errCameraUnavailable => 'The camera is not available.';
+
+  @override
+  String get errPhotoLost =>
+      'The photo was lost on the phone. Please take it again.';
+
+  @override
+  String get errUnsupportedMedia => 'This is not a photo from the camera.';
+
+  @override
+  String get errFileTooLarge => 'The photo is too large.';
 }

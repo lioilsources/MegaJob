@@ -4,6 +4,7 @@ import 'package:megajob_api/api.dart' as api;
 
 import '../l10n/gen/app_localizations.dart';
 import 'app.dart';
+import 'camera.dart';
 import 'labels.dart';
 import 'locator.dart';
 import 'outbox.dart';
@@ -11,7 +12,8 @@ import 'repository.dart';
 
 /// R03 Detail šichty: Beru / Nemůžu for an offer, Uvolnit for a taken
 /// shift (with a reason once it is firm), and when it locks. On the day:
-/// Vyrážím / Jsem na místě / Odcházím and the outcome of the check (R04).
+/// Vyrážím / Jsem na místě / Odcházím and the outcome of the check (R04),
+/// and photos before and after from the app's camera (A5).
 class ShiftScreen extends ConsumerStatefulWidget {
   const ShiftScreen({super.key, required this.shift});
 
@@ -55,6 +57,47 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _photo(api.MediaKind kind) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final bytes = await ref.read(cameraProvider).take();
+      if (bytes != null) {
+        await ref.read(outboxProvider.notifier).photo(_s.id, kind, bytes, at: ref.read(clockProvider)());
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(t, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  List<Widget> _photos(AppLocalizations t, BuildContext context) {
+    final box = ref.watch(outboxProvider);
+    final on = _today(ref.watch(clockProvider)()) &&
+        const ['held', 'firm', 'en_route', 'checked_in', 'checked_out'].contains(_status.value);
+    if (!on) return const [];
+    Widget button(api.MediaKind kind, String key) => OutlinedButton.icon(
+          key: Key(key),
+          onPressed: _busy ? null : () => _photo(kind),
+          icon: const Icon(Icons.photo_camera),
+          label: Text(photoLabel(t, kind)),
+        );
+    return [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        button(api.MediaKind.before, 'photo-before'),
+        button(api.MediaKind.after, 'photo-after'),
+        button(api.MediaKind.problem, 'photo-problem'),
+      ]),
+      const SizedBox(height: 8),
+      Text(t.photoCount(box.photos(_s.id, api.MediaKind.before), box.photos(_s.id, api.MediaKind.after)),
+          key: const Key('photo-count')),
+      Text(t.photoNote, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 16),
+    ];
   }
 
   List<Widget> _presence(AppLocalizations t, BuildContext context) {
@@ -167,6 +210,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         if (s.status == api.ShiftStatus.firm) Text(t.firmNote),
         const SizedBox(height: 24),
         ..._presence(t, context),
+        ..._photos(t, context),
         if (s.status == api.ShiftStatus.offered) ...[
           FilledButton(
             key: const Key('accept'),

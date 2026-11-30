@@ -37,7 +37,7 @@ class OutboxBanner extends ConsumerWidget {
             Row(children: [
               Expanded(
                 child: Text(t.outboxRefused(
-                    '${presenceLabel(t, e.kind)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(e.capturedAt.toLocal()))}',
+                    '${itemLabel(t, e)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(e.capturedAt.toLocal()))}',
                     codeText(t, e.error ?? ''))),
               ),
               TextButton(onPressed: () => ref.read(outboxProvider.notifier).dismiss(e.key), child: Text(t.dismiss)),

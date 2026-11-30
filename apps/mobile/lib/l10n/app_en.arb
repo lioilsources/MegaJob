@@ -86,5 +86,16 @@
   "errLocationDenied": "The app has no access to your location. Allow it in Settings.",
   "errLocationTimeout": "Could not get a location. Try outside or near a window.",
   "errShiftNotToday": "This shift is not today.",
-  "errNotYourShift": "Someone else has this shift."
+  "errNotYourShift": "Someone else has this shift.",
+  "photoBefore": "Photo before",
+  "photoAfter": "Photo after",
+  "photoProblem": "Photo of a problem",
+  "photoOther": "Photo",
+  "photoCount": "Photos before: {before} · after: {after}",
+  "photoNote": "Photos are taken only with the app's camera. They are not saved to the gallery.",
+  "errCameraDenied": "Allow the camera in the phone's settings.",
+  "errCameraUnavailable": "The camera is not available.",
+  "errPhotoLost": "The photo was lost on the phone. Please take it again.",
+  "errUnsupportedMedia": "This is not a photo from the camera.",
+  "errFileTooLarge": "The photo is too large."
 }

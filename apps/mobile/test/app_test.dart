@@ -1,7 +1,11 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:megajob/src/app.dart';
+import 'package:megajob/src/camera.dart';
 import 'package:megajob/src/locator.dart';
 import 'package:megajob/src/outbox.dart';
 import 'package:megajob/src/repository.dart';
@@ -110,6 +114,30 @@ class FakeRepo implements CraftRepository {
         shiftStatus: c.kind == api.PresenceKind.checkOut ? api.ShiftStatus.checkedOut : api.ShiftStatus.checkedIn);
   }
 
+  /// Photos the server stored, by Idempotency-Key; a code refuses them.
+  final photos = <String, int>{};
+  String? refuse;
+
+  @override
+  Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg) async {
+    if (offline) throw AppError(0, 'offline');
+    sent.add('${kind.value} $key');
+    if (refuse != null) throw AppError(409, refuse!);
+    photos.putIfAbsent(key, () => jpeg.length);
+    return api.Media(
+        id: 'm-$key',
+        shiftId: shiftId,
+        kind: kind,
+        capturedAt: capturedAt,
+        receivedAt: capturedAt,
+        sha256: 'x' * 64,
+        phash: '0' * 16,
+        width: 1,
+        height: 1,
+        bytes: jpeg.length,
+        lateSync: false);
+  }
+
   @override
   Future<api.Privacy> privacy() async =>
       api.Privacy(busyVisibleToMyCoordinators: busyVisible, shareAvailabilityNetwork: false);
@@ -129,11 +157,18 @@ class FakeLocator implements Locator {
   Future<Fix> fix() async => next;
 }
 
+class FakeCamera implements Camera {
+  int shots = 0;
+
+  @override
+  Future<Uint8List?> take() async => Uint8List.fromList([0xff, 0xd8, ++shots, 0xff, 0xd9]);
+}
+
 /// The phone's clock in tests: the morning of the shift day (3 Dec 2026).
 DateTime clock = DateTime(2026, 12, 3, 8);
 
 Future<FakeRepo> pumpApp(WidgetTester tester,
-    {String? token, List<api.CraftShift>? shifts, MemoryOutboxStore? store, FakeLocator? locator}) async {
+    {String? token, List<api.CraftShift>? shifts, MemoryOutboxStore? store, FakeLocator? locator, Camera? camera}) async {
   final repo = FakeRepo(shifts ?? []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -143,6 +178,7 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
       outboxStoreProvider.overrideWithValue(store ?? MemoryOutboxStore()),
       outboxRetryProvider.overrideWithValue(null),
       locatorProvider.overrideWithValue(locator ?? FakeLocator()),
+      cameraProvider.overrideWithValue(camera ?? FakeCamera()),
       clockProvider.overrideWithValue(() => clock),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
@@ -239,7 +275,7 @@ void main() {
     clock = DateTime(2026, 12, 3, 15, 10);
     await tester.tap(find.byKey(const Key('check-out')));
     await tester.pumpAndSettle();
-    expect(store.items.map((e) => e.kind.value), ['check_in', 'check_out'], reason: 'the queue survives a restart');
+    expect(store.items.map((e) => e.kind!.value), ['check_in', 'check_out'], reason: 'the queue survives a restart');
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     expect(find.text('2 záznamy čekají na signál'), findsOneWidget);
@@ -308,4 +344,62 @@ void main() {
     expect(store.items, isEmpty);
     expect(c.read(outboxProvider).results['a']?.withinGeofence, isTrue);
   });
+
+  test('A5: photos come only from the camera, never from the gallery', () {
+    final banned = RegExp(r'ImageSource\.gallery|pickMultiImage|pickMultipleMedia|pickMedia\b|pickVideo|FilePicker');
+    final files = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
+    for (final f in files) {
+      expect(banned.hasMatch(f.readAsStringSync()), isFalse, reason: '${f.path} reaches the gallery');
+    }
+    expect(File('lib/src/camera.dart').readAsStringSync(), contains('source: ImageSource.camera'));
+  });
+
+  testWidgets('A5: photos before wait for signal with the arrival and go once each', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final store = MemoryOutboxStore();
+    final repo = await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)], store: store);
+    repo.offline = true;
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('check-in')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.ensureVisible(find.byKey(const Key('photo-before')));
+      await tester.tap(find.byKey(const Key('photo-before')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Fotky před: 2 · po: 0'), findsOneWidget);
+    expect(store.items.map((e) => e.mediaKind?.value ?? e.kind!.value), ['check_in', 'before', 'before']);
+    expect(store.photos, hasLength(2), reason: 'the photos survive a restart');
+
+    repo.offline = false;
+    await ref(tester).read(outboxProvider.notifier).flush();
+    await tester.pumpAndSettle();
+    expect(repo.sent.map((e) => e.split(' ').first), ['check_in', 'before', 'before'], reason: 'in capture order');
+    expect(repo.photos, hasLength(2));
+    expect(store.items, isEmpty);
+    expect(store.photos, isEmpty, reason: 'a sent photo leaves the phone');
+    expect(find.text('Fotky před: 2 · po: 0'), findsOneWidget);
+  });
+
+  testWidgets('A refused photo is dropped and said why', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final store = MemoryOutboxStore();
+    final repo = await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)], store: store);
+    repo.refuse = 'shift_not_today';
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('photo-after')));
+    await tester.tap(find.byKey(const Key('photo-after')));
+    await tester.pumpAndSettle();
+    expect(store.photos, isEmpty);
+    expect(store.items.single.error, 'shift_not_today');
+    expect(store.items.single.photo, isNull);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fotka po'), findsOneWidget);
+    expect(find.textContaining('Šichta není dnes.'), findsOneWidget);
+  });
 }
+
+ProviderContainer ref(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));

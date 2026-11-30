@@ -121,5 +121,26 @@
   "errLocationDenied": "Appka nemá přístup k poloze. Povolte ho v Nastavení.",
   "errLocationTimeout": "Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.",
   "errShiftNotToday": "Šichta není dnes.",
-  "errNotYourShift": "Tuhle šichtu má někdo jiný."
+  "errNotYourShift": "Tuhle šichtu má někdo jiný.",
+  "photoBefore": "Fotka před",
+  "photoAfter": "Fotka po",
+  "photoProblem": "Fotka problému",
+  "photoOther": "Fotka",
+  "photoCount": "Fotky před: {before} · po: {after}",
+  "@photoCount": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "photoNote": "Fotí se jen fotoaparátem v appce. Fotky se neukládají do galerie.",
+  "errCameraDenied": "Povolte fotoaparát v nastavení telefonu.",
+  "errCameraUnavailable": "Fotoaparát není k dispozici.",
+  "errPhotoLost": "Fotka se v telefonu ztratila. Vyfoťte ji znovu.",
+  "errUnsupportedMedia": "Tohle není fotka z fotoaparátu.",
+  "errFileTooLarge": "Fotka je moc velká."
 }

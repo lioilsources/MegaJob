@@ -254,4 +254,41 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get errNotYourShift => 'Цю зміну має хтось інший.';
+
+  @override
+  String get photoBefore => 'Фото до';
+
+  @override
+  String get photoAfter => 'Фото після';
+
+  @override
+  String get photoProblem => 'Фото проблеми';
+
+  @override
+  String get photoOther => 'Фото';
+
+  @override
+  String photoCount(int before, int after) {
+    return 'Фото до: $before · після: $after';
+  }
+
+  @override
+  String get photoNote =>
+      'Фотографувати можна лише камерою в застосунку. Фото не зберігаються в галереї.';
+
+  @override
+  String get errCameraDenied => 'Дозвольте камеру в налаштуваннях телефону.';
+
+  @override
+  String get errCameraUnavailable => 'Камера недоступна.';
+
+  @override
+  String get errPhotoLost =>
+      'Фото в телефоні загубилося. Сфотографуйте ще раз.';
+
+  @override
+  String get errUnsupportedMedia => 'Це не фото з камери.';
+
+  @override
+  String get errFileTooLarge => 'Фото завелике.';
 }

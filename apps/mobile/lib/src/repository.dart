@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' show MultipartFile;
 import 'package:megajob_api/api.dart' as api;
 import 'package:uuid/uuid.dart';
 
@@ -48,6 +49,9 @@ abstract class CraftRepository {
 
   /// Sends one queued capture; [key] was made when it was captured.
   Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture);
+
+  /// Sends one queued photo from the camera.
+  Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg);
 }
 
 /// [CraftRepository] over the generated client. Every write sends a fresh
@@ -116,6 +120,11 @@ class ApiCraftRepository implements CraftRepository {
   @override
   Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture) =>
       _call(() => api.CraftsmanApi(client).recordPresence(shiftId, key, capture));
+
+  @override
+  Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg) =>
+      _call(() => api.CraftsmanApi(client).uploadMedia(
+          shiftId, key, MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'), kind, capturedAt.toUtc()));
 }
 
 final repositoryProvider = Provider<CraftRepository>((ref) {

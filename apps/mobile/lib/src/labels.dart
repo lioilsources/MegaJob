@@ -3,7 +3,9 @@ import 'package:megajob_api/api.dart' as api;
 
 import '../l10n/gen/app_localizations.dart';
 import 'app.dart';
+import 'camera.dart';
 import 'locator.dart';
+import 'outbox.dart';
 import 'repository.dart';
 
 String statusLabel(AppLocalizations t, api.ShiftStatus s) => switch (s.value) {
@@ -26,7 +28,12 @@ Color statusColor(api.ShiftStatus s) => switch (s.value) {
       _ => Palette.muted,
     };
 
-String errorText(AppLocalizations t, Object e) => codeText(t, e is LocationError ? e.code : AppError.from(e).code);
+String errorText(AppLocalizations t, Object e) => codeText(
+    t,
+    switch (e) {
+      LocationError(:final code) || CameraError(:final code) => code,
+      _ => AppError.from(e).code,
+    });
 
 String codeText(AppLocalizations t, String code) => switch (code) {
       'offline' => t.errOffline,
@@ -44,6 +51,11 @@ String codeText(AppLocalizations t, String code) => switch (code) {
       'location_off' => t.errLocationOff,
       'location_denied' => t.errLocationDenied,
       'location_timeout' => t.errLocationTimeout,
+      'camera_denied' => t.errCameraDenied,
+      'camera_unavailable' => t.errCameraUnavailable,
+      'photo_lost' => t.errPhotoLost,
+      'unsupported_media' => t.errUnsupportedMedia,
+      'file_too_large' => t.errFileTooLarge,
       _ => t.errGeneric,
     };
 
@@ -55,3 +67,14 @@ String presenceLabel(AppLocalizations t, api.PresenceKind k) => switch (k.value)
       'check_in' => t.checkIn,
       _ => t.checkOut,
     };
+
+String photoLabel(AppLocalizations t, api.MediaKind k) => switch (k.value) {
+      'before' => t.photoBefore,
+      'after' => t.photoAfter,
+      'problem' => t.photoProblem,
+      _ => t.photoOther,
+    };
+
+/// What a queued item is, for the queue banner.
+String itemLabel(AppLocalizations t, OutboxItem e) =>
+    e.mediaKind != null ? photoLabel(t, e.mediaKind!) : presenceLabel(t, e.kind!);

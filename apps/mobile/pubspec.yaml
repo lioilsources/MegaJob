@@ -16,6 +16,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   geolocator: ^14.1.2
   http: ^1.6.0
+  image_picker: ^1.2.4
   intl: any
   material_ui: ^1.11.1
   megajob_api:

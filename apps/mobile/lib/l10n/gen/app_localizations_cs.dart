@@ -253,4 +253,40 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get errNotYourShift => 'Tuhle šichtu má někdo jiný.';
+
+  @override
+  String get photoBefore => 'Fotka před';
+
+  @override
+  String get photoAfter => 'Fotka po';
+
+  @override
+  String get photoProblem => 'Fotka problému';
+
+  @override
+  String get photoOther => 'Fotka';
+
+  @override
+  String photoCount(int before, int after) {
+    return 'Fotky před: $before · po: $after';
+  }
+
+  @override
+  String get photoNote =>
+      'Fotí se jen fotoaparátem v appce. Fotky se neukládají do galerie.';
+
+  @override
+  String get errCameraDenied => 'Povolte fotoaparát v nastavení telefonu.';
+
+  @override
+  String get errCameraUnavailable => 'Fotoaparát není k dispozici.';
+
+  @override
+  String get errPhotoLost => 'Fotka se v telefonu ztratila. Vyfoťte ji znovu.';
+
+  @override
+  String get errUnsupportedMedia => 'Tohle není fotka z fotoaparátu.';
+
+  @override
+  String get errFileTooLarge => 'Fotka je moc velká.';
 }
