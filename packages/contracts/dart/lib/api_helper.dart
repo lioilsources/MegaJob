@@ -97,6 +97,9 @@ String parameterToString(dynamic value) {
   if (value is ShiftStatus) {
     return ShiftStatusTypeTransformer().encode(value).toString();
   }
+  if (value is TranscriptStatus) {
+    return TranscriptStatusTypeTransformer().encode(value).toString();
+  }
   return value.toString();
 }
 

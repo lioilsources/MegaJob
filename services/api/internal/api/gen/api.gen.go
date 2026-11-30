@@ -436,6 +436,27 @@ func (e ShiftStatus) Valid() bool {
 	}
 }
 
+// Defines values for TranscriptStatus.
+const (
+	TranscriptStatusDone    TranscriptStatus = "done"
+	TranscriptStatusFailed  TranscriptStatus = "failed"
+	TranscriptStatusPending TranscriptStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the TranscriptStatus enum.
+func (e TranscriptStatus) Valid() bool {
+	switch e {
+	case TranscriptStatusDone:
+		return true
+	case TranscriptStatusFailed:
+		return true
+	case TranscriptStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkspaceRoleRole.
 const (
 	WorkspaceRoleRoleCoordinator WorkspaceRoleRole = "coordinator"
@@ -537,6 +558,34 @@ type CustomerProject struct {
 	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
 	Status   ProjectStatus       `json:"status"`
 	Title    string              `json:"title"`
+}
+
+// DiaryEntry defines model for DiaryEntry.
+type DiaryEntry struct {
+	CapturedAt   *time.Time         `json:"captured_at,omitempty"`
+	ClosedAt     *time.Time         `json:"closed_at,omitempty"`
+	Material     string             `json:"material"`
+	MemberName   string             `json:"member_name"`
+	Note         string             `json:"note"`
+	PercentDone  *int               `json:"percent_done,omitempty"`
+	PhotosAfter  int                `json:"photos_after"`
+	PhotosBefore int                `json:"photos_before"`
+	PlannedDate  openapi_types.Date `json:"planned_date"`
+	ShiftId      openapi_types.UUID `json:"shift_id"`
+	TasksDone    []string           `json:"tasks_done"`
+	VoiceNotes   []VoiceNote        `json:"voice_notes"`
+}
+
+// DiaryWrite defines model for DiaryWrite.
+type DiaryWrite struct {
+	CapturedAt time.Time `json:"captured_at"`
+
+	// Close Close the entry; needs two photos before, two after and the percent done (A7).
+	Close       *bool     `json:"close,omitempty"`
+	Material    *string   `json:"material,omitempty"`
+	Note        *string   `json:"note,omitempty"`
+	PercentDone *int      `json:"percent_done,omitempty"`
+	TasksDone   *[]string `json:"tasks_done,omitempty"`
 }
 
 // DistanceBucket defines model for DistanceBucket.
@@ -1112,6 +1161,31 @@ type TradeTagCreate struct {
 	WorkspaceId openapi_types.UUID `json:"workspace_id"`
 }
 
+// TranscriptStatus defines model for TranscriptStatus.
+type TranscriptStatus string
+
+// VoiceNote defines model for VoiceNote.
+type VoiceNote struct {
+	Bytes            int                `json:"bytes"`
+	CapturedAt       time.Time          `json:"captured_at"`
+	DurationMs       *int               `json:"duration_ms,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
+	LateSync         bool               `json:"late_sync"`
+	ReceivedAt       time.Time          `json:"received_at"`
+	ShiftId          openapi_types.UUID `json:"shift_id"`
+	Transcript       *string            `json:"transcript,omitempty"`
+	TranscriptStatus TranscriptStatus   `json:"transcript_status"`
+}
+
+// VoiceUpload defines model for VoiceUpload.
+type VoiceUpload struct {
+	CapturedAt time.Time `json:"captured_at"`
+	DurationMs *int      `json:"duration_ms,omitempty"`
+
+	// File AAC in an MP4 container (m4a), at most 10 MB.
+	File openapi_types.File `json:"file"`
+}
+
 // WorkspaceCreate defines model for WorkspaceCreate.
 type WorkspaceCreate struct {
 	Name string `json:"name"`
@@ -1192,6 +1266,12 @@ type DeclineShiftParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// WriteDiaryParams defines parameters for WriteDiary.
+type WriteDiaryParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // UploadMediaParams defines parameters for UploadMedia.
 type UploadMediaParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
@@ -1206,6 +1286,12 @@ type RecordPresenceParams struct {
 
 // ReleaseShiftParams defines parameters for ReleaseShift.
 type ReleaseShiftParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UploadVoiceNoteParams defines parameters for UploadVoiceNote.
+type UploadVoiceNoteParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -1321,6 +1407,9 @@ type VerifyOtpJSONRequestBody = OtpVerify
 // UpdatePrivacyJSONRequestBody defines body for UpdatePrivacy for application/json ContentType.
 type UpdatePrivacyJSONRequestBody = PrivacyPatch
 
+// WriteDiaryJSONRequestBody defines body for WriteDiary for application/json ContentType.
+type WriteDiaryJSONRequestBody = DiaryWrite
+
 // UploadMediaMultipartRequestBody defines body for UploadMedia for multipart/form-data ContentType.
 type UploadMediaMultipartRequestBody = MediaUpload
 
@@ -1329,6 +1418,9 @@ type RecordPresenceJSONRequestBody = PresenceCapture
 
 // ReleaseShiftJSONRequestBody defines body for ReleaseShift for application/json ContentType.
 type ReleaseShiftJSONRequestBody = ShiftRelease
+
+// UploadVoiceNoteMultipartRequestBody defines body for UploadVoiceNote for multipart/form-data ContentType.
+type UploadVoiceNoteMultipartRequestBody = VoiceUpload
 
 // CreateTradeTagJSONRequestBody defines body for CreateTradeTag for application/json ContentType.
 type CreateTradeTagJSONRequestBody = TradeTagCreate
@@ -1419,6 +1511,9 @@ type ServerInterface interface {
 	// DeclineShift Decline an offered shift (Nemůžu)
 	// (POST /v1/shifts/{shift}/decline)
 	DeclineShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params DeclineShiftParams)
+	// WriteDiary Write the shift's diary entry, or close it
+	// (PUT /v1/shifts/{shift}/diary)
+	WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams)
 	// UploadMedia Upload a photo taken with the app's camera during the shift
 	// (POST /v1/shifts/{shift}/media)
 	UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams)
@@ -1428,6 +1523,9 @@ type ServerInterface interface {
 	// ReleaseShift Release a held or firm shift
 	// (POST /v1/shifts/{shift}/release)
 	ReleaseShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params ReleaseShiftParams)
+	// UploadVoiceNote Upload a voice note recorded in the app during the shift
+	// (POST /v1/shifts/{shift}/voice)
+	UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(w http.ResponseWriter, r *http.Request)
@@ -1464,6 +1562,9 @@ type ServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams)
+	// ListDiary Diary entries of a job, one per shift
+	// (GET /v1/w/{ws}/projects/{project}/diary)
+	ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
 	// ListProjectMedia Photos of a job, with matches to other jobs (A6)
 	// (GET /v1/w/{ws}/projects/{project}/media)
 	ListProjectMedia(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
@@ -1509,6 +1610,9 @@ type ServerInterface interface {
 	// UpdateSite Change geofence radius and notes of a site
 	// (PATCH /v1/w/{ws}/sites/{site})
 	UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams)
+	// GetVoiceContent The recording itself
+	// (GET /v1/w/{ws}/voice/{voice}/content)
+	GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(w http.ResponseWriter, r *http.Request)
@@ -1611,6 +1715,12 @@ func (_ Unimplemented) DeclineShift(w http.ResponseWriter, r *http.Request, shif
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// WriteDiary Write the shift's diary entry, or close it
+// (PUT /v1/shifts/{shift}/diary)
+func (_ Unimplemented) WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UploadMedia Upload a photo taken with the app's camera during the shift
 // (POST /v1/shifts/{shift}/media)
 func (_ Unimplemented) UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams) {
@@ -1626,6 +1736,12 @@ func (_ Unimplemented) RecordPresence(w http.ResponseWriter, r *http.Request, sh
 // ReleaseShift Release a held or firm shift
 // (POST /v1/shifts/{shift}/release)
 func (_ Unimplemented) ReleaseShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params ReleaseShiftParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadVoiceNote Upload a voice note recorded in the app during the shift
+// (POST /v1/shifts/{shift}/voice)
+func (_ Unimplemented) UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1698,6 +1814,12 @@ func (_ Unimplemented) InviteContact(w http.ResponseWriter, r *http.Request, ws 
 // RemoveContact Remove a customer contact from a job (owner, coordinator)
 // (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 func (_ Unimplemented) RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDiary Diary entries of a job, one per shift
+// (GET /v1/w/{ws}/projects/{project}/diary)
+func (_ Unimplemented) ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1788,6 +1910,12 @@ func (_ Unimplemented) CreateSite(w http.ResponseWriter, r *http.Request, ws Wor
 // UpdateSite Change geofence radius and notes of a site
 // (PATCH /v1/w/{ws}/sites/{site})
 func (_ Unimplemented) UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVoiceContent The recording itself
+// (GET /v1/w/{ws}/voice/{voice}/content)
+func (_ Unimplemented) GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2322,6 +2450,60 @@ func (siw *ServerInterfaceWrapper) DeclineShift(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// WriteDiary operation middleware
+func (siw *ServerInterfaceWrapper) WriteDiary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "shift" -------------
+	var shift openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift", chi.URLParam(r, "shift"), &shift, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params WriteDiaryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteDiary(w, r, shift, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UploadMedia operation middleware
 func (siw *ServerInterfaceWrapper) UploadMedia(w http.ResponseWriter, r *http.Request) {
 
@@ -2475,6 +2657,60 @@ func (siw *ServerInterfaceWrapper) ReleaseShift(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReleaseShift(w, r, shift, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadVoiceNote operation middleware
+func (siw *ServerInterfaceWrapper) UploadVoiceNote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "shift" -------------
+	var shift openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift", chi.URLParam(r, "shift"), &shift, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadVoiceNoteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadVoiceNote(w, r, shift, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2997,6 +3233,41 @@ func (siw *ServerInterfaceWrapper) RemoveContact(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveContact(w, r, ws, project, user, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDiary operation middleware
+func (siw *ServerInterfaceWrapper) ListDiary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDiary(w, r, ws, project)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3821,6 +4092,41 @@ func (siw *ServerInterfaceWrapper) UpdateSite(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetVoiceContent operation middleware
+func (siw *ServerInterfaceWrapper) GetVoiceContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "voice" -------------
+	var voice openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "voice", chi.URLParam(r, "voice"), &voice, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "voice", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVoiceContent(w, r, ws, voice)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWorkspaces operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 
@@ -4124,6 +4430,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/w/{ws}/media/{media}/content", wrapper.GetMediaContent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/shifts/{shift}/voice", wrapper.UploadVoiceNote)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/shifts/{shift}/diary", wrapper.WriteDiary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/diary", wrapper.ListDiary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/voice/{voice}/content", wrapper.GetVoiceContent)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me/privacy", wrapper.GetPrivacy)
@@ -4724,6 +5042,47 @@ func (response DeclineShiftdefaultApplicationProblemPlusJSONResponse) VisitDecli
 	return err
 }
 
+type WriteDiaryRequestObject struct {
+	Shift  openapi_types.UUID `json:"shift"`
+	Params WriteDiaryParams
+	Body   *WriteDiaryJSONRequestBody
+}
+
+type WriteDiaryResponseObject interface {
+	VisitWriteDiaryResponse(w http.ResponseWriter) error
+}
+
+type WriteDiary200JSONResponse DiaryEntry
+
+func (response WriteDiary200JSONResponse) VisitWriteDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteDiarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response WriteDiarydefaultApplicationProblemPlusJSONResponse) VisitWriteDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UploadMediaRequestObject struct {
 	Shift  openapi_types.UUID `json:"shift"`
 	Params UploadMediaParams
@@ -4836,6 +5195,47 @@ type ReleaseShiftdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ReleaseShiftdefaultApplicationProblemPlusJSONResponse) VisitReleaseShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadVoiceNoteRequestObject struct {
+	Shift  openapi_types.UUID `json:"shift"`
+	Params UploadVoiceNoteParams
+	Body   *multipart.Reader
+}
+
+type UploadVoiceNoteResponseObject interface {
+	VisitUploadVoiceNoteResponse(w http.ResponseWriter) error
+}
+
+type UploadVoiceNote200JSONResponse VoiceNote
+
+func (response UploadVoiceNote200JSONResponse) VisitUploadVoiceNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadVoiceNotedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UploadVoiceNotedefaultApplicationProblemPlusJSONResponse) VisitUploadVoiceNoteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -5320,6 +5720,46 @@ type RemoveContactdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RemoveContactdefaultApplicationProblemPlusJSONResponse) VisitRemoveContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDiaryRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type ListDiaryResponseObject interface {
+	VisitListDiaryResponse(w http.ResponseWriter) error
+}
+
+type ListDiary200JSONResponse []DiaryEntry
+
+func (response ListDiary200JSONResponse) VisitListDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDiarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDiarydefaultApplicationProblemPlusJSONResponse) VisitListDiaryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -5944,6 +6384,52 @@ func (response UpdateSitedefaultApplicationProblemPlusJSONResponse) VisitUpdateS
 	return err
 }
 
+type GetVoiceContentRequestObject struct {
+	Ws    Workspace          `json:"ws"`
+	Voice openapi_types.UUID `json:"voice"`
+}
+
+type GetVoiceContentResponseObject interface {
+	VisitGetVoiceContentResponse(w http.ResponseWriter) error
+}
+
+type GetVoiceContent200Audiomp4Response struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetVoiceContent200Audiomp4Response) VisitGetVoiceContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/mp4")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetVoiceContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetVoiceContentdefaultApplicationProblemPlusJSONResponse) VisitGetVoiceContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListWorkspacesRequestObject struct {
 }
 
@@ -6069,6 +6555,9 @@ type StrictServerInterface interface {
 	// DeclineShift Decline an offered shift (Nemůžu)
 	// (POST /v1/shifts/{shift}/decline)
 	DeclineShift(ctx context.Context, request DeclineShiftRequestObject) (DeclineShiftResponseObject, error)
+	// WriteDiary Write the shift's diary entry, or close it
+	// (PUT /v1/shifts/{shift}/diary)
+	WriteDiary(ctx context.Context, request WriteDiaryRequestObject) (WriteDiaryResponseObject, error)
 	// UploadMedia Upload a photo taken with the app's camera during the shift
 	// (POST /v1/shifts/{shift}/media)
 	UploadMedia(ctx context.Context, request UploadMediaRequestObject) (UploadMediaResponseObject, error)
@@ -6078,6 +6567,9 @@ type StrictServerInterface interface {
 	// ReleaseShift Release a held or firm shift
 	// (POST /v1/shifts/{shift}/release)
 	ReleaseShift(ctx context.Context, request ReleaseShiftRequestObject) (ReleaseShiftResponseObject, error)
+	// UploadVoiceNote Upload a voice note recorded in the app during the shift
+	// (POST /v1/shifts/{shift}/voice)
+	UploadVoiceNote(ctx context.Context, request UploadVoiceNoteRequestObject) (UploadVoiceNoteResponseObject, error)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(ctx context.Context, request ListTradeTagsRequestObject) (ListTradeTagsResponseObject, error)
@@ -6114,6 +6606,9 @@ type StrictServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(ctx context.Context, request RemoveContactRequestObject) (RemoveContactResponseObject, error)
+	// ListDiary Diary entries of a job, one per shift
+	// (GET /v1/w/{ws}/projects/{project}/diary)
+	ListDiary(ctx context.Context, request ListDiaryRequestObject) (ListDiaryResponseObject, error)
 	// ListProjectMedia Photos of a job, with matches to other jobs (A6)
 	// (GET /v1/w/{ws}/projects/{project}/media)
 	ListProjectMedia(ctx context.Context, request ListProjectMediaRequestObject) (ListProjectMediaResponseObject, error)
@@ -6159,6 +6654,9 @@ type StrictServerInterface interface {
 	// UpdateSite Change geofence radius and notes of a site
 	// (PATCH /v1/w/{ws}/sites/{site})
 	UpdateSite(ctx context.Context, request UpdateSiteRequestObject) (UpdateSiteResponseObject, error)
+	// GetVoiceContent The recording itself
+	// (GET /v1/w/{ws}/voice/{voice}/content)
+	GetVoiceContent(ctx context.Context, request GetVoiceContentRequestObject) (GetVoiceContentResponseObject, error)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
@@ -6612,6 +7110,40 @@ func (sh *strictHandler) DeclineShift(w http.ResponseWriter, r *http.Request, sh
 	}
 }
 
+// WriteDiary operation middleware
+func (sh *strictHandler) WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams) {
+	var request WriteDiaryRequestObject
+
+	request.Shift = shift
+	request.Params = params
+
+	var body WriteDiaryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WriteDiary(ctx, request.(WriteDiaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteDiary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteDiaryResponseObject); ok {
+		if err := validResponse.VisitWriteDiaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // UploadMedia operation middleware
 func (sh *strictHandler) UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams) {
 	var request UploadMediaRequestObject
@@ -6710,6 +7242,40 @@ func (sh *strictHandler) ReleaseShift(w http.ResponseWriter, r *http.Request, sh
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReleaseShiftResponseObject); ok {
 		if err := validResponse.VisitReleaseShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadVoiceNote operation middleware
+func (sh *strictHandler) UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams) {
+	var request UploadVoiceNoteRequestObject
+
+	request.Shift = shift
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadVoiceNote(ctx, request.(UploadVoiceNoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadVoiceNote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadVoiceNoteResponseObject); ok {
+		if err := validResponse.VisitUploadVoiceNoteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7067,6 +7633,33 @@ func (sh *strictHandler) RemoveContact(w http.ResponseWriter, r *http.Request, w
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveContactResponseObject); ok {
 		if err := validResponse.VisitRemoveContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDiary operation middleware
+func (sh *strictHandler) ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request ListDiaryRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDiary(ctx, request.(ListDiaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDiary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDiaryResponseObject); ok {
+		if err := validResponse.VisitListDiaryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7546,6 +8139,33 @@ func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, ws W
 	}
 }
 
+// GetVoiceContent operation middleware
+func (sh *strictHandler) GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID) {
+	var request GetVoiceContentRequestObject
+
+	request.Ws = ws
+	request.Voice = voice
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetVoiceContent(ctx, request.(GetVoiceContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVoiceContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVoiceContentResponseObject); ok {
+		if err := validResponse.VisitGetVoiceContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListWorkspaces operation middleware
 func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	var request ListWorkspacesRequestObject
@@ -7608,137 +8228,148 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7H3bchs5suCvILgT0dQMrZsvPW3FeZBlnzmebtkOy336wfIywKokC60qoBpAkeZ4FbEfsG/7tj+xf7Av",
-	"u/Mj+yUbSAB1I4oXiaTUe/rBYYqswiXvmchMfOtFIssFB65V7+W3Xk4lzUCDxL/expDlQgOP5j/C3HwT",
-	"g4okyzUTvPeyd5Ey4PrJBDhIqiEmNzAnfTicHBJKfv757euDMyJBSwaKiDERHMhMMg1EQqGAMH3YG/SY",
-	"GSkBGoPsDXqcZtB7WZ/5iZl60JPwW8EkxL2XWhYw6KkogYyaNWX060/AJzrpvTw5/euglzHu//7roKfn",
-	"uRlQacn4pHd7O+i95VOm4ZO4AW5ex/lzqpNqdo2/rTvn8XFjztPj0KTvRAxv4475uIhh6XRjITOqey97",
-	"RcHiXmj8D1L8CpHunCK3v99zll+EvFE5jaBjlpm61wS35mWVC64A6e+DFKMUMvMxElwD1+YjzfOURdTQ",
-	"4FFun/jLr0ogMqu5/iRh3HvZ+09HFYEf2V/VkR8XZ2yS9BsphST9j/96QX549vz7g0Pct3vRjHsexxKU",
-	"ZRYpcpCa2cWmdASp+dDa1aCXUt3YfSyKUQrV/nmRjUDik3YXazwpC0b5kMWNxxnXL55VTzOuYWIev60j",
-	"5XP17sAt2i7RTv+lfF2MkGJuB71XhZpfpUIvbjpPKecQD2Oqobly88VgERYzxmMxGwLHlcNXmuWpeeL4",
-	"+5dPj5e8oDSVeq1XWpttrLA1XGM5oY1fCK5ppK3ECKBcRDSFVdT2k33qdtDLE8GhJT6engY2LcXqYd3a",
-	"PppHFzaNE7lxlmzsndBsHBDsvyQsSghMzYREAo0SohMgkX3rjMQwpkWqFRmLNBUz/NHMZeR5E0Q0z6WY",
-	"0lQtTvIaIqaY4IrohGoyo0yTsZB2pkJpkYE8rPA7EiIFys3qY8rS+VAVWUblvMZytUdyCQq4FVTNac+l",
-	"ZGZBhPKYxJBTqQtpFBQnimkIzdiGrh+7vZJBbbtLoP7RYbe5roxyOgFJ7BBg15fTuTI6VLEYuCasXOYZ",
-	"0bJQRudG4kn5SpRQPgFl9gC8yMxi3bAol+0oZoP23doiK9q7kHSsrxI21gHYEWV+IFQRphWJzKMqo5wo",
-	"APPVIfmUAKFWRBKViJlZcASIU/sqU0TTG+ABUokiUGrIhWW1hYW5YYcavurgA2Mms2Fb1lINTzTLgsJo",
-	"LAH+Ae6V5k7/VYrMrJobgFOSQBpXGzATmfWvN0tLSId136B3w6xMXMbziJYfzYO3A7QahprpNAyujUWz",
-	"MxGWDKk01YVaa5FX9tHbQU9TdRPg1WpU8wAOyjRkKvyI/YJKSef70SKD3szbOsM1EVi9YK2hbys0E47S",
-	"mGVhjDZSBuurM0dQLfh7aJe4rDNBUGQ5Qezsy5BI+FWMSoHgnvaaopIL7wSJhJAx41RbAdVi/lXMDTxW",
-	"w7Z51EHJayIsmw83VrQIOKnXXsp6LOOgW2OaDh4MkZAnjRKjDVhW2wyh9zVTmvIIXhXRDVjOcHqDGQeI",
-	"AzWaY0xlUFX8G9DU2DBtu+iG6aHd2nAKUjELqxbdGCseYiLSEz7MU6oNKIc3TJOMTSRa9w0R22XbeuN8",
-	"9UyXMKF/F6PNxy9R6GEjboLg6FzBq4KlMXE/G0/YqMPzD28PV1qvJU792AvbHYSgHUJ1lxFr1G6uId5I",
-	"czr+vgv/RBLoptPB15xJUBu9s0W1a0Hn9W4Gxglba+uX+KjfeWn+d6retdYckgFO1nu7vwbjBvC66eLc",
-	"UUGImTcFUHM3TVYw9iEqjEVdwcXM+ROqwZmr9e2OFLQD6nIV3Q3SC0TCIkDvwTub42JTF/X+xL3Kt11G",
-	"HR8d9NEPNJttOIKb8UWDJbqx9KMDaXMhxp9iMUjyLzUnR0gSSZidEQsk85tIU6CTAgjjKNRL4jir6Ptf",
-	"Sgp3MdBfxajuofm5eh76hoHdy0E9Yxf+QcKUwWwrDGtgNEwY12GGZfh0TGz4icyYtvGAjMVxCiRmE2P8",
-	"JSyOrV9XWdd/eXZ6TP785z/jv2fPX6zld6yUGLgeVOHojQl5uNz0KvV2jmFdr/FK2Rh2hDcVFwu2e50C",
-	"LXTLRYXo8aeSVf16I6P5ixukleASLwPiZU1huKlg6IDBMq1mhEgg7vO3VIxoivEiFPSl2+e3TeOMhfe7",
-	"4Ad6kDf9x2U7KkPYXnA1xwwpV69VHVod5Pz+GqsI4fUSYkYX8TSaa6h7uzWLM6K5LuSGNlICbJLo8IBb",
-	"tIVwN6V2oRqGas6jjiBcQlWySAAvnj0ZMU1ykIYPC5qSfszGY5DAIzgg5qUBOXlBEvjqZEuQvyVEwKYb",
-	"Qkkl9PT5i8U1/ZudC5T29rnSwmgiRFNYviRsrNe2PVhsPaUVsXl8uxy5lCF1imjuvNySB7efq6SIgSO1",
-	"Oro66dSrQ8+LIxgLaSBJxxo1kztx6Q16QicdCgpHuqQ6CiD/nBOgMmUgSZ4ILQy4KcexXIANo8E6wVgn",
-	"kMwMA+qQvAZNWaquuXnBfm20rn+3ZEJCJRAuNIYf+eE1X4g13Im91uYN3HfYFF5JJWuE4GgGw1n9GG5F",
-	"sNoRUOu9TvxXq68RAXyleHSoWMZSugTnP+epoAEf4k4QH7OQOfD3D2/+RsYuOktonn+nSEQzkHRAqCaZ",
-	"UJqcnJLLVw2LccS4C3/dU+a1oItrDHJpGMKlxVzX8j4uJgx/GZuug63egTYYfMO1jaQuRNA2BDCLRJDG",
-	"vKpvAv4dzcDLxsom7qdA4+prmB0Qd4Tjg+QbGAy5ZFMjovwRQHMB/84UG6VABE/nhHHFYrBiomL9/quT",
-	"g/CcbmRJtfnGuiksMwh4jqf39vNJKP7j7fN1mXi9kJ9DZi3kJ2kMQ00nG8XCF46mqrWWBou3X8pgUgPO",
-	"jZkHFRmFCNgt+oMX7a3D4Bb6ap7gs+Pj47XQ0kT5CdGCPD8jxyRKgUplDxrxYYPmIA6Pl8fwdoKTjH59",
-	"a398ehzAUBccrxY8FOdpoZOi2RQVr4wSo+zDIkHEARcghhQmGABq0e6iZ2VYlswSoYAgJ9vjQkVgCnKu",
-	"E8YnZAT2iJcpwkVsmOzFwVoBGoiZpqOQEP8lAVTaKDRomoIkGZ2740sjQDIxhWrK8CnwFo1aA8ZSZVMJ",
-	"PByeOB8p4JqgeQJEi5ykMIV0LWD4gxt3ZrX6NM49Xx5ZrX5DKKaD8ee3PIavhGaCT4iRoYxP1MAq0ePD",
-	"3j34RcSw+sxiS6Ktbg77I4+G5Cr3X5N0JQkGpZmIO4N026can9rw+yabM2KcCFn+bTnVGOqxsbaJZ5E8",
-	"Bx6j37RcMJdEU1MWp62MupPB3UlqhWQOWMp2RV30Eg4X/kTnIF3CRnRDJ2CwbS1ULQHOiPVRzAyKTECT",
-	"ESR0ykQhjQtj/DYgp/WYYGoGNDRth8M0SZVD5Og7hpQZAW1IHeSUYS6Kzz3pDXoTdzpMme5UG5diGqD7",
-	"JXT8DmbE/nxGqEVzhlknWtyFsGtkt4xE2gaOf60LQR22CdoPeGquwrEK94DVnG5dgcyj9TTra/cYwgWV",
-	"phaEWmXrbOXKaOXWGCB9MeMgB6TmD6ynZzeWVTuXKfdSHw8jCYLEtGigOVhgEIbGc2RMQwsTTAod9GJ3",
-	"AEd5BGnaYbW91/lH+K0ApbeYU9ikwA/maxewPyMcSZqm5OIfECXua0X6P7j42gEKpb88Oz0OhO+///57",
-	"cnL61IXvlx/vBPMQQ6xagSB05uiPLFlAK11BJIwYtQmJMRCl6VyRKU1ZHDZmOkBkzF93osE4eXN48uJZ",
-	"NeiMKoIiTouO4KMCHg9tVKxzjTZ6VsaocOSIcjICIv3uD1cn7HoHrgaW1go6QPzvIF1+Z1saMpdM7el6",
-	"BiODXDFiDeVXP/F3ngbVGqTZ5H/+fPzkhy/fXtz+aRvnC2ueH3ZAJrIZ9G5fQWgUOmUcvMPUTmJCIU1V",
-	"6Fza5zAtxBH34YD84VdslAvV8g8WXYIQaXxw+bwXNnwXEKZuGMIU8VMS+BpBbs164EMpCg3BnNZC0mg+",
-	"zBoxp5Pj42On2pbYxobTlKZh2L8GY/YRfFwyPSdYtHKGke8ogegGYjIHTfq1UYbixklLyHI9PzhsyvO/",
-	"nvwQOrDfWbjcw712mhSufijh9kMdZk9+ON6khKIC/l8bo+CfC8NkIroZGhkWhr7RHbHFgIRcSA0xoUSx",
-	"rEixEMoT3hrZ5GvGjj2w3kyd5F5GaEtpaShuOkzguyA6dhmEw1GZQrgM562Ew+2GcQIEtex4cgHHi4/c",
-	"8Yxxg4NB+/CdMqtnTCeMDycgxr7UYQWt3eF0sYJhG2CttS8j2oUDJScwzdxGVlmLxn4UhZk2N+AJ2SEf",
-	"JJvSKGDTjAo1H07tGcFQi2E2H9Y8qUAewkXtV6PkyTWOcd0jfQ5TkGSWgMRopJHxs0RkBxj6Y5krZyzP",
-	"HcPxSZVQCUM6pSylI5YyPR86V28NTK3azdLhw6hAuHW4x2sAbwsbDCyqLPBrJYK5+jvijptJbE9/FzVs",
-	"FDTorjDqRzIaJYzDE+Or4ReA5X1RM6ZcE2Y4SziZBbScr7L3tbBlTM7ux3cYn5C+pBpIyjLja62yjJYE",
-	"yToipqtMI/x1IVE8TCVlmv+G+fnOWg7w2TvrY4nxgmmtwqC4U4bw9ssDFNOwwZnf4yoK8ItfqAZYqBYo",
-	"EdcA/BLicDmp2ziB7kwq42Vh4hrZsa6KcWUu2obJtoVa98y3hQD/4sIBLC6i3NyKs1YP7Y4Dik0IfneU",
-	"fLegXbvIoaTV7ti7g0ZHLt2dLNcHSorLvAZeL5OolpS9JAXT5dltO0fuPqbtDhLbGrZoDSZLCGa944B2",
-	"Fjoeao2ETkhMm+l/NUQ+Dg68ry7ZlHG7AL0sVF7mMqwVHb8C5cuowlHhUL3uRSElcE3wmfkZwSmZnhP4",
-	"qg2iXABvPQbI1qh9QCD6HiKtci+gEqQPyCjgMaGKnBc6EZL9w+at24YnqwvAfCuS2t5xfSGSL4u2W7Tu",
-	"PKwg3H5JgLdSuqiUhgdJ3/Mmujz+3GrMpHIRpieMH6wP1HIZU5BszCBelhZCqykwFF+mewFWv3+niKQx",
-	"KxTpn58ehNmz9CY3K2y7g+25cd35rirCnUxct/x1hVbB+vI1x9pVLfr6ebMbpehJSIEqGEqgqhH6+R3W",
-	"utcOZPqfj0++4KnMfzn9fPzk6ZeDl5+Pnzy3X/3pbnXx9xg+WEtRIXbQylasqLdJm7soel/h6SBa75Ma",
-	"1M2WwdygnEU3qkyh/U5hLt5aZ/81Jl2MUAt75uUyEMoWHJh6QFr1z6vOlzZh3Y14sc0zNYPkeTBpdJGH",
-	"2jbMkrP/58f/H3NYk5825ZpORgjnPGUskoL0i5xoQU5JcjAgCU3HAxLT+YCMUhHdDGM6J33B0XhQMAVJ",
-	"UxIJriAqjEVoHrXxsLJbjRm0N+iZkbC9juHecqywuWiW2GXmo6G5LOGHu/Dh4u871r6baNed82ClBzvq",
-	"cbHk00KzdWjYzaN/MPWdmTrMhx+t1bJI5qvR5638hRZGKxDTuZZFd09gBV+MdWep+c9MgazdPOuBuHba",
-	"A7E774khMqrKJlbhNjF+JoYqEbPVLmNnZ4t7NZQaFSyNGZ90D+HP3obWHek6fV23JveRNQoMxY+rToGh",
-	"3Q8aQG9DMKhhGp0SWs0YGbqDfgsDIiSpL8eKpZRqTL1NxeqmYk2hEpIqbaKopyMFX1ggktVzBKmmzE84",
-	"baaGPA3mhjwGUgniskMTb4yHhwBraE+fJI3hE51s0vBTpcUk/MOcCz7PNvUAW41O2mePNgmJEsyEJbRe",
-	"ChvHEBOmFaTjzTto4DaqHqHl4r8sAVOX01QCq55vtDq5d8MeL50dGWrNTkOrL5sCdC3fB0nuc8zRGapu",
-	"tiS4a0OHzjiObNWbYpo5HvytVXca0gnOL+9oK2YIHaJCMj2/MoaySzHAqOgi/b7P6W8FEGWjvjZqanMI",
-	"P7y/+kSOpidHtNDJkdD5EYYO54e+CxZa7HbYchGJ1rlt7Mv4WATYRRQystFMWeikLMvx3cEUyKmr5cCO",
-	"dphRqkj/b8L9NLjmn+Y5XOGY+NxrKnX5IJVAqobYrlAZDa4UDg6v+ZspyLlrgx1Rib2xKSethtcuPkz6",
-	"OADjkYQMuCYnh6dE8ANb1e7ibT2/9PMPb2udwl72jg9Pjg+PDQmIHDjNWe9l7+nh8eFTa58miBaEr9V5",
-	"Fk8Tm8RlKBBD1W9jFDJURsl5+dyg0Sn8s2sG/Vtha1JcN+jf7tpC++kiEX5ptYY+PT5e0hZ6sR30Wr1B",
-	"fG/nxVK0hT7R7388tAkj2Ai3a+ByybWW0xVzIOA8W3z+YvZYukwO4uTj//4fb8/fEVqDvC11+Nwrs33M",
-	"mA02kbXiAqECUf/XAhRmikqYAk2Nf1DWY+a1ygGSUKROGkWi4PrM1tzbP645U8TF0YjgtcMBVaCyHxcp",
-	"sbF+i5VDck4k5PYFt8RrXjYTUjSDBTaQoAvJVW1wytXM8afCgx0urrnC/BtydXllOaNJvK7Q4L3OF+k2",
-	"hLXqkaNWB3xLhjjaKxHPN6LAZYRXKwi5bQpcwzW3C7R/uoOZIQ7R+ad2QcQ9yL5G2zwmlAhuj0iIYhP+",
-	"hHE70Whu8Fijc0PWASKfVrUNQRpfJDaynNb6C0Q2o+qap0Lpg5IQKRlLUIlXU0554HhOg1km8T1O8Llr",
-	"rrTIbaMCxichGrWVGo+bRF01yVoUery1if1xcIA4r9iEG/uWb4Mo33x15edlDZC1qh1aOwkyKZugBjXn",
-	"30C7Nqk7hJGboYN/zz+8JUyRIkepabYXU01HVIEjdIXwe378dJ83LXyqryP2Csku6LCFm5/YFDgo2xPd",
-	"ju3bqdY1oporDVmFGttNQR19Qy68XYYj1x11hzhqdu3rAEjV2W4bJP1L4loVXF1ekZTxG9fJDxNV+1yU",
-	"gpcDxBAf1EBZ72l2u7FIqt2wcvsljIwj24WvfenMpoMPuqQ/js74hOgZi0pCL6U1dqR++3/+23vDGXb7",
-	"pP/qOR5GNInDjlTSxxaE804JrGzkGqAw/9uOTVc7jbEba40aS93rm0nW7cwuwnOkYx3bLta93CnbXkKn",
-	"WYSNS3YMy0+JNY8gNnxaKJADMqk1UESJWAV8fEvCsKrK4Civyie64OkrLHYIVD/FQzhWKBSjdu2H72CF",
-	"OP1O1Yo7atAsc6ScTHSRziYEf85jauS8B+KjtOYa1SB7NugeEvkX1sSbbYcGHFu5nJbu6MlPTOnL+Qf/",
-	"2D5CGe17G9YJaeR42wko6wTtGBN/FyNV7//kOn+Ha7Dr8C87I7fBf/TNfVpq6JV42KV8W4D+A5D6e9tp",
-	"+p4w3lR+VffQlYbfIn6OXGLScjy5iv29sEu9O8AarPLJt7qxrDKo2iGN5rXa393i1yV3YTvUTRBN+hfP",
-	"DnaGbcwwWCUKr+xDC9O17mDCWExM5+WFY0SLmM7LWyNb8eaxFFkveN9gOE/mdrDYx6k94ckzTFIiWPiH",
-	"4fyqzeiL066VaLHROvYS3K7d67UGhb+am33bgAHL4IyUCRg2h0SRFMaaiELvwQAuNbKbmkZSKEVomlam",
-	"ryL9V6cHyxW1ff3oG/6/xAMN3GyJr9zrcstOV9UlzpARRCIDhXeNYarDmMmsSt2x9zTZXPyEKpJTpYzT",
-	"enHa6bReuUU/Xp+1TpRhL8tdOIfsZ9tyQ076NrRr3HumF3z7g12TJL0B4916xNkl9l+BLDYjQJf09OAU",
-	"+BrXYaBpCIsLAuMxRNqf6lSlISOYCxdCpEXMNJEQCWmI8CRAhHZY+IMKd0KFDroBQnwH2T//5z//14bE",
-	"mJWllQ9Jilj4SIwgtH2eg52+ST+hMiaySIE8HZDz5wcv/dGlFtc8K5QmI6M2XP2SqCU/fqdQsY3mLdKu",
-	"P3N4zRHpNhXAoKvQYLQPPX3+AnUird9ekFCV4LcZlTfKN6d3R5u0q819//zFwSH5WJLQYhLANW/QlL2P",
-	"ANEUOkGyvddtgexOow5ZkWqWU6mPDJafxFTTTcJpVZv4PccdLGi6GLwO3d0yrt19SRh4G2oVHm3QeVxI",
-	"DGF7wtyIoetX4D4oT7u+WgN7n6o9tyX9PKWcnJwOyPnJ//2v//382YG9PNYzXQK+JMYW/F1zV/GH1/Yy",
-	"FVFZNgEs75VEMTC3N0BgCxeL1gFJxWQC8TUX0p3kQnxIzr2EsJ3+UqqhLW9+K6AAcgOQ4wWX17xWr2xz",
-	"hBRyPcSkLE6+A1PjTcvh1AWjXz9UFw4/0mhis4Ha3gOK9dZYHQzuq04trAfIcKLQzVtJd8r3FpfEV9jS",
-	"dFBdP413ixmS9/c7b8TpslYY8JCM7goUXNob3pmMck1wIJrmZ/Z7dGsosUUL9ZZ6h6TRksnd42Kx1r94",
-	"GrAw3YRbtDC3zxyN0o1bxxp/GLJ1vkDY+Fu2veO7hsLDhOcnvvVvZ7zJ5ybvJ/JeJow/hixCXIwqjwwx",
-	"um+TQITC0GE2r4VQgsmFnSfsBPOpbbG+u6XJCDf4yhSSkmsn5tLShSQugbyW1Ee1/XWRs20idgnLR8rb",
-	"raz3tfTeydZnfxDKOo/jsuQAm5vXqg54TAoFKEu0vf+//6oRcl5IXZ0dfZupW58jspSb37pn9sHLLutj",
-	"DU5+BzNQei8nZ2/LpAplg/+1+48CLeS3ldRTVik0sm5CXLvNXJnt82zjct49c6ynp0X6uXCJ1C6veS80",
-	"BHglQe12W1q70Nam4dqssU3IqsnQ6E8ffcP/bo9qMOxO5okZvXDPrWRxltEJHP2aw6SJg5X3vnVk35nh",
-	"9nCeYR1/W5ZVg6ONwN2LMwdBkz9zQaF7mPxNtK6V8bDXfIdN8hx+3EdqQ/uajwERzfyKGuJLcO5SKldp",
-	"D480hlBvd7hnubwkT8MJ5l3nJeEs7iBfcOwlrlfq8xrdhPlzvZSYPSTEPIZEmDZHbp0BBxvlS6xMIPw9",
-	"sOsDJRA+HDG5BEIsvRwgkw5sj0h0cLEpRpWRsz32Paq3V+7UuBdVK9+9aVzfDXgNxXuJd0tKnzOFpwFa",
-	"FkpD7P6SoFi8e+v3ot2H+i4o26egCAZgbGmeTen6VTBXJWk2UeaM1PLvmSK0TP9vR1ucT1QmAj5KkeOW",
-	"V/eh/kN7bu20vg08trtInqNvhQJ56++XtV0S2uH4TEy3S0YNdD7r6tUbkz5NlbCEzzQWq9IUb2gjE8H3",
-	"EMLGjsEBpOCJx2MVLWFv0aB5F85ijabKXJNVzuNl6bnuSZ25JIFH4EV+SIQWlWayJ5ZloF0LV57wq3E2",
-	"++cvDrYeSNg897cb4VzEK8K67/CJfWD6d53kjRnd45RqkjKlSd82HVRn/nZRvMTb3VinSHldKcmp1HUS",
-	"8Rn4j8COOa+tPKN4tT9IbdO/7N3j1HYwrXZjo2f2PX8deSjm8c5eC/gozZna7dN7tmUsAzxUqOOtRa/D",
-	"KeVze80Ssxaro8sBQX3OOB4tyYJjdipq0VdPw3S8ngw6+mb+W2rFvMbvt0c6q0wYO99DmzB2FR4tqGtg",
-	"CnKuEwN5y4dMP6gEWf2wQdo6wZXHLhceJKzSJRb2FVOxpHdmBT/ayjZXoVGn6XXA/UXAUeYvQH+ExBuM",
-	"41+K6aOnXLxV/pEQ7qcEiPUOOV74tlMivrQOIErPgsfYospa6PY+XyIk5kn4L6ubae9Ax2sU2ZUldrs3",
-	"qNcuKtt90zRbH1Zay6NmFVu9VYwFz6MwfznMqsbMvpYDS2owI7p2MwsG8DDU7EqH1Jn7tFC802USP/5c",
-	"yYcxijuzJt9bhOza0TOzEOroAK3eWmqGPblyWVOrAkklaa8pRnwa8V514c4Sk73Z17KxqYaBrZ1Ek6IE",
-	"rev5hTbHLGEpEC5GIp6TRKSuvgDXdc37jjMHnvfiAfGtyg8Oybm/478c2rYP8w8TIa+5f96hGUdUmCc3",
-	"oYwfkgtbZGuYmQPEqkyTDhf8xL8Lfn4QY7abnfdjzQ4sci1iMbsfUVty+J15GO91WBFKc9mVewmm2bne",
-	"cC3nj8IEuLD8Z5xo3jzv/05VEtQ2xh7NaydkB13Zz3fOx+nAHQpg/HhvkRuQon7srQnSoP9cx/pj9Ubs",
-	"Gh/GlW5wxQOmKbToH7t/aSBTBjNrJVdVFauzs0MUfDQq1HzVSQ4++so8uA+RZCa6SsV6bS4KNScqFVoZ",
-	"cVE1fLLprGcEslzPq/P0SrknLAY0D7KdtysDvswYZIoYFBBIFWAkdWCNGaqsudPqirEVybZDyTP4trXW",
-	"LttozNJkALWyOOFqb6UJV2sWJuze58aGokuS67ajTJcnt1494oKDqwcrN7jqSFnZU3EQprC6BIhmH3tb",
-	"bJDRnOSCcb2G7lG2d6z5bxdWk/LNf3dlMT12An0YJ+2h6NOZR/7CIFJrLcCFE2e0XYe9SJpV3csynfBL",
-	"vb5y94qheZvMGhqiWt+uTZmqV1ej1WbV/KJs9IU3y3QXri3RBL/UNNCj5Lb2XUN71gkt8njwgocStWd1",
-	"ivC90JhWxN9XFC43wwnl1OO4kGnvZe/IeN//LwAA//8=",
+	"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",
+	"3X2++38BAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

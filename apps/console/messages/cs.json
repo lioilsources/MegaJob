@@ -159,5 +159,14 @@
 	"media_same_here": "Stejná fotka už je u zakázky {project}",
 	"media_same_elsewhere": "Stejná fotka už je v jiném pracovním prostoru",
 	"media_similar_here": "Podobná fotka už je u zakázky {project}",
-	"media_similar_elsewhere": "Podobná fotka už je v jiném pracovním prostoru"
+	"media_similar_elsewhere": "Podobná fotka už je v jiném pracovním prostoru",
+	"diary": "Zápis",
+	"diary_percent": "Hotovo {percent} %",
+	"diary_closed": "Uzavřeno",
+	"diary_open": "Neuzavřeno",
+	"diary_material": "Materiál: {material}",
+	"diary_tasks": "Splněno: {tasks}",
+	"diary_photos": "Fotky před {before}, po {after}",
+	"transcript_pending": "Přepis čeká",
+	"transcript_failed": "Přepis se nepodařil, poslechněte si nahrávku"
 }

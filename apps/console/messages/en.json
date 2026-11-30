@@ -159,5 +159,14 @@
 	"media_same_here": "The same photo is already in job {project}",
 	"media_same_elsewhere": "The same photo is already in another workspace",
 	"media_similar_here": "A similar photo is already in job {project}",
-	"media_similar_elsewhere": "A similar photo is already in another workspace"
+	"media_similar_elsewhere": "A similar photo is already in another workspace",
+	"diary": "Entry",
+	"diary_percent": "{percent} % done",
+	"diary_closed": "Closed",
+	"diary_open": "Not closed",
+	"diary_material": "Material: {material}",
+	"diary_tasks": "Done: {tasks}",
+	"diary_photos": "Photos before {before}, after {after}",
+	"transcript_pending": "Transcript pending",
+	"transcript_failed": "No transcript, listen to the recording"
 }

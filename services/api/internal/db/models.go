@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type DiaryEntry struct {
+	ShiftID        uuid.UUID
+	OrgID          uuid.UUID
+	ProjectID      uuid.UUID
+	MemberID       uuid.UUID
+	UserID         uuid.UUID
+	PercentDone    *int32
+	Note           string
+	Material       string
+	TasksDone      []byte
+	CapturedAt     time.Time
+	ReceivedAt     time.Time
+	ClosedAt       *time.Time
+	IdempotencyKey string
+}
+
 type IdempotencyKey struct {
 	Scope       string
 	Key         string
@@ -249,6 +265,28 @@ type User struct {
 type UserRole struct {
 	UserID uuid.UUID
 	Role   string
+}
+
+type VoiceNote struct {
+	ID                 uuid.UUID
+	OrgID              uuid.UUID
+	ProjectID          uuid.UUID
+	ShiftID            uuid.UUID
+	MemberID           uuid.UUID
+	UserID             uuid.UUID
+	ContentType        string
+	Bytes              int32
+	DurationMs         *int32
+	Sha256             string
+	StorageKey         string
+	CapturedAt         time.Time
+	ReceivedAt         time.Time
+	LateSync           bool
+	Transcript         *string
+	TranscriptStatus   string
+	TranscriptAttempts int32
+	TranscribedAt      *time.Time
+	IdempotencyKey     string
 }
 
 type WorkspaceProvider struct {

@@ -3,7 +3,11 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"log/slog"
 	"os"
+
+	"github.com/lioilsources/ol1n_platform_kit/storage"
 )
 
 // Config is the process configuration.
@@ -22,6 +26,9 @@ type Config struct {
 	// An empty S3Endpoint keeps them in memory: development only.
 	S3Endpoint, S3AccessKey, S3SecretKey, S3Bucket, S3Region string
 	S3UseSSL                                                 bool
+	// Transcription of voice notes (OpenAI-compatible /audio/transcriptions,
+	// e.g. the LLM gateway). An empty TranscribeURL leaves notes as sound.
+	TranscribeURL, TranscribeKey, TranscribeModel, TranscribeLanguage string
 }
 
 // Load reads the configuration; DATABASE_URL is required.
@@ -40,6 +47,13 @@ func Load() (Config, error) {
 		S3Bucket:           os.Getenv("S3_BUCKET"),
 		S3Region:           os.Getenv("S3_REGION"),
 		S3UseSSL:           os.Getenv("S3_USE_SSL") == "true",
+		TranscribeURL:      os.Getenv("TRANSCRIBE_URL"),
+		TranscribeKey:      os.Getenv("TRANSCRIBE_KEY"),
+		TranscribeModel:    os.Getenv("TRANSCRIBE_MODEL"),
+		TranscribeLanguage: os.Getenv("TRANSCRIBE_LANGUAGE"),
+	}
+	if c.TranscribeModel == "" {
+		c.TranscribeModel = "whisper-1"
 	}
 	if c.S3Bucket == "" {
 		c.S3Bucket = "megajob"
@@ -63,4 +77,19 @@ func Load() (Config, error) {
 		c.Version = "dev"
 	}
 	return c, nil
+}
+
+// Blob opens the object store of photos and voice notes; without
+// S3_ENDPOINT it keeps them in memory (development only).
+func (c Config) Blob(log *slog.Logger) (storage.Blob, error) {
+	if c.S3Endpoint == "" {
+		log.Warn("S3_ENDPOINT is empty: photos and voice notes are kept in memory and lost on restart")
+		return storage.NewMemory("memory://megajob"), nil
+	}
+	b, err := storage.NewS3(storage.S3Config{Endpoint: c.S3Endpoint, AccessKey: c.S3AccessKey, SecretKey: c.S3SecretKey,
+		Bucket: c.S3Bucket, Region: c.S3Region, UseSSL: c.S3UseSSL})
+	if err != nil {
+		return nil, fmt.Errorf("storage: %w", err)
+	}
+	return b, nil
 }

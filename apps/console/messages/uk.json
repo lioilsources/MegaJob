@@ -159,5 +159,14 @@
 	"media_same_here": "Те саме фото вже є в замовленні {project}",
 	"media_same_elsewhere": "Те саме фото вже є в іншому робочому просторі",
 	"media_similar_here": "Схоже фото вже є в замовленні {project}",
-	"media_similar_elsewhere": "Схоже фото вже є в іншому робочому просторі"
+	"media_similar_elsewhere": "Схоже фото вже є в іншому робочому просторі",
+	"diary": "Запис",
+	"diary_percent": "Готово {percent} %",
+	"diary_closed": "Закрито",
+	"diary_open": "Не закрито",
+	"diary_material": "Матеріал: {material}",
+	"diary_tasks": "Виконано: {tasks}",
+	"diary_photos": "Фото до {before}, після {after}",
+	"transcript_pending": "Розшифровка очікує",
+	"transcript_failed": "Розшифрувати не вдалося, прослухайте запис"
 }

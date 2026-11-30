@@ -554,4 +554,170 @@ class CraftsmanApi {
     }
     return null;
   }
+
+  /// Upload a voice note recorded in the app during the shift
+  ///
+  /// The recording is kept at once as sound; a transcript follows later from the worker, and its absence never blocks anything (A7). Repeating an Idempotency-Key answers the stored note. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MultipartFile] file (required):
+  ///   AAC in an MP4 container (m4a), at most 10 MB.
+  ///
+  /// * [DateTime] capturedAt (required):
+  ///
+  /// * [int] durationMs:
+  Future<Response> uploadVoiceNoteWithHttpInfo(String shift, String idempotencyKey, MultipartFile file, DateTime capturedAt, { int? durationMs, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/voice'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['multipart/form-data'];
+
+    bool hasFields = false;
+    final mp = MultipartRequest('POST', Uri.parse(path));
+    if (file != null) {
+      hasFields = true;
+      mp.fields[r'file'] = file.field;
+      mp.files.add(file);
+    }
+    if (capturedAt != null) {
+      hasFields = true;
+      mp.fields[r'captured_at'] = parameterToString(capturedAt);
+    }
+    if (durationMs != null) {
+      hasFields = true;
+      mp.fields[r'duration_ms'] = parameterToString(durationMs);
+    }
+    if (hasFields) {
+      postBody = mp;
+    }
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Upload a voice note recorded in the app during the shift
+  ///
+  /// The recording is kept at once as sound; a transcript follows later from the worker, and its absence never blocks anything (A7). Repeating an Idempotency-Key answers the stored note. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MultipartFile] file (required):
+  ///   AAC in an MP4 container (m4a), at most 10 MB.
+  ///
+  /// * [DateTime] capturedAt (required):
+  ///
+  /// * [int] durationMs:
+  Future<VoiceNote?> uploadVoiceNote(String shift, String idempotencyKey, MultipartFile file, DateTime capturedAt, { int? durationMs, }) async {
+    final response = await uploadVoiceNoteWithHttpInfo(shift, idempotencyKey, file, capturedAt,  durationMs: durationMs, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'VoiceNote',) as VoiceNote;
+    
+    }
+    return null;
+  }
+
+  /// Write the shift's diary entry, or close it
+  ///
+  /// One entry per shift. A write older than the stored one changes nothing. Closing needs two photos before, two after and the percent done (A7); a closed entry no longer changes. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [DiaryWrite] diaryWrite (required):
+  Future<Response> writeDiaryWithHttpInfo(String shift, String idempotencyKey, DiaryWrite diaryWrite,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/diary'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody = diaryWrite;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Write the shift's diary entry, or close it
+  ///
+  /// One entry per shift. A write older than the stored one changes nothing. Closing needs two photos before, two after and the percent done (A7); a closed entry no longer changes. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [DiaryWrite] diaryWrite (required):
+  Future<DiaryEntry?> writeDiary(String shift, String idempotencyKey, DiaryWrite diaryWrite,) async {
+    final response = await writeDiaryWithHttpInfo(shift, idempotencyKey, diaryWrite,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DiaryEntry',) as DiaryEntry;
+    
+    }
+    return null;
+  }
 }

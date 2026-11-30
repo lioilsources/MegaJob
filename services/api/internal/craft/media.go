@@ -13,7 +13,7 @@ import (
 
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/db"
-	"github.com/lioilsources/megajob/services/api/internal/media"
+	"github.com/lioilsources/megajob/services/api/internal/phash"
 )
 
 // MaxPhotoBytes is the largest photo the app may upload.
@@ -73,26 +73,13 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("media by key: %w", err)
 		}
-		cur, err := q.LockCraftShift(ctx, db.LockCraftShiftParams{ID: shiftID, UserID: userID})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return apperr.NotFound
-		} else if err != nil {
-			return fmt.Errorf("lock shift: %w", err)
-		}
-		if cur.MemberUserID != userID {
-			return apperr.New(http.StatusForbidden, "not_your_shift")
-		}
-		if _, ok := rank[cur.Status]; !ok {
-			return apperr.New(http.StatusConflict, "shift_not_taken")
-		}
 		// A photo belongs to the shift's day: an old picture from elsewhere
 		// (a gallery) does not pass (A5).
-		day := p.CapturedAt.In(Prague)
-		day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-		if d := day.Sub(cur.PlannedDate); d < -24*time.Hour || d > 24*time.Hour {
-			return apperr.New(http.StatusConflict, "shift_not_today")
+		cur, err := onShift(ctx, q, userID, shiftID, p.CapturedAt)
+		if err != nil {
+			return err
 		}
-		pr, err := media.Fingerprint(p.Body)
+		pr, err := phash.Fingerprint(p.Body)
 		if err != nil {
 			return apperr.New(http.StatusUnsupportedMediaType, "unsupported_media")
 		}
@@ -107,7 +94,7 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 			StorageKey: fmt.Sprintf("media/%s/%s.jpg", cur.OrgID, id), CapturedAt: p.CapturedAt, ReceivedAt: now,
 			LateSync: now.Sub(p.CapturedAt) > lateAfter, IdempotencyKey: key}
 		m, err := q.MediaMatch(ctx, db.MediaMatchParams{Sha256: pr.SHA256, ShiftID: cur.ID, Phash: int64(pr.PHash),
-			MaxDistance: media.Similar})
+			MaxDistance: phash.Similar})
 		switch {
 		case err == nil:
 			kind := "similar"
@@ -145,4 +132,27 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 		return nil
 	})
 	return out, err
+}
+
+// onShift locks the caller's taken shift for a capture made at the given
+// time, which must fall on the shift's day (in Prague, ±1 day for night work).
+func onShift(ctx context.Context, q *db.Queries, userID, shiftID uuid.UUID, at time.Time) (db.LockCraftShiftRow, error) {
+	cur, err := q.LockCraftShift(ctx, db.LockCraftShiftParams{ID: shiftID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return cur, apperr.NotFound
+	} else if err != nil {
+		return cur, fmt.Errorf("lock shift: %w", err)
+	}
+	if cur.MemberUserID != userID {
+		return cur, apperr.New(http.StatusForbidden, "not_your_shift")
+	}
+	if _, ok := rank[cur.Status]; !ok {
+		return cur, apperr.New(http.StatusConflict, "shift_not_taken")
+	}
+	day := at.In(Prague)
+	day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
+	if d := day.Sub(cur.PlannedDate); d < -24*time.Hour || d > 24*time.Hour {
+		return cur, apperr.New(http.StatusConflict, "shift_not_today")
+	}
+	return cur, nil
 }

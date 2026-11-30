@@ -1,3 +1,5 @@
+// Package media is what a workspace sees of its shifts' photos, voice notes
+// and diary entries (increments 1.7–1.8).
 package media
 
 import (
