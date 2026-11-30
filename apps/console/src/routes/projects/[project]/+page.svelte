@@ -12,6 +12,7 @@
 <header class="my-3">
 	<h1 class="text-2xl font-semibold">{p.title}</h1>
 	<p class="text-muted">{p.address_text} · {projectStatusLabel(p.status)} · {contactRoleLabel(p.my_role)}</p>
+	<a class="btn text-sm" href="/projects/{p.id}/export.pdf" download data-sveltekit-reload>{m.export_pdf()}</a>
 	{#if p.starts_on}<p class="text-sm">{p.starts_on} – {p.ends_on ?? ''}</p>{/if}
 </header>
 <h2 class="mb-2 text-lg font-semibold">{m.outline()}</h2>

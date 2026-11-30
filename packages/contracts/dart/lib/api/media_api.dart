@@ -16,6 +16,78 @@ class MediaApi {
 
   final ApiClient apiClient;
 
+  /// The job's diary as PDF (A11)
+  ///
+  /// Every day, verified times, photos, diary entries and transcripts.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] project (required):
+  ///
+  /// * [Locale] lang:
+  ///   Language of the document (cs, uk, en); default cs.
+  Future<Response> exportProjectPdfWithHttpInfo(String ws, String project, { Locale? lang, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/projects/{project}/export.pdf'
+      .replaceAll('{ws}', ws)
+      .replaceAll('{project}', project);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// The job's diary as PDF (A11)
+  ///
+  /// Every day, verified times, photos, diary entries and transcripts.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] project (required):
+  ///
+  /// * [Locale] lang:
+  ///   Language of the document (cs, uk, en); default cs.
+  Future<MultipartFile?> exportProjectPdf(String ws, String project, { Locale? lang, }) async {
+    final response = await exportProjectPdfWithHttpInfo(ws, project,  lang: lang, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
+  }
+
   /// The photo itself
   ///
   /// Note: This method returns the HTTP [Response].

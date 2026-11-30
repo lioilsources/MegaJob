@@ -182,5 +182,6 @@
 	"alert_shift_released": "{member} uvolnil šichtu",
 	"alert_other": "{member}: {type}",
 	"board_refresh": "Obnovuje se samo každých 15 s.",
-	"alert_shift_declined": "{member} odmítl šichtu"
+	"alert_shift_declined": "{member} odmítl šichtu",
+	"export_pdf": "Deník v PDF"
 }

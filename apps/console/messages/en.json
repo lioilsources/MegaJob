@@ -182,5 +182,6 @@
 	"alert_shift_released": "{member} released the shift",
 	"alert_other": "{member}: {type}",
 	"board_refresh": "Refreshes itself every 15 s.",
-	"alert_shift_declined": "{member} declined the shift"
+	"alert_shift_declined": "{member} declined the shift",
+	"export_pdf": "Diary as PDF"
 }

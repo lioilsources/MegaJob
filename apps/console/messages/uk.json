@@ -182,5 +182,6 @@
 	"alert_shift_released": "{member} звільнив зміну",
 	"alert_other": "{member}: {type}",
 	"board_refresh": "Оновлюється само кожні 15 с.",
-	"alert_shift_declined": "{member} відмовився від зміни"
+	"alert_shift_declined": "{member} відмовився від зміни",
+	"export_pdf": "Щоденник у PDF"
 }

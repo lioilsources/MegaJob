@@ -21,6 +21,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
+	"github.com/lioilsources/megajob/services/api/internal/export"
 	"github.com/lioilsources/megajob/services/api/internal/inbox"
 	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/network"
@@ -47,6 +48,7 @@ type Server struct {
 	Media      *media.Service
 	Inbox      *inbox.Service
 	Board      *board.Service
+	Export     *export.Service
 	Log        *slog.Logger
 }
 

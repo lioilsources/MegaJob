@@ -33,6 +33,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/media`: co prostor vidí z fotek a deníku (shoda s fotkou jiné šichty, A6; otisky v `internal/phash`). Zápis řemeslníka v `craft/media.go` a `craft/diary.go` jen ke dni šichty (A5); uzavření zápisu hlídá A7. Hlas se uloží hned, přepis dělá worker (`craft/transcribe.go`, `TRANSCRIBE_*`, prázdné = vypnuto). Objekty přes `storage` z knihovny (`S3_*`, prázdné = paměť).
 - Zákazník (kontakt zakázky): `media/customer.go` (dny, fotky, přepisy; jen časy, nikdy poloha, A8), souhrn dne po odchodu (`craft/presence.go`, A9). Notifikace v `internal/inbox`.
 - Nástěnka (`internal/board`) a upozornění na pozdní příchod (`craft.LateDue`, worker každou minutu, A10). Konzole nástěnku sama obnovuje každých 15 s.
+- Export deníku do PDF (`internal/export`, šablona `diary.typ`, popisky v `internal/messages/pdf`, A11). Vykresluje CLI `typst` (v CI instalovaný, v obrazu API musí být).
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

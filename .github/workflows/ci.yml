@@ -37,6 +37,11 @@ jobs:
       - uses: sqlc-dev/setup-sqlc@c0209b9199cd1cce6a14fc27cabcec491b651761 # v4.0.0
         with:
           sqlc-version: "1.31.1"
+      # Deviation from golden: the diary export renders PDF with typst (A11).
+      - name: Install typst
+        run: |
+          curl -fsSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJ
+          echo "$PWD/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
       - name: Generated Go code is up to date
         run: make gen-check-go
       - run: make lint

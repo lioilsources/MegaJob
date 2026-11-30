@@ -1,0 +1,20 @@
+{
+  "heading": "Renovation diary",
+  "generated": "Created",
+  "on_site": "On site",
+  "not_arrived": "No arrival",
+  "unverified": "arrival not verified",
+  "done": "Done",
+  "note": "Note",
+  "material": "Material",
+  "tasks": "Done tasks",
+  "voice": "Voice notes",
+  "closed": "Entry closed",
+  "open": "Entry not closed",
+  "photo_before": "Before",
+  "photo_after": "After",
+  "photo_problem": "Problem",
+  "photo_other": "Other",
+  "no_days": "The diary is empty so far.",
+  "page": "Page"
+}

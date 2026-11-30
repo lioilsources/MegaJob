@@ -1,0 +1,20 @@
+{
+  "heading": "Deník rekonstrukce",
+  "generated": "Vytvořeno",
+  "on_site": "Na místě",
+  "not_arrived": "Bez příchodu",
+  "unverified": "příchod neověřený",
+  "done": "Hotovo",
+  "note": "Poznámka",
+  "material": "Materiál",
+  "tasks": "Splněno",
+  "voice": "Hlasové poznámky",
+  "closed": "Zápis uzavřen",
+  "open": "Zápis neuzavřen",
+  "photo_before": "Před",
+  "photo_after": "Po",
+  "photo_problem": "Problém",
+  "photo_other": "Jiné",
+  "no_days": "Deník je zatím prázdný.",
+  "page": "Strana"
+}

@@ -43,6 +43,7 @@
 	<h2 class="text-2xl font-semibold">{p.title}</h2>
 	<span class="chip">{projectStatusLabel(p.status)}</span>
 	<span class="text-muted">{p.address_text}</span>
+	<a class="btn text-sm" href="/w/{data.ws.id}/projects/{p.id}/export.pdf" download data-sveltekit-reload>{m.export_pdf()}</a>
 </header>
 
 {#if data.manager}

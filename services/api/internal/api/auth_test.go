@@ -24,6 +24,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
+	"github.com/lioilsources/megajob/services/api/internal/export"
 	"github.com/lioilsources/megajob/services/api/internal/inbox"
 	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
@@ -70,14 +71,15 @@ func (b *smsBox) count() int {
 }
 
 type harness struct {
-	t     *testing.T
-	h     http.Handler
-	now   time.Time
-	sms   *smsBox
-	pool  *pgxpool.Pool
-	craft *craft.Service
-	blob  *storage.Memory
-	logs  *syncBuffer // everything the server logs (A4)
+	t      *testing.T
+	h      http.Handler
+	now    time.Time
+	sms    *smsBox
+	pool   *pgxpool.Pool
+	craft  *craft.Service
+	blob   *storage.Memory
+	export *export.Service
+	logs   *syncBuffer // everything the server logs (A4)
 }
 
 // syncBuffer collects log output from concurrent handlers.
@@ -113,6 +115,7 @@ func newHarness(t *testing.T) *harness {
 	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
 	hs.blob = storage.NewMemory("memory://test")
 	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }, Blob: hs.blob}
+	hs.export = &export.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
 		Log:      slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
@@ -122,7 +125,8 @@ func newHarness(t *testing.T) *harness {
 		Craft:    hs.craft,
 		Media:    &media.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }},
 		Inbox:    &inbox.Service{Pool: pool, Now: func() time.Time { return hs.now }},
-		Board:    &board.Service{Pool: pool, Now: func() time.Time { return hs.now }}}).Handler()
+		Board:    &board.Service{Pool: pool, Now: func() time.Time { return hs.now }},
+		Export:   hs.export}).Handler()
 	return hs
 }
 

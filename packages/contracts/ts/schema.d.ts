@@ -903,6 +903,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/projects/{project}/export.pdf": {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The job's diary as PDF (A11)
+         * @description Every day, verified times, photos, diary entries and transcripts.
+         */
+        get: operations["exportProjectPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/export.pdf": {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The diary of a followed job as PDF (A11) */
+        get: operations["exportMyProjectPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -3134,6 +3182,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Board"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportProjectPdf: {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The diary as PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportMyProjectPdf: {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The diary as PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             default: components["responses"]["Problem"];

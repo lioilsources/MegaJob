@@ -1,13 +1,16 @@
-// Package messages holds the SMS templates (cs, uk, en).
+// Package messages holds the SMS templates and the labels of PDF documents
+// (cs, uk, en).
 package messages
 
 import (
 	"embed"
+	"encoding/json"
+	"fmt"
 
 	"github.com/lioilsources/ol1n_platform_kit/notify"
 )
 
-//go:embed sms/*.json
+//go:embed sms/*.json pdf/*.json
 var files embed.FS
 
 // Locales are the supported user locales; the first is the default.
@@ -26,4 +29,17 @@ func Locale(l string) string {
 		}
 	}
 	return Locales[0]
+}
+
+// PDFLabels returns the labels of PDF documents in a locale (default cs).
+func PDFLabels(locale string) (map[string]string, error) {
+	b, err := files.ReadFile("pdf/" + Locale(locale) + ".json")
+	if err != nil {
+		return nil, fmt.Errorf("pdf labels: %w", err)
+	}
+	var out map[string]string
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil, fmt.Errorf("pdf labels: %w", err)
+	}
+	return out, nil
 }

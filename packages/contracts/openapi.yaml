@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.13.0
+  version: 0.14.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -1291,6 +1291,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Board"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/export.pdf:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+      - name: lang
+        in: query
+        description: Language of the document (cs, uk, en); default cs.
+        schema:
+          $ref: "#/components/schemas/Locale"
+    get:
+      operationId: exportProjectPdf
+      summary: The job's diary as PDF (A11)
+      description: Every day, verified times, photos, diary entries and transcripts.
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The diary as PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}/export.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: lang
+        in: query
+        description: Language of the document (cs, uk, en); default cs.
+        schema:
+          $ref: "#/components/schemas/Locale"
+    get:
+      operationId: exportMyProjectPdf
+      summary: The diary of a followed job as PDF (A11)
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The diary as PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         default:
           $ref: "#/components/responses/Problem"
   /v1/me/privacy:

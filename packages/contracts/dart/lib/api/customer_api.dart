@@ -16,6 +16,69 @@ class CustomerApi {
 
   final ApiClient apiClient;
 
+  /// The diary of a followed job as PDF (A11)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] project (required):
+  ///
+  /// * [Locale] lang:
+  ///   Language of the document (cs, uk, en); default cs.
+  Future<Response> exportMyProjectPdfWithHttpInfo(String project, { Locale? lang, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/projects/{project}/export.pdf'
+      .replaceAll('{project}', project);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (lang != null) {
+      queryParams.addAll(_queryParams('', 'lang', lang));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// The diary of a followed job as PDF (A11)
+  ///
+  /// Parameters:
+  ///
+  /// * [String] project (required):
+  ///
+  /// * [Locale] lang:
+  ///   Language of the document (cs, uk, en); default cs.
+  Future<MultipartFile?> exportMyProjectPdf(String project, { Locale? lang, }) async {
+    final response = await exportMyProjectPdfWithHttpInfo(project,  lang: lang, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
+  }
+
   /// Outline of a job the caller follows as a customer contact (C4)
   ///
   /// Note: This method returns the HTTP [Response].
