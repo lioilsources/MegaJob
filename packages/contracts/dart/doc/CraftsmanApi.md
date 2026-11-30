@@ -13,6 +13,7 @@ Method | HTTP request | Description
 [**declineShift**](CraftsmanApi.md#declineshift) | **POST** /v1/shifts/{shift}/decline | Decline an offered shift (Nemůžu)
 [**getPrivacy**](CraftsmanApi.md#getprivacy) | **GET** /v1/me/privacy | What coordinators see of the caller's other work
 [**listMyShifts**](CraftsmanApi.md#listmyshifts) | **GET** /v1/shifts | The caller's shifts across all workspaces (B2)
+[**recordPresence**](CraftsmanApi.md#recordpresence) | **POST** /v1/shifts/{shift}/presence | Record an arrival, departure or check on site
 [**releaseShift**](CraftsmanApi.md#releaseshift) | **POST** /v1/shifts/{shift}/release | Release a held or firm shift
 [**updatePrivacy**](CraftsmanApi.md#updateprivacy) | **PATCH** /v1/me/privacy | Change what coordinators see of the caller's other work
 
@@ -207,6 +208,59 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **recordPresence**
+> PresenceEvent recordPresence(shift, idempotencyKey, presenceCapture)
+
+Record an arrival, departure or check on site
+
+Capture, then verify (plan 12, A1–A4). The server checks the site's radius and discards the coordinates: they are never stored, logged or returned. A capture sent late from the app's queue keeps its captured_at and is marked late_sync. Repeating an Idempotency-Key answers the stored event. 
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = CraftsmanApi();
+final shift = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final idempotencyKey = idempotencyKey_example; // String | Client-generated key (e.g. a UUID); retries of one write reuse it.
+final presenceCapture = PresenceCapture(); // PresenceCapture | 
+
+try {
+    final result = api_instance.recordPresence(shift, idempotencyKey, presenceCapture);
+    print(result);
+} catch (e) {
+    print('Exception when calling CraftsmanApi->recordPresence: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **shift** | **String**|  | 
+ **idempotencyKey** | **String**| Client-generated key (e.g. a UUID); retries of one write reuse it. | 
+ **presenceCapture** | [**PresenceCapture**](PresenceCapture.md)|  | 
+
+### Return type
+
+[**PresenceEvent**](PresenceEvent.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

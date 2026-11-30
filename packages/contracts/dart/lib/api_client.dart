@@ -196,6 +196,8 @@ class ApiClient {
           return CraftShift.fromJson(value);
         case 'CustomerProject':
           return CustomerProject.fromJson(value);
+        case 'DistanceBucket':
+          return DistanceBucketTypeTransformer().decode(value);
         case 'Health':
           return Health.fromJson(value);
         case 'Invite':
@@ -240,6 +242,12 @@ class ApiClient {
           return OtpVerify.fromJson(value);
         case 'OutlineNode':
           return OutlineNode.fromJson(value);
+        case 'PresenceCapture':
+          return PresenceCapture.fromJson(value);
+        case 'PresenceEvent':
+          return PresenceEvent.fromJson(value);
+        case 'PresenceKind':
+          return PresenceKindTypeTransformer().decode(value);
         case 'Privacy':
           return Privacy.fromJson(value);
         case 'PrivacyPatch':

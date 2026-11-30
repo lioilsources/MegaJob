@@ -145,3 +145,30 @@ func toCraftShift(x craft.Shift) gen.CraftShift {
 	}
 	return out
 }
+
+// RecordPresence implements POST /v1/shifts/{shift}/presence. The body's
+// coordinates go to the radius check and nowhere else (hard rule 1).
+func (s *Server) RecordPresence(ctx context.Context, req gen.RecordPresenceRequestObject) (gen.RecordPresenceResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.RecordPresenceResponseObject, error) {
+		return gen.RecordPresencedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	uid, pr := writer(ctx, req.Params.IdempotencyKey)
+	if pr != nil {
+		return fail(pr)
+	}
+	b := req.Body
+	c := craft.Capture{Kind: string(b.Kind), Lat: b.Lat, Lon: b.Lon, AccuracyM: b.AccuracyM, CapturedAt: b.CapturedAt,
+		MockLocation: b.MockLocation != nil && *b.MockLocation}
+	x, err := s.Craft.Record(ctx, uid, req.Shift, req.Params.IdempotencyKey, c)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	out := gen.RecordPresence200JSONResponse{Id: x.ID, ShiftId: x.ShiftID, Kind: gen.PresenceKind(x.Kind),
+		CapturedAt: x.CapturedAt, ReceivedAt: x.ReceivedAt, WithinGeofence: x.Within, AccuracyM: x.AccuracyM,
+		LateSync: x.LateSync, MockLocation: x.MockLocation, AttestationOk: x.AttestationOK,
+		ShiftStatus: gen.ShiftStatus(x.ShiftStatus)}
+	if x.Bucket != nil {
+		out.DistanceBucket = (*gen.DistanceBucket)(x.Bucket)
+	}
+	return out, nil
+}

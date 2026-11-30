@@ -69,3 +69,7 @@ export const shiftStatusLabel = (v?: string) => label(shiftStatus, v);
 export const shiftKindLabel = (v?: string) => label(shiftKind, v);
 export const contactRoleLabel = (v?: string) => label(contactRole, v);
 export const memberRoleLabel = (v?: string) => label(memberRole, v);
+
+/** Clock time in Prague, where the jobs are (plan: times, never places). */
+export const clock = (iso: string | undefined | null) =>
+	iso ? new Intl.DateTimeFormat('cs', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' }).format(new Date(iso)) : '';

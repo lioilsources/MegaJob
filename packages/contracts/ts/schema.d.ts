@@ -620,6 +620,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shifts/{shift}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record an arrival, departure or check on site
+         * @description Capture, then verify (plan 12, A1–A4). The server checks the site's
+         *     radius and discards the coordinates: they are never stored, logged
+         *     or returned. A capture sent late from the app's queue keeps its
+         *     captured_at and is marked late_sync. Repeating an Idempotency-Key
+         *     answers the stored event.
+         */
+        post: operations["recordPresence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1061,6 +1087,15 @@ export interface components {
             /** Format: date-time */
             firm_at?: string;
             release_reason?: string;
+            /**
+             * Format: date-time
+             * @description When the craftsman arrived (captured time of the first check-in).
+             */
+            check_in_at?: string;
+            /** @description Whether that check-in was inside the site's radius (A2). */
+            check_in_verified?: boolean;
+            /** Format: date-time */
+            check_out_at?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -1140,6 +1175,43 @@ export interface components {
         ShiftRelease: {
             /** @description Required when the shift is firm. */
             reason?: string;
+        };
+        /** @enum {string} */
+        PresenceKind: "en_route" | "check_in" | "check_out" | "ping";
+        /** @description Position is required except for en_route. */
+        PresenceCapture: {
+            kind: components["schemas"]["PresenceKind"];
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
+            accuracy_m?: number;
+            /** Format: date-time */
+            captured_at: string;
+            /** @description The device reported a simulated position. */
+            mock_location?: boolean;
+            /** @description Device integrity token; not checked yet (attestation_ok stays empty). */
+            attestation?: string;
+        };
+        /** @enum {string} */
+        DistanceBucket: "in" | "near" | "far";
+        PresenceEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            kind: components["schemas"]["PresenceKind"];
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            within_geofence?: boolean;
+            distance_bucket?: components["schemas"]["DistanceBucket"];
+            accuracy_m?: number;
+            late_sync: boolean;
+            mock_location: boolean;
+            attestation_ok?: boolean;
+            shift_status: components["schemas"]["ShiftStatus"];
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -2271,6 +2343,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CraftShift"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordPresence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresenceCapture"];
+            };
+        };
+        responses: {
+            /** @description The verified event, without coordinates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresenceEvent"];
                 };
             };
             default: components["responses"]["Problem"];

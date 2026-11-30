@@ -60,14 +60,18 @@ type Shift struct {
 	Status                 string
 	FirmAt                 *time.Time
 	ReleaseReason          *string
-	CreatedAt              time.Time
+	// Presence: times only (plan 12).
+	CheckInAt, CheckOutAt *time.Time
+	CheckInVerified       *bool
+	CreatedAt             time.Time
 }
 
 func shift(r db.GetShiftRow) (Shift, error) {
 	out := Shift{ID: r.ID, ProjectID: r.ProjectID, NodeID: r.NodeID, NodeTitle: r.NodeTitle, ProviderID: r.ProviderID,
 		MemberID: r.MemberID, MemberName: r.MemberName, PlannedDate: r.PlannedDate, WindowStart: r.WindowStart,
 		WindowEnd: r.WindowEnd, Kind: r.Kind, TaskSummary: r.TaskSummary, Status: r.Status, FirmAt: r.FirmAt,
-		ReleaseReason: r.ReleaseReason, CreatedAt: r.CreatedAt}
+		ReleaseReason: r.ReleaseReason, CheckInAt: r.CheckInAt, CheckOutAt: r.CheckOutAt,
+		CheckInVerified: r.CheckInVerified, CreatedAt: r.CreatedAt}
 	if err := json.Unmarshal(r.Tasks, &out.Tasks); err != nil {
 		return out, fmt.Errorf("tasks: %w", err)
 	}

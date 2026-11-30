@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -71,6 +72,25 @@ type harness struct {
 	sms   *smsBox
 	pool  *pgxpool.Pool
 	craft *craft.Service
+	logs  *syncBuffer // everything the server logs (A4)
+}
+
+// syncBuffer collects log output from concurrent handlers.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 func newHarness(t *testing.T) *harness {
@@ -79,7 +99,7 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hs := &harness{t: t, now: time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC), sms: &smsBox{}, pool: pool}
+	hs := &harness{t: t, now: time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC), sms: &smsBox{}, pool: pool, logs: &syncBuffer{}}
 	svc := &auth.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now },
 		NewCode: auth.NewCode, Cfg: auth.DefaultConfig}
 	wsCfg := workspaces.DefaultConfig
@@ -88,6 +108,7 @@ func newHarness(t *testing.T) *harness {
 	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
 	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
+		Log:     slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Projects: ps,
 		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
