@@ -800,6 +800,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project}/shifts": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The job's days for its customer contact (today and the diary)
+         * @description Who works when, arrival and departure times, the diary entry, photos
+         *     and transcripts. Never a place (A8). Default range: 30 days back to
+         *     7 days ahead.
+         */
+        get: operations["listMyProjectShifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/media/{media}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        /** A photo of the job for its customer contact */
+        get: operations["getMyProjectPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's latest notifications */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the caller's notifications up to a time as read */
+        post: operations["markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1483,6 +1564,51 @@ export interface components {
             photos_before: number;
             photos_after: number;
             voice_notes: components["schemas"]["VoiceNote"][];
+        };
+        CustomerPhoto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+        };
+        /** @description A shift as the customer sees it. Times, never places (A8). */
+        CustomerShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            planned_date: string;
+            window_start: string;
+            window_end: string;
+            member_name: string;
+            node_title?: string;
+            status: components["schemas"]["ShiftStatus"];
+            /** Format: date-time */
+            check_in_at?: string;
+            check_in_verified?: boolean;
+            /** Format: date-time */
+            check_out_at?: string;
+            percent_done?: number;
+            note?: string;
+            tasks_done?: string[];
+            diary_closed?: boolean;
+            photos: components["schemas"]["CustomerPhoto"][];
+            /** @description Transcribed voice notes of the shift. */
+            transcripts: string[];
+        };
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            /** @description e.g. presence_check_in, presence_check_out, day_summary, media_match. */
+            type: string;
+            /** @description Times, names and counts; never a place. */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            read_at?: string;
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -2831,6 +2957,106 @@ export interface operations {
                 content: {
                     "audio/mp4": string;
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyProjectShifts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description By day and time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerShift"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyProjectPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, at most 100. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    up_to: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

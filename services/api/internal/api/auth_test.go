@@ -23,6 +23,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
+	"github.com/lioilsources/megajob/services/api/internal/inbox"
 	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
@@ -118,7 +119,8 @@ func newHarness(t *testing.T) *harness {
 		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
 		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Craft:    hs.craft,
-		Media:    &media.Service{Pool: pool, Blob: hs.blob}}).Handler()
+		Media:    &media.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }},
+		Inbox:    &inbox.Service{Pool: pool, Now: func() time.Time { return hs.now }}}).Handler()
 	return hs
 }
 
