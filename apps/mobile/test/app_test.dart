@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:megajob/src/app.dart';
 import 'package:megajob/src/camera.dart';
+import 'package:megajob/src/coordinator.dart';
 import 'package:megajob/src/customer.dart';
 import 'package:megajob/src/locator.dart';
 import 'package:megajob/src/outbox.dart';
@@ -285,6 +286,61 @@ class FakeCustomerRepo implements CustomerRepository {
   Future<void> markRead(DateTime upTo) async => readUpTo = upTo;
 }
 
+/// The coordinator's side of the api, in memory; no workspaces by default.
+class FakeCoordinatorRepo implements CoordinatorRepository {
+  FakeCoordinatorRepo([this.spaces = const []]);
+
+  final List<api.WorkspaceRole> spaces;
+  DateTime? readUpTo;
+  int boards = 0;
+
+  @override
+  Future<List<api.WorkspaceRole>> workspaces() async => spaces;
+
+  @override
+  Future<api.Board> board(String workspaceId) async {
+    boards++;
+    return api.Board(day: DateTime.utc(2026, 12, 3), shifts: [
+      api.BoardShift(
+          id: 'b1',
+          projectId: 'p1',
+          projectTitle: 'Byt Dejvická',
+          windowStart: '07:30',
+          windowEnd: '15:30',
+          memberName: 'Petr',
+          status: api.ShiftStatus.firm,
+          late_: true,
+          diaryClosed: false,
+          photosBefore: 0,
+          photosAfter: 0),
+      api.BoardShift(
+          id: 'b2',
+          projectId: 'p2',
+          projectTitle: 'Kuchyně Vinohrady',
+          windowStart: '08:00',
+          windowEnd: '16:00',
+          memberName: 'Jana',
+          status: api.ShiftStatus.checkedIn,
+          checkInAt: DateTime(2026, 12, 3, 7, 55),
+          checkInVerified: true,
+          late_: false,
+          diaryClosed: false,
+          photosBefore: 2,
+          photosAfter: 0),
+    ], alerts: [
+      if (readUpTo == null)
+        api.Notification(
+            id: 'n1',
+            type: 'shift_late',
+            createdAt: DateTime(2026, 12, 3, 7, 50),
+            payload: {'member': 'Petr', 'window_start': '07:30'}),
+    ]);
+  }
+
+  @override
+  Future<void> markRead(DateTime upTo) async => readUpTo = upTo;
+}
+
 class FakeRecorder implements Recorder {
   @override
   Future<void> start() async {}
@@ -302,7 +358,8 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
     MemoryOutboxStore? store,
     FakeLocator? locator,
     Camera? camera,
-    FakeCustomerRepo? customer}) async {
+    FakeCustomerRepo? customer,
+    FakeCoordinatorRepo? coordinator}) async {
   final repo = FakeRepo(shifts ?? []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -315,6 +372,8 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
       cameraProvider.overrideWithValue(camera ?? FakeCamera()),
       recorderProvider.overrideWithValue(FakeRecorder()),
       customerRepositoryProvider.overrideWithValue(customer ?? FakeCustomerRepo()),
+      coordinatorRepositoryProvider.overrideWithValue(coordinator ?? FakeCoordinatorRepo()),
+      boardRefreshProvider.overrideWithValue(null),
       clockProvider.overrideWithValue(() => clock),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
@@ -632,6 +691,27 @@ void main() {
           isFalse,
           reason: f);
     }
+  });
+
+  testWidgets('A10: the coordinator sees who is late and the alert on the board in the app', (tester) async {
+    final coordinator = FakeCoordinatorRepo([
+      api.WorkspaceRole(id: 'ws1', name: 'Studio A', role: api.WorkspaceRoleRoleEnum.owner),
+    ]);
+    await pumpApp(tester, token: 't', coordinator: coordinator);
+    await tester.tap(find.text('Nástěnka'));
+    await tester.pumpAndSettle();
+    expect(find.text('Petr: bez příchodu 20 minut po 07:30'), findsOneWidget);
+    expect(find.textContaining('Byt Dejvická · Nepřišel ani 20 minut po začátku'), findsOneWidget);
+    expect(find.textContaining('Kuchyně Vinohrady · Na místě od 07:55'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mark-read')));
+    await tester.pumpAndSettle();
+    expect(coordinator.readUpTo, DateTime(2026, 12, 3, 7, 50));
+    expect(find.byKey(const Key('alerts')), findsNothing);
+  });
+
+  testWidgets('No board for someone who coordinates nothing', (tester) async {
+    await pumpApp(tester, token: 't');
+    expect(find.text('Nástěnka'), findsNothing);
   });
 }
 

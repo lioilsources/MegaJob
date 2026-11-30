@@ -433,4 +433,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeCancelled => 'Cancelled';
+
+  @override
+  String get tabBoard => 'Board';
+
+  @override
+  String get boardEmpty =>
+      'The board is for owners and coordinators of a workspace.';
+
+  @override
+  String get boardNoShifts => 'No shifts today.';
+
+  @override
+  String get boardLate => 'Not arrived 20 minutes after the start';
+
+  @override
+  String boardIn(String time) {
+    return 'On site since $time';
+  }
+
+  @override
+  String alertShiftLate(String member, String time) {
+    return '$member: no arrival 20 minutes after $time';
+  }
+
+  @override
+  String alertPresenceUnverified(String member) {
+    return '$member: arrival away from the site';
+  }
+
+  @override
+  String alertMediaMatch(String member) {
+    return '$member: a photo matches one of another shift';
+  }
+
+  @override
+  String alertShiftReleased(String member) {
+    return '$member released the shift';
+  }
+
+  @override
+  String alertShiftDeclined(String member) {
+    return '$member declined the shift';
+  }
+
+  @override
+  String get markRead => 'Mark as read';
 }

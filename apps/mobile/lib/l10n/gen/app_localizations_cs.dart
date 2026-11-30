@@ -432,4 +432,50 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get nodeCancelled => 'Zrušeno';
+
+  @override
+  String get tabBoard => 'Nástěnka';
+
+  @override
+  String get boardEmpty =>
+      'Nástěnku vidí vlastníci a koordinátoři pracovního prostoru.';
+
+  @override
+  String get boardNoShifts => 'Dnes nejsou žádné šichty.';
+
+  @override
+  String get boardLate => 'Nepřišel ani 20 minut po začátku';
+
+  @override
+  String boardIn(String time) {
+    return 'Na místě od $time';
+  }
+
+  @override
+  String alertShiftLate(String member, String time) {
+    return '$member: bez příchodu 20 minut po $time';
+  }
+
+  @override
+  String alertPresenceUnverified(String member) {
+    return '$member: příchod mimo místo stavby';
+  }
+
+  @override
+  String alertMediaMatch(String member) {
+    return '$member: fotka se shoduje s fotkou jiné šichty';
+  }
+
+  @override
+  String alertShiftReleased(String member) {
+    return '$member uvolnil šichtu';
+  }
+
+  @override
+  String alertShiftDeclined(String member) {
+    return '$member odmítl šichtu';
+  }
+
+  @override
+  String get markRead => 'Označit jako přečtené';
 }

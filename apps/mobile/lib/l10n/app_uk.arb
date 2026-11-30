@@ -136,5 +136,16 @@
   "nodeReady": "Готово до роботи",
   "nodeInProgress": "Триває",
   "nodeDone": "Виконано",
-  "nodeCancelled": "Скасовано"
+  "nodeCancelled": "Скасовано",
+  "tabBoard": "Дошка",
+  "boardEmpty": "Дошку бачать власники та координатори робочого простору.",
+  "boardNoShifts": "Сьогодні змін немає.",
+  "boardLate": "Не прийшов і через 20 хвилин після початку",
+  "boardIn": "На місці з {time}",
+  "alertShiftLate": "{member}: немає приходу 20 хвилин після {time}",
+  "alertPresenceUnverified": "{member}: прихід поза будмайданчиком",
+  "alertMediaMatch": "{member}: фото збігається з фото іншої зміни",
+  "alertShiftReleased": "{member} звільнив зміну",
+  "alertShiftDeclined": "{member} відмовився від зміни",
+  "markRead": "Позначити як прочитане"
 }

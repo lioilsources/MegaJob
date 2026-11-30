@@ -136,5 +136,16 @@
   "nodeReady": "Ready",
   "nodeInProgress": "In progress",
   "nodeDone": "Done",
-  "nodeCancelled": "Cancelled"
+  "nodeCancelled": "Cancelled",
+  "tabBoard": "Board",
+  "boardEmpty": "The board is for owners and coordinators of a workspace.",
+  "boardNoShifts": "No shifts today.",
+  "boardLate": "Not arrived 20 minutes after the start",
+  "boardIn": "On site since {time}",
+  "alertShiftLate": "{member}: no arrival 20 minutes after {time}",
+  "alertPresenceUnverified": "{member}: arrival away from the site",
+  "alertMediaMatch": "{member}: a photo matches one of another shift",
+  "alertShiftReleased": "{member} released the shift",
+  "alertShiftDeclined": "{member} declined the shift",
+  "markRead": "Mark as read"
 }

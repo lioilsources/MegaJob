@@ -261,5 +261,61 @@
   "nodeReady": "Připraveno",
   "nodeInProgress": "Probíhá",
   "nodeDone": "Hotovo",
-  "nodeCancelled": "Zrušeno"
+  "nodeCancelled": "Zrušeno",
+  "tabBoard": "Nástěnka",
+  "boardEmpty": "Nástěnku vidí vlastníci a koordinátoři pracovního prostoru.",
+  "boardNoShifts": "Dnes nejsou žádné šichty.",
+  "boardLate": "Nepřišel ani 20 minut po začátku",
+  "boardIn": "Na místě od {time}",
+  "@boardIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftLate": "{member}: bez příchodu 20 minut po {time}",
+  "@alertShiftLate": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPresenceUnverified": "{member}: příchod mimo místo stavby",
+  "@alertPresenceUnverified": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertMediaMatch": "{member}: fotka se shoduje s fotkou jiné šichty",
+  "@alertMediaMatch": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftReleased": "{member} uvolnil šichtu",
+  "@alertShiftReleased": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftDeclined": "{member} odmítl šichtu",
+  "@alertShiftDeclined": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "markRead": "Označit jako přečtené"
 }

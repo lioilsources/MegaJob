@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import 'calendar_screen.dart';
+import 'coordinator.dart';
 import 'customer_screens.dart';
 import 'login_screen.dart';
 import 'outbox.dart';
@@ -46,7 +47,8 @@ class MegaJobApp extends ConsumerWidget {
   }
 }
 
-/// R02 Dnes · R08 Kalendář · Zakázky (the customer's jobs, plan 10) · R10 Soukromí.
+/// R02 Dnes · R08 Kalendář · Nástěnka (coordinators only) · Zakázky (the
+/// customer's jobs, plan 10) · R10 Soukromí.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -75,17 +77,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final coordinator = ref.watch(managedWorkspacesProvider).value?.isNotEmpty ?? false;
+    final tabs = <(Widget, NavigationDestination)>[
+      (const TodayScreen(), NavigationDestination(icon: const Icon(Icons.today), label: t.tabToday)),
+      (const CalendarScreen(), NavigationDestination(icon: const Icon(Icons.calendar_view_week), label: t.tabCalendar)),
+      if (coordinator)
+        (const BoardScreen(), NavigationDestination(icon: const Icon(Icons.dashboard), label: t.tabBoard)),
+      (const JobsScreen(), NavigationDestination(icon: const Icon(Icons.home_work), label: t.tabJobs)),
+      (const PrivacyScreen(), NavigationDestination(icon: const Icon(Icons.person), label: t.tabMe)),
+    ];
+    final tab = _tab.clamp(0, tabs.length - 1);
     return Scaffold(
-      body: SafeArea(child: [const TodayScreen(), const CalendarScreen(), const JobsScreen(), const PrivacyScreen()][_tab]),
+      body: SafeArea(child: tabs[tab].$1),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
+        selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.today), label: t.tabToday),
-          NavigationDestination(icon: const Icon(Icons.calendar_view_week), label: t.tabCalendar),
-          NavigationDestination(icon: const Icon(Icons.home_work), label: t.tabJobs),
-          NavigationDestination(icon: const Icon(Icons.person), label: t.tabMe),
-        ],
+        destinations: [for (final x in tabs) x.$2],
       ),
     );
   }

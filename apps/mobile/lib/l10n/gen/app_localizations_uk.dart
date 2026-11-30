@@ -435,4 +435,50 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get nodeCancelled => 'Скасовано';
+
+  @override
+  String get tabBoard => 'Дошка';
+
+  @override
+  String get boardEmpty =>
+      'Дошку бачать власники та координатори робочого простору.';
+
+  @override
+  String get boardNoShifts => 'Сьогодні змін немає.';
+
+  @override
+  String get boardLate => 'Не прийшов і через 20 хвилин після початку';
+
+  @override
+  String boardIn(String time) {
+    return 'На місці з $time';
+  }
+
+  @override
+  String alertShiftLate(String member, String time) {
+    return '$member: немає приходу 20 хвилин після $time';
+  }
+
+  @override
+  String alertPresenceUnverified(String member) {
+    return '$member: прихід поза будмайданчиком';
+  }
+
+  @override
+  String alertMediaMatch(String member) {
+    return '$member: фото збігається з фото іншої зміни';
+  }
+
+  @override
+  String alertShiftReleased(String member) {
+    return '$member звільнив зміну';
+  }
+
+  @override
+  String alertShiftDeclined(String member) {
+    return '$member відмовився від зміни';
+  }
+
+  @override
+  String get markRead => 'Позначити як прочитане';
 }

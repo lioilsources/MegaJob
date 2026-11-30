@@ -819,6 +819,72 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Zrušeno'**
   String get nodeCancelled;
+
+  /// No description provided for @tabBoard.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nástěnka'**
+  String get tabBoard;
+
+  /// No description provided for @boardEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nástěnku vidí vlastníci a koordinátoři pracovního prostoru.'**
+  String get boardEmpty;
+
+  /// No description provided for @boardNoShifts.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes nejsou žádné šichty.'**
+  String get boardNoShifts;
+
+  /// No description provided for @boardLate.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nepřišel ani 20 minut po začátku'**
+  String get boardLate;
+
+  /// No description provided for @boardIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na místě od {time}'**
+  String boardIn(String time);
+
+  /// No description provided for @alertShiftLate.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: bez příchodu 20 minut po {time}'**
+  String alertShiftLate(String member, String time);
+
+  /// No description provided for @alertPresenceUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: příchod mimo místo stavby'**
+  String alertPresenceUnverified(String member);
+
+  /// No description provided for @alertMediaMatch.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: fotka se shoduje s fotkou jiné šichty'**
+  String alertMediaMatch(String member);
+
+  /// No description provided for @alertShiftReleased.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member} uvolnil šichtu'**
+  String alertShiftReleased(String member);
+
+  /// No description provided for @alertShiftDeclined.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member} odmítl šichtu'**
+  String alertShiftDeclined(String member);
+
+  /// No description provided for @markRead.
+  ///
+  /// In cs, this message translates to:
+  /// **'Označit jako přečtené'**
+  String get markRead;
 }
 
 class _AppLocalizationsDelegate
