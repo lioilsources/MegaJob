@@ -126,7 +126,8 @@ func TestPresence(t *testing.T) {
 	// A4: no table has a place other than a site's own point...
 	rows, err := hs.pool.Query(ctx, `SELECT table_name, column_name FROM information_schema.columns
 		WHERE table_schema = 'public' AND (udt_name IN ('geography', 'geometry', 'point')
-		  OR column_name ~* '^(lat|lon|lng|latitude|longitude|coords?|location|position)$')`)
+		  OR (column_name ~* '^(lat|lon|lng|latitude|longitude|coords?|location|position)$'
+		      AND data_type NOT IN ('integer', 'bigint', 'smallint')))`) // an outline's position is an order
 	if err != nil {
 		t.Fatal(err)
 	}

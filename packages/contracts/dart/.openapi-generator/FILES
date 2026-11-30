@@ -141,7 +141,3 @@ lib/model/trade_tag_create.dart
 lib/model/workspace_create.dart
 lib/model/workspace_role.dart
 pubspec.yaml
-test/distance_bucket_test.dart
-test/presence_capture_test.dart
-test/presence_event_test.dart
-test/presence_kind_test.dart
