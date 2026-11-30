@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -601,6 +601,140 @@ paths:
                 $ref: "#/components/schemas/CustomerProject"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/nodes:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listNodes
+      summary: Outline of a job as a flat list (members; a crew lead sees its delegated part)
+      tags: [outline]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Top level first, siblings by position.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Node"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createNode
+      summary: Insert a node anywhere in the outline, also into a running job (B3)
+      description: A crew lead may insert only below a node delegated to its crew (B6).
+      tags: [outline]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NodeCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Node"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/nodes/{node}:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/NodeId"
+    patch:
+      operationId: updateNode
+      summary: Change a node; only owners and coordinators delegate
+      tags: [outline]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NodePatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Node"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteNode
+      summary: Delete a node with everything below it
+      tags: [outline]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Deleted (also when it was already gone).
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/nodes/{node}/move:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/NodeId"
+    post:
+      operationId: moveNode
+      summary: Move a node under another parent or to another position
+      tags: [outline]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NodeMove"
+      responses:
+        "200":
+          description: The moved node.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Node"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}/outline:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getMyOutline
+      summary: Outline of a job the caller follows as a customer contact (C4)
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Top level first, siblings by position.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OutlineNode"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearer:
@@ -634,6 +768,13 @@ components:
         maxLength: 100
     ProjectId:
       name: project
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NodeId:
+      name: node
       in: path
       required: true
       schema:
@@ -1121,6 +1262,146 @@ components:
           format: date
         my_role:
           $ref: "#/components/schemas/ContactRole"
+    NodeKind:
+      type: string
+      description: Layer and package form the tree; other kinds get behaviour in phase 2.
+      enum: [layer, package, inspection, delivery, service, approval, gate, wait]
+    NodeStatus:
+      type: string
+      enum: [planned, ready, in_progress, done, cancelled]
+    Node:
+      type: object
+      required: [id, kind, title, trade_tags, position, status, editable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent_id:
+          type: string
+          format: uuid
+          description: Absent at the top level.
+        kind:
+          $ref: "#/components/schemas/NodeKind"
+        title:
+          type: string
+        position:
+          type: integer
+          description: Index among siblings, from 0.
+        status:
+          $ref: "#/components/schemas/NodeStatus"
+        planned_start:
+          type: string
+          format: date
+        planned_end:
+          type: string
+          format: date
+        trade_tags:
+          type: array
+          items:
+            type: string
+        delegated_provider_id:
+          type: string
+          format: uuid
+          description: The crew whose lead manages everything below this node (B6).
+        editable:
+          type: boolean
+          description: Whether the caller may change or move this node.
+    OutlineNode:
+      type: object
+      description: A node as a customer contact sees it.
+      required: [id, kind, title, position, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/NodeKind"
+        title:
+          type: string
+        position:
+          type: integer
+          description: Index among siblings, from 0.
+        status:
+          $ref: "#/components/schemas/NodeStatus"
+        planned_start:
+          type: string
+          format: date
+        planned_end:
+          type: string
+          format: date
+    NodeCreate:
+      type: object
+      required: [kind, title]
+      properties:
+        parent_id:
+          type: string
+          format: uuid
+          description: Absent for the top level.
+        kind:
+          $ref: "#/components/schemas/NodeKind"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+          description: Index among siblings; later siblings move one down. Absent appends.
+        trade_tags:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+        planned_start:
+          type: string
+          format: date
+        planned_end:
+          type: string
+          format: date
+    NodePatch:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/NodeKind"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        status:
+          $ref: "#/components/schemas/NodeStatus"
+        trade_tags:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+        planned_start:
+          type: string
+          format: date
+        planned_end:
+          type: string
+          format: date
+        clear_dates:
+          type: boolean
+        delegated_provider_id:
+          type: string
+          format: uuid
+          description: Delegate the node to a crew of the workspace network (owner, coordinator).
+        clear_delegation:
+          type: boolean
+    NodeMove:
+      type: object
+      required: [position]
+      properties:
+        parent_id:
+          type: string
+          format: uuid
+          description: New parent; absent moves to the top level.
+        position:
+          type: integer
+          minimum: 0
     Locale:
       type: string
       enum: [cs, uk, en]

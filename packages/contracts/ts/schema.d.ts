@@ -401,6 +401,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/projects/{project}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Outline of a job as a flat list (members; a crew lead sees its delegated part) */
+        get: operations["listNodes"];
+        put?: never;
+        /**
+         * Insert a node anywhere in the outline, also into a running job (B3)
+         * @description A crew lead may insert only below a node delegated to its crew (B6).
+         */
+        post: operations["createNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/nodes/{node}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                node: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a node with everything below it */
+        delete: operations["deleteNode"];
+        options?: never;
+        head?: never;
+        /** Change a node; only owners and coordinators delegate */
+        patch: operations["updateNode"];
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/nodes/{node}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                node: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a node under another parent or to another position */
+        post: operations["moveNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Outline of a job the caller follows as a customer contact (C4) */
+        get: operations["getMyOutline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -678,6 +764,96 @@ export interface components {
             ends_on?: string;
             my_role: components["schemas"]["ContactRole"];
         };
+        /**
+         * @description Layer and package form the tree; other kinds get behaviour in phase 2.
+         * @enum {string}
+         */
+        NodeKind: "layer" | "package" | "inspection" | "delivery" | "service" | "approval" | "gate" | "wait";
+        /** @enum {string} */
+        NodeStatus: "planned" | "ready" | "in_progress" | "done" | "cancelled";
+        Node: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Absent at the top level.
+             */
+            parent_id?: string;
+            kind: components["schemas"]["NodeKind"];
+            title: string;
+            /** @description Index among siblings, from 0. */
+            position: number;
+            status: components["schemas"]["NodeStatus"];
+            /** Format: date */
+            planned_start?: string;
+            /** Format: date */
+            planned_end?: string;
+            trade_tags: string[];
+            /**
+             * Format: uuid
+             * @description The crew whose lead manages everything below this node (B6).
+             */
+            delegated_provider_id?: string;
+            /** @description Whether the caller may change or move this node. */
+            editable: boolean;
+        };
+        /** @description A node as a customer contact sees it. */
+        OutlineNode: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parent_id?: string;
+            kind: components["schemas"]["NodeKind"];
+            title: string;
+            /** @description Index among siblings, from 0. */
+            position: number;
+            status: components["schemas"]["NodeStatus"];
+            /** Format: date */
+            planned_start?: string;
+            /** Format: date */
+            planned_end?: string;
+        };
+        NodeCreate: {
+            /**
+             * Format: uuid
+             * @description Absent for the top level.
+             */
+            parent_id?: string;
+            kind: components["schemas"]["NodeKind"];
+            title: string;
+            /** @description Index among siblings; later siblings move one down. Absent appends. */
+            position?: number;
+            trade_tags?: string[];
+            /** Format: date */
+            planned_start?: string;
+            /** Format: date */
+            planned_end?: string;
+        };
+        NodePatch: {
+            kind?: components["schemas"]["NodeKind"];
+            title?: string;
+            status?: components["schemas"]["NodeStatus"];
+            trade_tags?: string[];
+            /** Format: date */
+            planned_start?: string;
+            /** Format: date */
+            planned_end?: string;
+            clear_dates?: boolean;
+            /**
+             * Format: uuid
+             * @description Delegate the node to a crew of the workspace network (owner, coordinator).
+             */
+            delegated_provider_id?: string;
+            clear_delegation?: boolean;
+        };
+        NodeMove: {
+            /**
+             * Format: uuid
+             * @description New parent; absent moves to the top level.
+             */
+            parent_id?: string;
+            position: number;
+        };
         /** @enum {string} */
         Locale: "cs" | "uk" | "en";
         Health: {
@@ -725,6 +901,7 @@ export interface components {
         Workspace: string;
         InviteToken: string;
         ProjectId: string;
+        NodeId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1427,6 +1604,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerProject"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Top level first, siblings by position. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Node"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Node"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                node: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (also when it was already gone). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                node: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodePatch"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Node"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    moveNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+                node: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeMove"];
+            };
+        };
+        responses: {
+            /** @description The moved node. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Node"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyOutline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Top level first, siblings by position. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineNode"][];
                 };
             };
             default: components["responses"]["Problem"];

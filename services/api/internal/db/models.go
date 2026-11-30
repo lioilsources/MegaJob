@@ -52,6 +52,11 @@ type Membership struct {
 	CreatedAt time.Time
 }
 
+type NodeDependency struct {
+	NodeID          uuid.UUID
+	DependsOnNodeID uuid.UUID
+}
+
 type Organization struct {
 	ID               uuid.UUID
 	Name             string
@@ -83,6 +88,24 @@ type ProjectContact struct {
 	Role      string
 	Notify    []byte
 	AddedAt   time.Time
+}
+
+type ProjectNode struct {
+	ID                  uuid.UUID
+	OrgID               uuid.UUID
+	ProjectID           uuid.UUID
+	ParentID            *uuid.UUID
+	Kind                string
+	Title               string
+	TradeTags           []string
+	Position            int32
+	Status              string
+	PlannedStart        *time.Time
+	PlannedEnd          *time.Time
+	DelegatedProviderID *uuid.UUID
+	Data                []byte
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 type Provider struct {

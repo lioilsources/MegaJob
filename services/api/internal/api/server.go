@@ -20,6 +20,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
 	"github.com/lioilsources/megajob/services/api/internal/network"
+	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
@@ -35,6 +36,7 @@ type Server struct {
 	Workspaces *workspaces.Service
 	Network    *network.Service
 	Projects   *projects.Service
+	Outline    *outline.Service
 	Log        *slog.Logger
 }
 

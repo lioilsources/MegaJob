@@ -16,6 +16,62 @@ class CustomerApi {
 
   final ApiClient apiClient;
 
+  /// Outline of a job the caller follows as a customer contact (C4)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] project (required):
+  Future<Response> getMyOutlineWithHttpInfo(String project,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/projects/{project}/outline'
+      .replaceAll('{project}', project);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Outline of a job the caller follows as a customer contact (C4)
+  ///
+  /// Parameters:
+  ///
+  /// * [String] project (required):
+  Future<List<OutlineNode>?> getMyOutline(String project,) async {
+    final response = await getMyOutlineWithHttpInfo(project,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<OutlineNode>') as List)
+        .cast<OutlineNode>()
+        .toList(growable: false);
+
+    }
+    return null;
+  }
+
   /// One job the caller follows as a customer contact
   ///
   /// Note: This method returns the HTTP [Response].
