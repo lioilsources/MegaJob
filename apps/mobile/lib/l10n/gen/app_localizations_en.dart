@@ -291,4 +291,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errFileTooLarge => 'The photo is too large.';
+
+  @override
+  String get diaryTitle => 'Diary entry';
+
+  @override
+  String get diaryOpen => 'Diary entry';
+
+  @override
+  String get percentAsk => 'How much is done?';
+
+  @override
+  String percentDone(int percent) {
+    return '$percent % done';
+  }
+
+  @override
+  String get recordStart => 'Record a note';
+
+  @override
+  String get recordStop => 'Stop recording';
+
+  @override
+  String voiceNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice notes',
+      one: '1 voice note',
+      zero: 'No voice notes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diaryNote => 'Note';
+
+  @override
+  String get diaryMaterial => 'Material';
+
+  @override
+  String get closeNeeds =>
+      'To close it you need 2 photos before, 2 after and how much is done.';
+
+  @override
+  String get diaryClosed => 'The entry is closed.';
+
+  @override
+  String get diaryClose => 'Close the entry';
+
+  @override
+  String get voiceLabel => 'Voice note';
+
+  @override
+  String get errMicrophoneDenied =>
+      'Allow the microphone in the phone\'s settings.';
+
+  @override
+  String get errDiaryIncomplete => 'Photos or the percent done are missing.';
+
+  @override
+  String get errDiaryClosed => 'The entry is already closed.';
+
+  @override
+  String get save => 'Save';
 }

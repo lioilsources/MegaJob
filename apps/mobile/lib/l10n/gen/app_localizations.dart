@@ -585,6 +585,108 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Fotka je moc velká.'**
   String get errFileTooLarge;
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis'**
+  String get diaryTitle;
+
+  /// No description provided for @diaryOpen.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis'**
+  String get diaryOpen;
+
+  /// No description provided for @percentAsk.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kolik je hotovo?'**
+  String get percentAsk;
+
+  /// No description provided for @percentDone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hotovo {percent} %'**
+  String percentDone(int percent);
+
+  /// No description provided for @recordStart.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nahrát poznámku'**
+  String get recordStart;
+
+  /// No description provided for @recordStop.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zastavit nahrávání'**
+  String get recordStop;
+
+  /// No description provided for @voiceNotes.
+  ///
+  /// In cs, this message translates to:
+  /// **'{count, plural, =0{Žádná hlasová poznámka} =1{1 hlasová poznámka} few{{count} hlasové poznámky} other{{count} hlasových poznámek}}'**
+  String voiceNotes(int count);
+
+  /// No description provided for @diaryNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Poznámka'**
+  String get diaryNote;
+
+  /// No description provided for @diaryMaterial.
+  ///
+  /// In cs, this message translates to:
+  /// **'Materiál'**
+  String get diaryMaterial;
+
+  /// No description provided for @closeNeeds.
+  ///
+  /// In cs, this message translates to:
+  /// **'K uzavření jsou potřeba 2 fotky před, 2 po a kolik je hotovo.'**
+  String get closeNeeds;
+
+  /// No description provided for @diaryClosed.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis je uzavřený.'**
+  String get diaryClosed;
+
+  /// No description provided for @diaryClose.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uzavřít zápis'**
+  String get diaryClose;
+
+  /// No description provided for @voiceLabel.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hlasová poznámka'**
+  String get voiceLabel;
+
+  /// No description provided for @errMicrophoneDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Povolte mikrofon v nastavení telefonu.'**
+  String get errMicrophoneDenied;
+
+  /// No description provided for @errDiaryIncomplete.
+  ///
+  /// In cs, this message translates to:
+  /// **'K uzavření chybí fotky nebo kolik je hotovo.'**
+  String get errDiaryIncomplete;
+
+  /// No description provided for @errDiaryClosed.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis už je uzavřený.'**
+  String get errDiaryClosed;
+
+  /// No description provided for @save.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uložit'**
+  String get save;
 }
 
 class _AppLocalizationsDelegate

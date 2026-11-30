@@ -5,6 +5,7 @@ import 'package:megajob_api/api.dart' as api;
 import '../l10n/gen/app_localizations.dart';
 import 'app.dart';
 import 'camera.dart';
+import 'diary_screen.dart';
 import 'labels.dart';
 import 'locator.dart';
 import 'outbox.dart';
@@ -96,6 +97,14 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       Text(t.photoCount(box.photos(_s.id, api.MediaKind.before), box.photos(_s.id, api.MediaKind.after)),
           key: const Key('photo-count')),
       Text(t.photoNote, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 8),
+      FilledButton.tonalIcon(
+        key: const Key('diary'),
+        onPressed: () =>
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiaryScreen(shift: _s))),
+        icon: const Icon(Icons.edit_note),
+        label: Text(t.diaryOpen),
+      ),
       const SizedBox(height: 16),
     ];
   }

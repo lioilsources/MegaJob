@@ -10,8 +10,8 @@ import 'package:uuid/uuid.dart';
 
 import 'repository.dart';
 
-/// One capture waiting to be sent (R09 Fronta odeslání): a presence event
-/// or a photo. Its key is made when the capture happens, so every retry is
+/// One capture waiting to be sent (R09 Fronta odeslání): a presence event,
+/// a photo, a voice note or a diary entry. Its key is made when the capture happens, so every retry is
 /// the same write for the server (hard rule 4) and nothing is stored twice (A3).
 class OutboxItem {
   OutboxItem({
@@ -19,7 +19,10 @@ class OutboxItem {
     required this.shiftId,
     this.kind,
     this.mediaKind,
-    this.photo,
+    this.voice = false,
+    this.file,
+    this.durationMs,
+    this.diary,
     required this.capturedAt,
     this.lat,
     this.lon,
@@ -33,9 +36,16 @@ class OutboxItem {
   /// Set for a presence event.
   final api.PresenceKind? kind;
 
-  /// Set for a photo; [photo] names its bytes in the [OutboxStore].
+  /// Set for a photo; [file] names its bytes in the [OutboxStore].
   final api.MediaKind? mediaKind;
-  final String? photo;
+
+  /// A voice note; [file] names the recording.
+  final bool voice;
+  final String? file;
+  final int? durationMs;
+
+  /// A diary write (DiaryWrite as JSON, without captured_at).
+  final Map<String, dynamic>? diary;
   final DateTime capturedAt;
 
   bool get isPhoto => mediaKind != null;
@@ -51,16 +61,26 @@ class OutboxItem {
   api.PresenceCapture toCapture() => api.PresenceCapture(
       kind: kind!, lat: lat, lon: lon, accuracyM: accuracyM, capturedAt: capturedAt.toUtc(), mockLocation: mock);
 
-  /// A refused item keeps what and when, never where nor the photo.
-  OutboxItem refused(String code) =>
-      OutboxItem(key: key, shiftId: shiftId, kind: kind, mediaKind: mediaKind, capturedAt: capturedAt, error: code);
+  /// A refused item keeps what and when, never where nor the recording.
+  OutboxItem refused(String code) => OutboxItem(
+      key: key,
+      shiftId: shiftId,
+      kind: kind,
+      mediaKind: mediaKind,
+      voice: voice,
+      diary: diary == null ? null : const {},
+      capturedAt: capturedAt,
+      error: code);
 
   Map<String, dynamic> toJson() => {
         'key': key,
         'shift_id': shiftId,
         if (kind != null) 'kind': kind!.value,
         if (mediaKind != null) 'media_kind': mediaKind!.value,
-        if (photo != null) 'photo': photo,
+        if (voice) 'voice': true,
+        if (file != null) 'file': file,
+        if (durationMs != null) 'duration_ms': durationMs,
+        if (diary != null) 'diary': diary,
         'captured_at': capturedAt.toUtc().toIso8601String(),
         if (lat != null) 'lat': lat,
         if (lon != null) 'lon': lon,
@@ -74,7 +94,10 @@ class OutboxItem {
         shiftId: j['shift_id'] as String,
         kind: api.PresenceKind.fromJson(j['kind']),
         mediaKind: api.MediaKind.fromJson(j['media_kind']),
-        photo: j['photo'] as String?,
+        voice: j['voice'] as bool? ?? false,
+        file: j['file'] as String?,
+        durationMs: j['duration_ms'] as int?,
+        diary: (j['diary'] as Map?)?.cast<String, dynamic>(),
         capturedAt: DateTime.parse(j['captured_at'] as String),
         lat: (j['lat'] as num?)?.toDouble(),
         lon: (j['lon'] as num?)?.toDouble(),
@@ -89,39 +112,36 @@ abstract class OutboxStore {
   Future<List<OutboxItem>> load();
   Future<void> save(List<OutboxItem> items);
 
-  /// Keeps a photo's bytes until it is sent and returns its name.
-  Future<String> keepPhoto(String key, Uint8List bytes);
-  Future<Uint8List?> photo(String name);
-  Future<void> dropPhoto(String name);
+  /// Keeps a photo's or a recording's bytes until it is sent.
+  Future<void> keepFile(String name, Uint8List bytes);
+  Future<Uint8List?> file(String name);
+  Future<void> dropFile(String name);
 }
 
 /// The queue as files in the app's private support directory; photos never
-/// go to the phone's gallery.
+/// go to the phone's gallery and recordings stay private.
 class FileOutboxStore implements OutboxStore {
   Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/outbox.json');
 
-  Future<File> _photo(String name) async {
-    final dir = Directory('${(await getApplicationSupportDirectory()).path}/outbox-photos');
+  Future<File> _blob(String name) async {
+    final dir = Directory('${(await getApplicationSupportDirectory()).path}/outbox-files');
     await dir.create(recursive: true);
     return File('${dir.path}/$name');
   }
 
   @override
-  Future<String> keepPhoto(String key, Uint8List bytes) async {
-    final name = '$key.jpg';
-    await (await _photo(name)).writeAsBytes(bytes, flush: true);
-    return name;
-  }
+  Future<void> keepFile(String name, Uint8List bytes) async =>
+      (await _blob(name)).writeAsBytes(bytes, flush: true);
 
   @override
-  Future<Uint8List?> photo(String name) async {
-    final f = await _photo(name);
+  Future<Uint8List?> file(String name) async {
+    final f = await _blob(name);
     return await f.exists() ? f.readAsBytes() : null;
   }
 
   @override
-  Future<void> dropPhoto(String name) async {
-    final f = await _photo(name);
+  Future<void> dropFile(String name) async {
+    final f = await _blob(name);
     if (await f.exists()) await f.delete();
   }
 
@@ -148,19 +168,16 @@ class FileOutboxStore implements OutboxStore {
 
 class MemoryOutboxStore implements OutboxStore {
   List<OutboxItem> items = [];
-  final photos = <String, Uint8List>{};
+  final files = <String, Uint8List>{};
 
   @override
-  Future<String> keepPhoto(String key, Uint8List bytes) async {
-    photos['$key.jpg'] = bytes;
-    return '$key.jpg';
-  }
+  Future<void> keepFile(String name, Uint8List bytes) async => files[name] = bytes;
 
   @override
-  Future<Uint8List?> photo(String name) async => photos[name];
+  Future<Uint8List?> file(String name) async => files[name];
 
   @override
-  Future<void> dropPhoto(String name) async => photos.remove(name);
+  Future<void> dropFile(String name) async => files.remove(name);
 
   @override
   Future<List<OutboxItem>> load() async => List.of(items);
@@ -176,7 +193,13 @@ final outboxRetryProvider = Provider<Duration?>((ref) => const Duration(seconds:
 
 class OutboxState {
   const OutboxState(
-      {this.pending = const [], this.refused = const [], this.results = const {}, this.sent = const [], this.sending = false});
+      {this.pending = const [],
+      this.refused = const [],
+      this.results = const {},
+      this.sent = const [],
+      this.diaries = const {},
+      this.voices = const [],
+      this.sending = false});
 
   /// In capture order; sent strictly in this order.
   final List<OutboxItem> pending;
@@ -187,6 +210,12 @@ class OutboxState {
 
   /// Photos the server has, sent from this device.
   final List<api.Media> sent;
+
+  /// The latest entry the server answered, per shift.
+  final Map<String, api.DiaryEntry> diaries;
+
+  /// Voice notes the server has, sent from this device.
+  final List<api.VoiceNote> voices;
   final bool sending;
 
   bool waitingFor(String shiftId) => pending.any((e) => e.shiftId == shiftId);
@@ -196,13 +225,43 @@ class OutboxState {
       sent.where((m) => m.shiftId == shiftId && m.kind == kind).length +
       pending.where((e) => e.shiftId == shiftId && e.mediaKind == kind).length;
 
-  OutboxState copyWith({List<OutboxItem>? pending, List<OutboxItem>? refused, Map<String, api.PresenceEvent>? results,
-          List<api.Media>? sent, bool? sending}) =>
+  /// Voice notes of a shift, sent or waiting.
+  int voiceNotes(String shiftId) =>
+      voices.where((v) => v.shiftId == shiftId).length + pending.where((e) => e.shiftId == shiftId && e.voice).length;
+
+  /// The diary as this device last wrote it: the newest waiting write over
+  /// what the server answered.
+  Map<String, dynamic> draft(String shiftId) {
+    final d = diaries[shiftId];
+    final out = <String, dynamic>{
+      if (d?.percentDone != null) 'percent_done': d!.percentDone,
+      if (d != null) 'note': d.note,
+      if (d != null) 'material': d.material,
+      if (d != null) 'tasks_done': d.tasksDone,
+      if (d?.closedAt != null) 'closed': true,
+    };
+    for (final e in pending.where((e) => e.shiftId == shiftId && e.diary != null)) {
+      out.addAll(e.diary!);
+      if (e.diary!['close'] == true) out['closed'] = true;
+    }
+    return out;
+  }
+
+  OutboxState copyWith(
+          {List<OutboxItem>? pending,
+          List<OutboxItem>? refused,
+          Map<String, api.PresenceEvent>? results,
+          List<api.Media>? sent,
+          Map<String, api.DiaryEntry>? diaries,
+          List<api.VoiceNote>? voices,
+          bool? sending}) =>
       OutboxState(
           pending: pending ?? this.pending,
           refused: refused ?? this.refused,
           results: results ?? this.results,
           sent: sent ?? this.sent,
+          diaries: diaries ?? this.diaries,
+          voices: voices ?? this.voices,
           sending: sending ?? this.sending);
 }
 
@@ -249,23 +308,54 @@ class Outbox extends Notifier<OutboxState> {
   Future<void> photo(String shiftId, api.MediaKind kind, Uint8List bytes, {required DateTime at}) async {
     await _loaded;
     final key = _uuid.v4();
-    final name = await ref.read(outboxStoreProvider).keepPhoto(key, bytes);
-    state = state.copyWith(
-        pending: [...state.pending, OutboxItem(key: key, shiftId: shiftId, mediaKind: kind, photo: name, capturedAt: at)]);
+    await ref.read(outboxStoreProvider).keepFile('$key.jpg', bytes);
+    await _queue(OutboxItem(key: key, shiftId: shiftId, mediaKind: kind, file: '$key.jpg', capturedAt: at));
+  }
+
+  /// Queues a voice note just recorded and tries to send it.
+  Future<void> voiceNote(String shiftId, Uint8List bytes, {int? durationMs, required DateTime at}) async {
+    await _loaded;
+    final key = _uuid.v4();
+    await ref.read(outboxStoreProvider).keepFile('$key.m4a', bytes);
+    await _queue(
+        OutboxItem(key: key, shiftId: shiftId, voice: true, file: '$key.m4a', durationMs: durationMs, capturedAt: at));
+  }
+
+  /// Queues a diary write (fields of DiaryWrite; `close` closes the entry).
+  Future<void> writeDiary(String shiftId, Map<String, dynamic> fields, {required DateTime at}) async {
+    await _loaded;
+    await _queue(OutboxItem(key: _uuid.v4(), shiftId: shiftId, diary: fields, capturedAt: at));
+  }
+
+  Future<void> _queue(OutboxItem item) async {
+    state = state.copyWith(pending: [...state.pending, item]);
     await _save();
     await flush();
   }
 
   Future<void> _send(OutboxItem item) async {
     final repo = ref.read(repositoryProvider);
-    if (!item.isPhoto) {
+    if (item.kind != null) {
       final ev = await repo.presence(item.shiftId, item.key, item.toCapture());
       state = state.copyWith(results: {...state.results, item.shiftId: ev});
       return;
     }
+    if (item.diary != null) {
+      final d = await repo.diary(item.shiftId, item.key, api.DiaryWrite.fromJson({
+        ...item.diary!,
+        'captured_at': item.capturedAt.toUtc().toIso8601String(),
+      })!);
+      state = state.copyWith(diaries: {...state.diaries, item.shiftId: d});
+      return;
+    }
     final store = ref.read(outboxStoreProvider);
-    final bytes = item.photo == null ? null : await store.photo(item.photo!);
+    final bytes = item.file == null ? null : await store.file(item.file!);
     if (bytes == null) throw AppError(0, 'photo_lost');
+    if (item.voice) {
+      final v = await repo.voice(item.shiftId, item.key, item.capturedAt, bytes, durationMs: item.durationMs);
+      state = state.copyWith(voices: [...state.voices, v]);
+      return;
+    }
     final m = await repo.media(item.shiftId, item.key, item.mediaKind!, item.capturedAt, bytes);
     state = state.copyWith(sent: [...state.sent, m]);
   }
@@ -288,7 +378,7 @@ class Outbox extends Notifier<OutboxState> {
           state = state.copyWith(pending: state.pending.skip(1).toList(), refused: [...state.refused, item.refused(err.code)]);
         }
         await _save();
-        if (item.photo != null) await ref.read(outboxStoreProvider).dropPhoto(item.photo!);
+        if (item.file != null) await ref.read(outboxStoreProvider).dropFile(item.file!);
       }
     } finally {
       state = state.copyWith(sending: false);

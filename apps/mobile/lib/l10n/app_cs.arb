@@ -142,5 +142,36 @@
   "errCameraUnavailable": "Fotoaparát není k dispozici.",
   "errPhotoLost": "Fotka se v telefonu ztratila. Vyfoťte ji znovu.",
   "errUnsupportedMedia": "Tohle není fotka z fotoaparátu.",
-  "errFileTooLarge": "Fotka je moc velká."
+  "errFileTooLarge": "Fotka je moc velká.",
+  "diaryTitle": "Zápis",
+  "diaryOpen": "Zápis",
+  "percentAsk": "Kolik je hotovo?",
+  "percentDone": "Hotovo {percent} %",
+  "@percentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "recordStart": "Nahrát poznámku",
+  "recordStop": "Zastavit nahrávání",
+  "voiceNotes": "{count, plural, =0{Žádná hlasová poznámka} =1{1 hlasová poznámka} few{{count} hlasové poznámky} other{{count} hlasových poznámek}}",
+  "@voiceNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diaryNote": "Poznámka",
+  "diaryMaterial": "Materiál",
+  "closeNeeds": "K uzavření jsou potřeba 2 fotky před, 2 po a kolik je hotovo.",
+  "diaryClosed": "Zápis je uzavřený.",
+  "diaryClose": "Uzavřít zápis",
+  "voiceLabel": "Hlasová poznámka",
+  "errMicrophoneDenied": "Povolte mikrofon v nastavení telefonu.",
+  "errDiaryIncomplete": "K uzavření chybí fotky nebo kolik je hotovo.",
+  "errDiaryClosed": "Zápis už je uzavřený.",
+  "save": "Uložit"
 }

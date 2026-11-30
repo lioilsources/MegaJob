@@ -6,6 +6,7 @@ import 'app.dart';
 import 'camera.dart';
 import 'locator.dart';
 import 'outbox.dart';
+import 'recorder.dart';
 import 'repository.dart';
 
 String statusLabel(AppLocalizations t, api.ShiftStatus s) => switch (s.value) {
@@ -31,7 +32,7 @@ Color statusColor(api.ShiftStatus s) => switch (s.value) {
 String errorText(AppLocalizations t, Object e) => codeText(
     t,
     switch (e) {
-      LocationError(:final code) || CameraError(:final code) => code,
+      LocationError(:final code) || CameraError(:final code) || RecorderError(:final code) => code,
       _ => AppError.from(e).code,
     });
 
@@ -56,6 +57,9 @@ String codeText(AppLocalizations t, String code) => switch (code) {
       'photo_lost' => t.errPhotoLost,
       'unsupported_media' => t.errUnsupportedMedia,
       'file_too_large' => t.errFileTooLarge,
+      'microphone_denied' => t.errMicrophoneDenied,
+      'diary_incomplete' => t.errDiaryIncomplete,
+      'diary_closed' => t.errDiaryClosed,
       _ => t.errGeneric,
     };
 
@@ -76,5 +80,9 @@ String photoLabel(AppLocalizations t, api.MediaKind k) => switch (k.value) {
     };
 
 /// What a queued item is, for the queue banner.
-String itemLabel(AppLocalizations t, OutboxItem e) =>
-    e.mediaKind != null ? photoLabel(t, e.mediaKind!) : presenceLabel(t, e.kind!);
+String itemLabel(AppLocalizations t, OutboxItem e) => switch (e) {
+      OutboxItem(:final mediaKind?) => photoLabel(t, mediaKind),
+      OutboxItem(:final kind?) => presenceLabel(t, kind),
+      OutboxItem(voice: true) => t.voiceLabel,
+      _ => t.diaryTitle,
+    };

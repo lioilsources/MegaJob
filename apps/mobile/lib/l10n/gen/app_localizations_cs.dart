@@ -289,4 +289,69 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get errFileTooLarge => 'Fotka je moc velká.';
+
+  @override
+  String get diaryTitle => 'Zápis';
+
+  @override
+  String get diaryOpen => 'Zápis';
+
+  @override
+  String get percentAsk => 'Kolik je hotovo?';
+
+  @override
+  String percentDone(int percent) {
+    return 'Hotovo $percent %';
+  }
+
+  @override
+  String get recordStart => 'Nahrát poznámku';
+
+  @override
+  String get recordStop => 'Zastavit nahrávání';
+
+  @override
+  String voiceNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hlasových poznámek',
+      few: '$count hlasové poznámky',
+      one: '1 hlasová poznámka',
+      zero: 'Žádná hlasová poznámka',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diaryNote => 'Poznámka';
+
+  @override
+  String get diaryMaterial => 'Materiál';
+
+  @override
+  String get closeNeeds =>
+      'K uzavření jsou potřeba 2 fotky před, 2 po a kolik je hotovo.';
+
+  @override
+  String get diaryClosed => 'Zápis je uzavřený.';
+
+  @override
+  String get diaryClose => 'Uzavřít zápis';
+
+  @override
+  String get voiceLabel => 'Hlasová poznámka';
+
+  @override
+  String get errMicrophoneDenied => 'Povolte mikrofon v nastavení telefonu.';
+
+  @override
+  String get errDiaryIncomplete =>
+      'K uzavření chybí fotky nebo kolik je hotovo.';
+
+  @override
+  String get errDiaryClosed => 'Zápis už je uzavřený.';
+
+  @override
+  String get save => 'Uložit';
 }

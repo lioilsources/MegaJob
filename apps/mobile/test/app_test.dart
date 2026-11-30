@@ -8,6 +8,7 @@ import 'package:megajob/src/app.dart';
 import 'package:megajob/src/camera.dart';
 import 'package:megajob/src/locator.dart';
 import 'package:megajob/src/outbox.dart';
+import 'package:megajob/src/recorder.dart';
 import 'package:megajob/src/repository.dart';
 import 'package:megajob/src/session.dart';
 import 'package:megajob_api/api.dart' as api;
@@ -138,6 +139,46 @@ class FakeRepo implements CraftRepository {
         lateSync: false);
   }
 
+  /// Voice notes and diary writes the server stored, by Idempotency-Key.
+  final voices = <String, int>{};
+  final writes = <String, api.DiaryWrite>{};
+
+  @override
+  Future<api.VoiceNote> voice(String shiftId, String key, DateTime capturedAt, List<int> m4a, {int? durationMs}) async {
+    if (offline) throw AppError(0, 'offline');
+    sent.add('voice $key');
+    voices.putIfAbsent(key, () => m4a.length);
+    return api.VoiceNote(
+        id: 'v-$key',
+        shiftId: shiftId,
+        capturedAt: capturedAt,
+        receivedAt: capturedAt,
+        durationMs: durationMs,
+        bytes: m4a.length,
+        lateSync: false,
+        transcriptStatus: api.TranscriptStatus.pending);
+  }
+
+  @override
+  Future<api.DiaryEntry> diary(String shiftId, String key, api.DiaryWrite w) async {
+    if (offline) throw AppError(0, 'offline');
+    sent.add('diary $key');
+    writes.putIfAbsent(key, () => w);
+    return api.DiaryEntry(
+        shiftId: shiftId,
+        plannedDate: DateTime.utc(2026, 12, 3),
+        memberName: 'Petr',
+        percentDone: w.percentDone,
+        note: w.note ?? '',
+        material: w.material ?? '',
+        tasksDone: w.tasksDone,
+        capturedAt: w.capturedAt,
+        closedAt: w.close == true ? w.capturedAt : null,
+        photosBefore: 2,
+        photosAfter: 2,
+        voiceNotes: []);
+  }
+
   @override
   Future<api.Privacy> privacy() async =>
       api.Privacy(busyVisibleToMyCoordinators: busyVisible, shareAvailabilityNetwork: false);
@@ -164,6 +205,14 @@ class FakeCamera implements Camera {
   Future<Uint8List?> take() async => Uint8List.fromList([0xff, 0xd8, ++shots, 0xff, 0xd9]);
 }
 
+class FakeRecorder implements Recorder {
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<Recording?> stop() async => Recording(Uint8List.fromList([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]), 4200);
+}
+
 /// The phone's clock in tests: the morning of the shift day (3 Dec 2026).
 DateTime clock = DateTime(2026, 12, 3, 8);
 
@@ -179,6 +228,7 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
       outboxRetryProvider.overrideWithValue(null),
       locatorProvider.overrideWithValue(locator ?? FakeLocator()),
       cameraProvider.overrideWithValue(camera ?? FakeCamera()),
+      recorderProvider.overrideWithValue(FakeRecorder()),
       clockProvider.overrideWithValue(() => clock),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
@@ -370,7 +420,7 @@ void main() {
     }
     expect(find.text('Fotky před: 2 · po: 0'), findsOneWidget);
     expect(store.items.map((e) => e.mediaKind?.value ?? e.kind!.value), ['check_in', 'before', 'before']);
-    expect(store.photos, hasLength(2), reason: 'the photos survive a restart');
+    expect(store.files, hasLength(2), reason: 'the photos survive a restart');
 
     repo.offline = false;
     await ref(tester).read(outboxProvider.notifier).flush();
@@ -378,7 +428,7 @@ void main() {
     expect(repo.sent.map((e) => e.split(' ').first), ['check_in', 'before', 'before'], reason: 'in capture order');
     expect(repo.photos, hasLength(2));
     expect(store.items, isEmpty);
-    expect(store.photos, isEmpty, reason: 'a sent photo leaves the phone');
+    expect(store.files, isEmpty, reason: 'a sent photo leaves the phone');
     expect(find.text('Fotky před: 2 · po: 0'), findsOneWidget);
   });
 
@@ -392,13 +442,72 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('photo-after')));
     await tester.tap(find.byKey(const Key('photo-after')));
     await tester.pumpAndSettle();
-    expect(store.photos, isEmpty);
+    expect(store.files, isEmpty);
     expect(store.items.single.error, 'shift_not_today');
-    expect(store.items.single.photo, isNull);
+    expect(store.items.single.file, isNull);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     expect(find.textContaining('Fotka po'), findsOneWidget);
     expect(find.textContaining('Šichta není dnes.'), findsOneWidget);
+  });
+
+  testWidgets('A7: the entry closes only with two photos before, two after and the percent', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final repo = await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)]);
+    repo.offline = true;
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    for (final k in ['photo-before', 'photo-before', 'photo-after']) {
+      await tap(k);
+    }
+    await tap('diary');
+    // A voice note right away, kept as sound.
+    await tap('record');
+    await tap('record');
+    expect(find.text('1 hlasová poznámka'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('diary-note')), 'Penetrace hotová');
+    await tester.ensureVisible(find.text('Penetrace'));
+    await tester.tap(find.text('Penetrace'));
+    await tester.pumpAndSettle();
+    Finder list() => find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+    Future<FilledButton> close() async {
+      await tester.scrollUntilVisible(find.byKey(const Key('diary-close')), 200, scrollable: list());
+      return tester.widget<FilledButton>(find.byKey(const Key('diary-close')));
+    }
+
+    expect((await close()).onPressed, isNull, reason: 'one photo after and no percent');
+    await tester.scrollUntilVisible(find.byKey(const Key('percent')), -200, scrollable: list());
+    await tester.drag(find.byKey(const Key('percent')), const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect((await close()).onPressed, isNull, reason: 'still one photo after');
+    await tap('diary-save');
+    await tap('photo-after');
+    await tap('diary');
+    expect(find.text('Penetrace hotová'), findsOneWidget, reason: 'the draft comes back');
+    expect((await close()).onPressed, isNotNull);
+    await tap('diary-close');
+
+    // All of it waited for signal and goes in the order it was made, once.
+    repo.offline = false;
+    await ref(tester).read(outboxProvider.notifier).flush();
+    await tester.pumpAndSettle();
+    expect(repo.sent.map((e) => e.split(' ').first),
+        ['before', 'before', 'after', 'voice', 'diary', 'after', 'diary']);
+    final last = repo.writes.values.last;
+    expect(last.close, isTrue);
+    expect(last.note, 'Penetrace hotová');
+    expect(last.tasksDone, ['Penetrace']);
+    expect(last.percentDone, greaterThan(0));
+    expect(repo.voices, hasLength(1));
+    await tap('diary');
+    expect(find.byKey(const Key('diary-closed')), findsOneWidget);
+    expect(find.byKey(const Key('diary-close')), findsNothing);
   });
 }
 

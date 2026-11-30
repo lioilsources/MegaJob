@@ -52,6 +52,12 @@ abstract class CraftRepository {
 
   /// Sends one queued photo from the camera.
   Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg);
+
+  /// Sends one queued voice note (AAC in MP4).
+  Future<api.VoiceNote> voice(String shiftId, String key, DateTime capturedAt, List<int> m4a, {int? durationMs});
+
+  /// Sends one queued diary write.
+  Future<api.DiaryEntry> diary(String shiftId, String key, api.DiaryWrite write);
 }
 
 /// [CraftRepository] over the generated client. Every write sends a fresh
@@ -125,6 +131,16 @@ class ApiCraftRepository implements CraftRepository {
   Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg) =>
       _call(() => api.CraftsmanApi(client).uploadMedia(
           shiftId, key, MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'), kind, capturedAt.toUtc()));
+
+  @override
+  Future<api.VoiceNote> voice(String shiftId, String key, DateTime capturedAt, List<int> m4a, {int? durationMs}) =>
+      _call(() => api.CraftsmanApi(client).uploadVoiceNote(
+          shiftId, key, MultipartFile.fromBytes('file', m4a, filename: 'note.m4a'), capturedAt.toUtc(),
+          durationMs: durationMs));
+
+  @override
+  Future<api.DiaryEntry> diary(String shiftId, String key, api.DiaryWrite write) =>
+      _call(() => api.CraftsmanApi(client).writeDiary(shiftId, key, write));
 }
 
 final repositoryProvider = Provider<CraftRepository>((ref) {

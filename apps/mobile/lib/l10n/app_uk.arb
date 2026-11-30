@@ -97,5 +97,22 @@
   "errCameraUnavailable": "Камера недоступна.",
   "errPhotoLost": "Фото в телефоні загубилося. Сфотографуйте ще раз.",
   "errUnsupportedMedia": "Це не фото з камери.",
-  "errFileTooLarge": "Фото завелике."
+  "errFileTooLarge": "Фото завелике.",
+  "diaryTitle": "Запис",
+  "diaryOpen": "Запис",
+  "percentAsk": "Скільки готово?",
+  "percentDone": "Готово {percent} %",
+  "recordStart": "Записати нотатку",
+  "recordStop": "Зупинити запис",
+  "voiceNotes": "{count, plural, =0{Немає голосових нотаток} =1{1 голосова нотатка} few{{count} голосові нотатки} other{{count} голосових нотаток}}",
+  "diaryNote": "Нотатка",
+  "diaryMaterial": "Матеріал",
+  "closeNeeds": "Щоб закрити, потрібні 2 фото до, 2 після і скільки готово.",
+  "diaryClosed": "Запис закрито.",
+  "diaryClose": "Закрити запис",
+  "voiceLabel": "Голосова нотатка",
+  "errMicrophoneDenied": "Дозвольте мікрофон у налаштуваннях телефону.",
+  "errDiaryIncomplete": "Щоб закрити, бракує фото або скільки готово.",
+  "errDiaryClosed": "Запис уже закрито.",
+  "save": "Зберегти"
 }

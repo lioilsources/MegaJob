@@ -97,5 +97,22 @@
   "errCameraUnavailable": "The camera is not available.",
   "errPhotoLost": "The photo was lost on the phone. Please take it again.",
   "errUnsupportedMedia": "This is not a photo from the camera.",
-  "errFileTooLarge": "The photo is too large."
+  "errFileTooLarge": "The photo is too large.",
+  "diaryTitle": "Diary entry",
+  "diaryOpen": "Diary entry",
+  "percentAsk": "How much is done?",
+  "percentDone": "{percent} % done",
+  "recordStart": "Record a note",
+  "recordStop": "Stop recording",
+  "voiceNotes": "{count, plural, =0{No voice notes} =1{1 voice note} other{{count} voice notes}}",
+  "diaryNote": "Note",
+  "diaryMaterial": "Material",
+  "closeNeeds": "To close it you need 2 photos before, 2 after and how much is done.",
+  "diaryClosed": "The entry is closed.",
+  "diaryClose": "Close the entry",
+  "voiceLabel": "Voice note",
+  "errMicrophoneDenied": "Allow the microphone in the phone's settings.",
+  "errDiaryIncomplete": "Photos or the percent done are missing.",
+  "errDiaryClosed": "The entry is already closed.",
+  "save": "Save"
 }

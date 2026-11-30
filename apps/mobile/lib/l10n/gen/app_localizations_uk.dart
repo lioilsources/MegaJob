@@ -291,4 +291,70 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get errFileTooLarge => 'Фото завелике.';
+
+  @override
+  String get diaryTitle => 'Запис';
+
+  @override
+  String get diaryOpen => 'Запис';
+
+  @override
+  String get percentAsk => 'Скільки готово?';
+
+  @override
+  String percentDone(int percent) {
+    return 'Готово $percent %';
+  }
+
+  @override
+  String get recordStart => 'Записати нотатку';
+
+  @override
+  String get recordStop => 'Зупинити запис';
+
+  @override
+  String voiceNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count голосових нотаток',
+      few: '$count голосові нотатки',
+      one: '1 голосова нотатка',
+      zero: 'Немає голосових нотаток',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diaryNote => 'Нотатка';
+
+  @override
+  String get diaryMaterial => 'Матеріал';
+
+  @override
+  String get closeNeeds =>
+      'Щоб закрити, потрібні 2 фото до, 2 після і скільки готово.';
+
+  @override
+  String get diaryClosed => 'Запис закрито.';
+
+  @override
+  String get diaryClose => 'Закрити запис';
+
+  @override
+  String get voiceLabel => 'Голосова нотатка';
+
+  @override
+  String get errMicrophoneDenied =>
+      'Дозвольте мікрофон у налаштуваннях телефону.';
+
+  @override
+  String get errDiaryIncomplete =>
+      'Щоб закрити, бракує фото або скільки готово.';
+
+  @override
+  String get errDiaryClosed => 'Запис уже закрито.';
+
+  @override
+  String get save => 'Зберегти';
 }
