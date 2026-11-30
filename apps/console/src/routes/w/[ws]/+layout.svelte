@@ -6,6 +6,7 @@
 	const base = $derived(`/w/${data.ws.id}`);
 	const tabs = $derived([
 		{ href: base, label: m.nav_projects() },
+		{ href: `${base}/board`, label: m.nav_board() },
 		{ href: `${base}/network`, label: m.nav_network() },
 		{ href: `${base}/sites`, label: m.nav_sites() }
 	]);

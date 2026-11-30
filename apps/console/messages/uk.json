@@ -168,5 +168,19 @@
 	"diary_tasks": "Виконано: {tasks}",
 	"diary_photos": "Фото до {before}, після {after}",
 	"transcript_pending": "Розшифровка очікує",
-	"transcript_failed": "Розшифрувати не вдалося, прослухайте запис"
+	"transcript_failed": "Розшифрувати не вдалося, прослухайте запис",
+	"nav_board": "Дошка",
+	"board_empty": "На цей день немає змін.",
+	"board_late": "Не прийшов і через 20 хвилин після початку",
+	"board_in": "На місці з {time}",
+	"board_out": "{from}–{to}",
+	"board_alerts": "Попередження",
+	"board_read": "Позначити як прочитане",
+	"alert_shift_late": "{member}: немає приходу 20 хвилин після {time}",
+	"alert_presence_unverified": "{member}: прихід поза будмайданчиком",
+	"alert_media_match": "{member}: фото збігається з фото іншої зміни",
+	"alert_shift_released": "{member} звільнив зміну",
+	"alert_other": "{member}: {type}",
+	"board_refresh": "Оновлюється само кожні 15 с.",
+	"alert_shift_declined": "{member} відмовився від зміни"
 }

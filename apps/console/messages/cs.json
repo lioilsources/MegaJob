@@ -168,5 +168,19 @@
 	"diary_tasks": "Splněno: {tasks}",
 	"diary_photos": "Fotky před {before}, po {after}",
 	"transcript_pending": "Přepis čeká",
-	"transcript_failed": "Přepis se nepodařil, poslechněte si nahrávku"
+	"transcript_failed": "Přepis se nepodařil, poslechněte si nahrávku",
+	"nav_board": "Nástěnka",
+	"board_empty": "Na tento den nejsou žádné šichty.",
+	"board_late": "Nepřišel ani 20 minut po začátku",
+	"board_in": "Na místě od {time}",
+	"board_out": "{from}–{to}",
+	"board_alerts": "Upozornění",
+	"board_read": "Označit jako přečtené",
+	"alert_shift_late": "{member}: bez příchodu 20 minut po {time}",
+	"alert_presence_unverified": "{member}: příchod mimo místo stavby",
+	"alert_media_match": "{member}: fotka se shoduje s fotkou jiné šichty",
+	"alert_shift_released": "{member} uvolnil šichtu",
+	"alert_other": "{member}: {type}",
+	"board_refresh": "Obnovuje se samo každých 15 s.",
+	"alert_shift_declined": "{member} odmítl šichtu"
 }

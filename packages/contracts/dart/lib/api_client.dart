@@ -184,6 +184,10 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Address':
           return Address.fromJson(value);
+        case 'Board':
+          return Board.fromJson(value);
+        case 'BoardShift':
+          return BoardShift.fromJson(value);
         case 'BusySlot':
           return BusySlot.fromJson(value);
         case 'ContactInvite':

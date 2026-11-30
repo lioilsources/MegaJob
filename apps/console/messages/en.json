@@ -168,5 +168,19 @@
 	"diary_tasks": "Done: {tasks}",
 	"diary_photos": "Photos before {before}, after {after}",
 	"transcript_pending": "Transcript pending",
-	"transcript_failed": "No transcript, listen to the recording"
+	"transcript_failed": "No transcript, listen to the recording",
+	"nav_board": "Board",
+	"board_empty": "No shifts on this day.",
+	"board_late": "Not arrived 20 minutes after the start",
+	"board_in": "On site since {time}",
+	"board_out": "{from}–{to}",
+	"board_alerts": "Alerts",
+	"board_read": "Mark as read",
+	"alert_shift_late": "{member}: no arrival 20 minutes after {time}",
+	"alert_presence_unverified": "{member}: arrival away from the site",
+	"alert_media_match": "{member}: a photo matches one of another shift",
+	"alert_shift_released": "{member} released the shift",
+	"alert_other": "{member}: {type}",
+	"board_refresh": "Refreshes itself every 15 s.",
+	"alert_shift_declined": "{member} declined the shift"
 }
