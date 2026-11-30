@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "apps/console",
     "packages/contracts"
   ],
   "engines": {
@@ -10,7 +11,10 @@
   },
   "scripts": {
     "gen": "npm run gen -w @megajob/contracts",
-    "check": "npm run check -w @megajob/contracts"
+    "check": "npm run check -w @megajob/contracts && npm run check -w console",
+    "test": "npm run test -w console",
+    "dev:console": "npm run dev -w console",
+    "build": "npm run build -w console"
   },
   "overrides": {
     "openapi-typescript": {

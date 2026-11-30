@@ -18,6 +18,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 ## Mapa
 - `packages/contracts/openapi.yaml`: zdroj pravdy API; `ts/` a `dart/` jsou generované klienty.
 - `services/api/`: Go (chi, pgx, oapi-codegen), `cmd/{api,migrate}`.
+- `apps/console`: konzole koordinátora (SvelteKit 3, paraglide cs/uk/en v `messages/`); volá API jen ze serveru, token v HttpOnly cookie.
 - `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
 - `services/api/queries` → sqlc → `internal/db` (generované, needitovat).

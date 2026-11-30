@@ -2,7 +2,7 @@
 
 Nástroj pro koordinátory rekonstrukcí. Koordinátor má osnovu zakázky, nabízí šichty svým řemeslníkům a vede deník s fotkami. Přítomnost na stavbě se ověří bez sledování. Zákazník vidí na dálku, kdo je na místě a co se udělalo.
 
-Stav: Fáze 1, přírůstek 1.1 (kostra). Popis produktu: [olin.now/megajob](https://olin.now/megajob.html). Plán: `Prompts/01-MEGAJOB_PLAN.md`.
+Stav: Fáze 1, přírůstek 1.4 (konzole koordinátora: síť, místa, zakázky, kontakty zákazníka, osnova, šichty). Popis produktu: [olin.now/megajob](https://olin.now/megajob.html). Plán: `Prompts/01-MEGAJOB_PLAN.md`.
 
 ## Spuštění
 
@@ -13,6 +13,7 @@ make setup
 cp .env.example .env      # DATABASE_URL atd.
 make migrate
 make api                  # GET http://localhost:8080/v1/health
+make console              # konzole na http://localhost:5173 (API_URL)
 ```
 
 ## Vývoj
