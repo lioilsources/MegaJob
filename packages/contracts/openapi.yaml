@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.10.0
+  version: 0.11.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -1046,6 +1046,122 @@ paths:
           description: The image.
           content:
             image/jpeg:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/voice:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: uploadVoiceNote
+      summary: Upload a voice note recorded in the app during the shift
+      description: |
+        The recording is kept at once as sound; a transcript follows later
+        from the worker, and its absence never blocks anything (A7).
+        Repeating an Idempotency-Key answers the stored note.
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VoiceUpload"
+      responses:
+        "200":
+          description: The stored note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceNote"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/diary:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: writeDiary
+      summary: Write the shift's diary entry, or close it
+      description: |
+        One entry per shift. A write older than the stored one changes
+        nothing. Closing needs two photos before, two after and the percent
+        done (A7); a closed entry no longer changes.
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiaryWrite"
+      responses:
+        "200":
+          description: The entry as stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiaryEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/diary:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listDiary
+      summary: Diary entries of a job, one per shift
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DiaryEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/voice/{voice}/content:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: voice
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getVoiceContent
+      summary: The recording itself
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The recording (AAC in MP4).
+          content:
+            audio/mp4:
               schema:
                 type: string
                 format: binary
@@ -2164,6 +2280,113 @@ components:
           type: string
         match:
           $ref: "#/components/schemas/MediaMatch"
+    VoiceUpload:
+      type: object
+      required: [file, captured_at]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: AAC in an MP4 container (m4a), at most 10 MB.
+        captured_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+          minimum: 0
+          maximum: 3600000
+    TranscriptStatus:
+      type: string
+      enum: [pending, done, failed]
+    VoiceNote:
+      type: object
+      required: [id, shift_id, captured_at, received_at, bytes, late_sync, transcript_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        captured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+        bytes:
+          type: integer
+        late_sync:
+          type: boolean
+        transcript_status:
+          $ref: "#/components/schemas/TranscriptStatus"
+        transcript:
+          type: string
+    DiaryWrite:
+      type: object
+      required: [captured_at]
+      properties:
+        percent_done:
+          type: integer
+          minimum: 0
+          maximum: 100
+        note:
+          type: string
+          maxLength: 4000
+        material:
+          type: string
+          maxLength: 2000
+        tasks_done:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 200
+        captured_at:
+          type: string
+          format: date-time
+        close:
+          type: boolean
+          description: Close the entry; needs two photos before, two after and the percent done (A7).
+    DiaryEntry:
+      type: object
+      required: [shift_id, planned_date, member_name, note, material, tasks_done, photos_before, photos_after,
+        voice_notes]
+      properties:
+        shift_id:
+          type: string
+          format: uuid
+        planned_date:
+          type: string
+          format: date
+        member_name:
+          type: string
+        percent_done:
+          type: integer
+        note:
+          type: string
+        material:
+          type: string
+        tasks_done:
+          type: array
+          items:
+            type: string
+        captured_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+        photos_before:
+          type: integer
+        photos_after:
+          type: integer
+        voice_notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoiceNote"
     Privacy:
       type: object
       required: [busy_visible_to_my_coordinators, share_availability_network]

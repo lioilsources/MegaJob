@@ -46,6 +46,8 @@ part 'model/contact_notify.dart';
 part 'model/contact_role.dart';
 part 'model/craft_shift.dart';
 part 'model/customer_project.dart';
+part 'model/diary_entry.dart';
+part 'model/diary_write.dart';
 part 'model/distance_bucket.dart';
 part 'model/health.dart';
 part 'model/invite.dart';
@@ -97,6 +99,8 @@ part 'model/site_create.dart';
 part 'model/site_patch.dart';
 part 'model/trade_tag.dart';
 part 'model/trade_tag_create.dart';
+part 'model/transcript_status.dart';
+part 'model/voice_note.dart';
 part 'model/workspace_create.dart';
 part 'model/workspace_role.dart';
 

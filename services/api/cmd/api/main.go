@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,7 +12,6 @@ import (
 	"time"
 
 	"github.com/lioilsources/ol1n_platform_kit/notify"
-	"github.com/lioilsources/ol1n_platform_kit/storage"
 	"github.com/lioilsources/ol1n_platform_kit/tenancy"
 
 	"github.com/lioilsources/megajob/services/api/internal/api"
@@ -63,13 +61,9 @@ func run(log *slog.Logger) error {
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = cfg.PublicURL
 	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}
-	var blob storage.Blob
-	if cfg.S3Endpoint == "" {
-		log.Warn("S3_ENDPOINT is empty: photos are kept in memory and lost on restart")
-		blob = storage.NewMemory("memory://megajob")
-	} else if blob, err = storage.NewS3(storage.S3Config{Endpoint: cfg.S3Endpoint, AccessKey: cfg.S3AccessKey,
-		SecretKey: cfg.S3SecretKey, Bucket: cfg.S3Bucket, Region: cfg.S3Region, UseSSL: cfg.S3UseSSL}); err != nil {
-		return fmt.Errorf("storage: %w", err)
+	blob, err := cfg.Blob(log)
+	if err != nil {
+		return err
 	}
 	projectsSvc := &projects.Service{Pool: pool, Now: time.Now}
 	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc, Workspaces: wsSvc,

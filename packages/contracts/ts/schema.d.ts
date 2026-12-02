@@ -712,6 +712,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shifts/{shift}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a voice note recorded in the app during the shift
+         * @description The recording is kept at once as sound; a transcript follows later
+         *     from the worker, and its absence never blocks anything (A7).
+         *     Repeating an Idempotency-Key answers the stored note.
+         */
+        post: operations["uploadVoiceNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write the shift's diary entry, or close it
+         * @description One entry per shift. A write older than the stored one changes
+         *     nothing. Closing needs two photos before, two after and the percent
+         *     done (A7); a closed entry no longer changes.
+         */
+        put: operations["writeDiary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Diary entries of a job, one per shift */
+        get: operations["listDiary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/voice/{voice}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                voice: string;
+            };
+            cookie?: never;
+        };
+        /** The recording itself */
+        get: operations["getVoiceContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1340,6 +1428,61 @@ export interface components {
             late_sync: boolean;
             member_name: string;
             match?: components["schemas"]["MediaMatch"];
+        };
+        VoiceUpload: {
+            /**
+             * Format: binary
+             * @description AAC in an MP4 container (m4a), at most 10 MB.
+             */
+            file: string;
+            /** Format: date-time */
+            captured_at: string;
+            duration_ms?: number;
+        };
+        /** @enum {string} */
+        TranscriptStatus: "pending" | "done" | "failed";
+        VoiceNote: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            duration_ms?: number;
+            bytes: number;
+            late_sync: boolean;
+            transcript_status: components["schemas"]["TranscriptStatus"];
+            transcript?: string;
+        };
+        DiaryWrite: {
+            percent_done?: number;
+            note?: string;
+            material?: string;
+            tasks_done?: string[];
+            /** Format: date-time */
+            captured_at: string;
+            /** @description Close the entry; needs two photos before, two after and the percent done (A7). */
+            close?: boolean;
+        };
+        DiaryEntry: {
+            /** Format: uuid */
+            shift_id: string;
+            /** Format: date */
+            planned_date: string;
+            member_name: string;
+            percent_done?: number;
+            note: string;
+            material: string;
+            tasks_done: string[];
+            /** Format: date-time */
+            captured_at?: string;
+            /** Format: date-time */
+            closed_at?: string;
+            photos_before: number;
+            photos_after: number;
+            voice_notes: components["schemas"]["VoiceNote"][];
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -2579,6 +2722,114 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadVoiceNote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["VoiceUpload"];
+            };
+        };
+        responses: {
+            /** @description The stored note. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceNote"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeDiary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiaryWrite"];
+            };
+        };
+        responses: {
+            /** @description The entry as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryEntry"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDiary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryEntry"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVoiceContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                voice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recording (AAC in MP4). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mp4": string;
                 };
             };
             default: components["responses"]["Problem"];

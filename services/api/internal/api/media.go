@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -16,6 +17,58 @@ import (
 // maxBody bounds every request body: a photo and its form fields.
 const maxBody = craft.MaxPhotoBytes + 1<<20
 
+// form is an upload: a file, its capture time and small text fields.
+type form struct {
+	file   []byte
+	at     time.Time
+	fields map[string]string
+}
+
+// readForm reads a multipart upload with a file of at most max bytes (one
+// more is read so the service can refuse it), captured_at and the named
+// fields, all required.
+func readForm(r *multipart.Reader, max int, names ...string) (form, *gen.Problem) {
+	f := form{fields: map[string]string{}}
+	var file, at bool
+	for {
+		part, err := r.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return f, bodyProblem(err)
+		}
+		switch name := part.FormName(); name {
+		case "file":
+			b, err := io.ReadAll(io.LimitReader(part, int64(max)+1))
+			if err != nil {
+				return f, bodyProblem(err)
+			}
+			f.file, file = b, true
+		case "captured_at":
+			b, _ := io.ReadAll(io.LimitReader(part, 64))
+			t, err := time.Parse(time.RFC3339Nano, string(bytes.TrimSpace(b)))
+			if err != nil {
+				return f, problem(http.StatusBadRequest, "invalid_captured_at", "")
+			}
+			f.at, at = t, true
+		default:
+			b, _ := io.ReadAll(io.LimitReader(part, 64))
+			f.fields[name] = string(bytes.TrimSpace(b))
+		}
+		_ = part.Close()
+	}
+	if !file || !at {
+		return f, problem(http.StatusBadRequest, "file_required", "")
+	}
+	for _, n := range names {
+		if _, ok := f.fields[n]; !ok {
+			return f, problem(http.StatusBadRequest, "file_required", "")
+		}
+	}
+	return f, nil
+}
+
 // UploadMedia implements POST /v1/shifts/{shift}/media.
 func (s *Server) UploadMedia(ctx context.Context, req gen.UploadMediaRequestObject) (gen.UploadMediaResponseObject, error) {
 	fail := func(p *gen.Problem) (gen.UploadMediaResponseObject, error) {
@@ -25,39 +78,11 @@ func (s *Server) UploadMedia(ctx context.Context, req gen.UploadMediaRequestObje
 	if pr != nil {
 		return fail(pr)
 	}
-	var p craft.Photo
-	var seen struct{ file, kind, at bool }
-	for {
-		part, err := req.Body.NextPart()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return fail(bodyProblem(err))
-		}
-		switch part.FormName() {
-		case "file":
-			b, err := io.ReadAll(io.LimitReader(part, craft.MaxPhotoBytes+1))
-			if err != nil {
-				return fail(bodyProblem(err))
-			}
-			p.Body, seen.file = b, true
-		case "kind":
-			b, _ := io.ReadAll(io.LimitReader(part, 64))
-			p.Kind, seen.kind = string(bytes.TrimSpace(b)), true
-		case "captured_at":
-			b, _ := io.ReadAll(io.LimitReader(part, 64))
-			t, err := time.Parse(time.RFC3339Nano, string(bytes.TrimSpace(b)))
-			if err != nil {
-				return fail(problem(http.StatusBadRequest, "invalid_captured_at", ""))
-			}
-			p.CapturedAt, seen.at = t, true
-		}
-		_ = part.Close()
+	f, pr := readForm(req.Body, craft.MaxPhotoBytes, "kind")
+	if pr != nil {
+		return fail(pr)
 	}
-	if !seen.file || !seen.kind || !seen.at {
-		return fail(problem(http.StatusBadRequest, "file_required", ""))
-	}
+	p := craft.Photo{Kind: f.fields["kind"], CapturedAt: f.at, Body: f.file}
 	x, err := s.Craft.UploadMedia(ctx, uid, req.Shift, req.Params.IdempotencyKey, p)
 	if pr := s.problem(err); pr != nil {
 		return fail(pr)

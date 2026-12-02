@@ -1,6 +1,6 @@
-// Package media holds the photos of shifts (increment 1.7): fingerprints
-// (sha256 and a perceptual hash) and what a workspace sees of them.
-package media
+// Package phash fingerprints photos of shifts (increment 1.7): a sha256 of
+// the bytes and a perceptual hash that survives re-encoding (A6).
+package phash
 
 import (
 	"bytes"

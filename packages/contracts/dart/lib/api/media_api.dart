@@ -74,6 +74,125 @@ class MediaApi {
     return null;
   }
 
+  /// The recording itself
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] voice (required):
+  Future<Response> getVoiceContentWithHttpInfo(String ws, String voice,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/voice/{voice}/content'
+      .replaceAll('{ws}', ws)
+      .replaceAll('{voice}', voice);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// The recording itself
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] voice (required):
+  Future<MultipartFile?> getVoiceContent(String ws, String voice,) async {
+    final response = await getVoiceContentWithHttpInfo(ws, voice,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
+  }
+
+  /// Diary entries of a job, one per shift
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] project (required):
+  Future<Response> listDiaryWithHttpInfo(String ws, String project,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/projects/{project}/diary'
+      .replaceAll('{ws}', ws)
+      .replaceAll('{project}', project);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Diary entries of a job, one per shift
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] project (required):
+  Future<List<DiaryEntry>?> listDiary(String ws, String project,) async {
+    final response = await listDiaryWithHttpInfo(ws, project,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<DiaryEntry>') as List)
+        .cast<DiaryEntry>()
+        .toList(growable: false);
+
+    }
+    return null;
+  }
+
   /// Photos of a job, with matches to other jobs (A6)
   ///
   /// Note: This method returns the HTTP [Response].

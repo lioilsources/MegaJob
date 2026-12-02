@@ -196,6 +196,10 @@ class ApiClient {
           return CraftShift.fromJson(value);
         case 'CustomerProject':
           return CustomerProject.fromJson(value);
+        case 'DiaryEntry':
+          return DiaryEntry.fromJson(value);
+        case 'DiaryWrite':
+          return DiaryWrite.fromJson(value);
         case 'DistanceBucket':
           return DistanceBucketTypeTransformer().decode(value);
         case 'Health':
@@ -298,6 +302,10 @@ class ApiClient {
           return TradeTag.fromJson(value);
         case 'TradeTagCreate':
           return TradeTagCreate.fromJson(value);
+        case 'TranscriptStatus':
+          return TranscriptStatusTypeTransformer().decode(value);
+        case 'VoiceNote':
+          return VoiceNote.fromJson(value);
         case 'WorkspaceCreate':
           return WorkspaceCreate.fromJson(value);
         case 'WorkspaceRole':
