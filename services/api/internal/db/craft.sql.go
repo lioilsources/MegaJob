@@ -284,7 +284,8 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 }
 
 const lockCraftShift = `-- name: LockCraftShift :one
-SELECT s.id, s.org_id, s.project_id, s.status, s.planned_date, pm.display_name,
+SELECT s.id, s.org_id, s.project_id, s.status, s.planned_date, pm.display_name, pm.id AS member_id,
+       pm.user_id AS member_user_id,
        (((s.planned_date + s.window_start) AT TIME ZONE 'Europe/Prague') - make_interval(hours => o.shift_freeze_hours))::timestamptz AS freeze_at,
        ((s.planned_date + s.window_end) AT TIME ZONE 'Europe/Prague')::timestamptz AS ends_at
 FROM shifts s
@@ -301,14 +302,16 @@ type LockCraftShiftParams struct {
 }
 
 type LockCraftShiftRow struct {
-	ID          uuid.UUID
-	OrgID       uuid.UUID
-	ProjectID   uuid.UUID
-	Status      string
-	PlannedDate time.Time
-	DisplayName string
-	FreezeAt    time.Time
-	EndsAt      time.Time
+	ID           uuid.UUID
+	OrgID        uuid.UUID
+	ProjectID    uuid.UUID
+	Status       string
+	PlannedDate  time.Time
+	DisplayName  string
+	MemberID     uuid.UUID
+	MemberUserID uuid.UUID
+	FreezeAt     time.Time
+	EndsAt       time.Time
 }
 
 func (q *Queries) LockCraftShift(ctx context.Context, arg LockCraftShiftParams) (LockCraftShiftRow, error) {
@@ -321,6 +324,8 @@ func (q *Queries) LockCraftShift(ctx context.Context, arg LockCraftShiftParams) 
 		&i.Status,
 		&i.PlannedDate,
 		&i.DisplayName,
+		&i.MemberID,
+		&i.MemberUserID,
 		&i.FreezeAt,
 		&i.EndsAt,
 	)

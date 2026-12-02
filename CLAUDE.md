@@ -29,7 +29,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
 - `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.
 - `services/api/internal/shifts`: šichty nabídnuté řemeslníkům (vznik `offered`, úpravy, nové nabídnutí, zrušení s důvodem).
-- `services/api/internal/craft`: strana řemeslníka (šichty napříč prostory, Beru/Nemůžu/Uvolnit, soukromí, zámek held→firm). Řemeslník není členem prostoru: dotazy běží systémově s filtrem na volajícího. `cmd/worker` (River) spouští zámek každou minutu.
+- `services/api/internal/craft`: strana řemeslníka (šichty napříč prostory, Beru/Nemůžu/Uvolnit, soukromí, zámek held→firm). Řemeslník není členem prostoru: dotazy běží systémově s filtrem na volajícího. `cmd/worker` (River) spouští zámek každou minutu. Přítomnost (`presence.go`): okruh místa ověří PostGIS v jednom dotazu, souřadnice nejdou do DB, logu, auditu ani odpovědi; `presence_events` nemá sloupce polohy (test A4 to hlídá).
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

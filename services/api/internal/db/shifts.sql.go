@@ -38,7 +38,8 @@ const getShift = `-- name: GetShift :one
 SELECT s.id, s.project_id, s.node_id, coalesce(n.title, '')::text AS node_title, s.provider_id, s.member_id,
        coalesce(nullif(pm.display_name, ''), u.name, '')::text AS member_name, s.planned_date,
        to_char(s.window_start, 'HH24:MI')::text AS window_start, to_char(s.window_end, 'HH24:MI')::text AS window_end,
-       s.kind, s.task_summary, s.tasks, s.status, s.firm_at, s.release_reason, s.created_at
+       s.kind, s.task_summary, s.tasks, s.status, s.firm_at, s.release_reason, s.check_in_at, s.check_in_verified,
+       s.check_out_at, s.created_at
 FROM shifts s
 JOIN provider_members pm ON pm.id = s.member_id
 LEFT JOIN users u ON u.id = pm.user_id
@@ -53,23 +54,26 @@ type GetShiftParams struct {
 }
 
 type GetShiftRow struct {
-	ID            uuid.UUID
-	ProjectID     uuid.UUID
-	NodeID        *uuid.UUID
-	NodeTitle     string
-	ProviderID    uuid.UUID
-	MemberID      uuid.UUID
-	MemberName    string
-	PlannedDate   time.Time
-	WindowStart   string
-	WindowEnd     string
-	Kind          string
-	TaskSummary   string
-	Tasks         []byte
-	Status        string
-	FirmAt        *time.Time
-	ReleaseReason *string
-	CreatedAt     time.Time
+	ID              uuid.UUID
+	ProjectID       uuid.UUID
+	NodeID          *uuid.UUID
+	NodeTitle       string
+	ProviderID      uuid.UUID
+	MemberID        uuid.UUID
+	MemberName      string
+	PlannedDate     time.Time
+	WindowStart     string
+	WindowEnd       string
+	Kind            string
+	TaskSummary     string
+	Tasks           []byte
+	Status          string
+	FirmAt          *time.Time
+	ReleaseReason   *string
+	CheckInAt       *time.Time
+	CheckInVerified *bool
+	CheckOutAt      *time.Time
+	CreatedAt       time.Time
 }
 
 func (q *Queries) GetShift(ctx context.Context, arg GetShiftParams) (GetShiftRow, error) {
@@ -92,6 +96,9 @@ func (q *Queries) GetShift(ctx context.Context, arg GetShiftParams) (GetShiftRow
 		&i.Status,
 		&i.FirmAt,
 		&i.ReleaseReason,
+		&i.CheckInAt,
+		&i.CheckInVerified,
+		&i.CheckOutAt,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -144,7 +151,8 @@ const listShifts = `-- name: ListShifts :many
 SELECT s.id, s.project_id, s.node_id, coalesce(n.title, '')::text AS node_title, s.provider_id, s.member_id,
        coalesce(nullif(pm.display_name, ''), u.name, '')::text AS member_name, s.planned_date,
        to_char(s.window_start, 'HH24:MI')::text AS window_start, to_char(s.window_end, 'HH24:MI')::text AS window_end,
-       s.kind, s.task_summary, s.tasks, s.status, s.firm_at, s.release_reason, s.created_at
+       s.kind, s.task_summary, s.tasks, s.status, s.firm_at, s.release_reason, s.check_in_at, s.check_in_verified,
+       s.check_out_at, s.created_at
 FROM shifts s
 JOIN provider_members pm ON pm.id = s.member_id
 LEFT JOIN users u ON u.id = pm.user_id
@@ -159,23 +167,26 @@ type ListShiftsParams struct {
 }
 
 type ListShiftsRow struct {
-	ID            uuid.UUID
-	ProjectID     uuid.UUID
-	NodeID        *uuid.UUID
-	NodeTitle     string
-	ProviderID    uuid.UUID
-	MemberID      uuid.UUID
-	MemberName    string
-	PlannedDate   time.Time
-	WindowStart   string
-	WindowEnd     string
-	Kind          string
-	TaskSummary   string
-	Tasks         []byte
-	Status        string
-	FirmAt        *time.Time
-	ReleaseReason *string
-	CreatedAt     time.Time
+	ID              uuid.UUID
+	ProjectID       uuid.UUID
+	NodeID          *uuid.UUID
+	NodeTitle       string
+	ProviderID      uuid.UUID
+	MemberID        uuid.UUID
+	MemberName      string
+	PlannedDate     time.Time
+	WindowStart     string
+	WindowEnd       string
+	Kind            string
+	TaskSummary     string
+	Tasks           []byte
+	Status          string
+	FirmAt          *time.Time
+	ReleaseReason   *string
+	CheckInAt       *time.Time
+	CheckInVerified *bool
+	CheckOutAt      *time.Time
+	CreatedAt       time.Time
 }
 
 func (q *Queries) ListShifts(ctx context.Context, arg ListShiftsParams) ([]ListShiftsRow, error) {
@@ -204,6 +215,9 @@ func (q *Queries) ListShifts(ctx context.Context, arg ListShiftsParams) ([]ListS
 			&i.Status,
 			&i.FirmAt,
 			&i.ReleaseReason,
+			&i.CheckInAt,
+			&i.CheckInVerified,
+			&i.CheckOutAt,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

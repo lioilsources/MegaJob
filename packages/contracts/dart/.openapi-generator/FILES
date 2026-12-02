@@ -12,6 +12,7 @@ doc/CraftShift.md
 doc/CraftsmanApi.md
 doc/CustomerApi.md
 doc/CustomerProject.md
+doc/DistanceBucket.md
 doc/Health.md
 doc/Invite.md
 doc/InviteAccepted.md
@@ -36,6 +37,9 @@ doc/OtpRequested.md
 doc/OtpVerify.md
 doc/OutlineApi.md
 doc/OutlineNode.md
+doc/PresenceCapture.md
+doc/PresenceEvent.md
+doc/PresenceKind.md
 doc/Privacy.md
 doc/PrivacyPatch.md
 doc/Problem.md
@@ -88,6 +92,7 @@ lib/model/contact_notify.dart
 lib/model/contact_role.dart
 lib/model/craft_shift.dart
 lib/model/customer_project.dart
+lib/model/distance_bucket.dart
 lib/model/health.dart
 lib/model/invite.dart
 lib/model/invite_accepted.dart
@@ -110,6 +115,9 @@ lib/model/otp_request.dart
 lib/model/otp_requested.dart
 lib/model/otp_verify.dart
 lib/model/outline_node.dart
+lib/model/presence_capture.dart
+lib/model/presence_event.dart
+lib/model/presence_kind.dart
 lib/model/privacy.dart
 lib/model/privacy_patch.dart
 lib/model/problem.dart

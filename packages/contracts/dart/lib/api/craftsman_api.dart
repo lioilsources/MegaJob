@@ -260,6 +260,75 @@ class CraftsmanApi {
     return null;
   }
 
+  /// Record an arrival, departure or check on site
+  ///
+  /// Capture, then verify (plan 12, A1–A4). The server checks the site's radius and discards the coordinates: they are never stored, logged or returned. A capture sent late from the app's queue keeps its captured_at and is marked late_sync. Repeating an Idempotency-Key answers the stored event. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [PresenceCapture] presenceCapture (required):
+  Future<Response> recordPresenceWithHttpInfo(String shift, String idempotencyKey, PresenceCapture presenceCapture,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/presence'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody = presenceCapture;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Record an arrival, departure or check on site
+  ///
+  /// Capture, then verify (plan 12, A1–A4). The server checks the site's radius and discards the coordinates: they are never stored, logged or returned. A capture sent late from the app's queue keeps its captured_at and is marked late_sync. Repeating an Idempotency-Key answers the stored event. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [PresenceCapture] presenceCapture (required):
+  Future<PresenceEvent?> recordPresence(String shift, String idempotencyKey, PresenceCapture presenceCapture,) async {
+    final response = await recordPresenceWithHttpInfo(shift, idempotencyKey, presenceCapture,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PresenceEvent',) as PresenceEvent;
+    
+    }
+    return null;
+  }
+
   /// Release a held or firm shift
   ///
   /// Released from held with one tap; from firm a reason is required. Coordinators are notified (C3).

@@ -154,6 +154,11 @@ func notify(ctx context.Context, q *db.Queries, cur db.LockCraftShiftRow, typ st
 	if err != nil {
 		return fmt.Errorf("managers: %w", err)
 	}
+	return notifyUsers(ctx, q, cur, ids, typ, now, extra)
+}
+
+// notifyUsers stores one notification of the shift for each user.
+func notifyUsers(ctx context.Context, q *db.Queries, cur db.LockCraftShiftRow, ids []uuid.UUID, typ string, now time.Time, extra map[string]any) error {
 	payload := map[string]any{"shift_id": cur.ID, "project_id": cur.ProjectID, "member": cur.DisplayName,
 		"planned_date": cur.PlannedDate.Format(time.DateOnly)}
 	for k, v := range extra {

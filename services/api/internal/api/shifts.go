@@ -83,7 +83,8 @@ func toShift(x shifts.Shift) gen.Shift {
 	out := gen.Shift{Id: x.ID, ProjectId: x.ProjectID, NodeId: x.NodeID, ProviderId: x.ProviderID, MemberId: x.MemberID,
 		MemberName: x.MemberName, PlannedDate: *toDate(&x.PlannedDate), WindowStart: x.WindowStart, WindowEnd: x.WindowEnd,
 		Kind: gen.ShiftKind(x.Kind), TaskSummary: x.TaskSummary, Tasks: x.Tasks, Status: gen.ShiftStatus(x.Status),
-		FirmAt: x.FirmAt, ReleaseReason: x.ReleaseReason, CreatedAt: x.CreatedAt}
+		FirmAt: x.FirmAt, ReleaseReason: x.ReleaseReason, CheckInAt: x.CheckInAt, CheckOutAt: x.CheckOutAt,
+		CheckInVerified: x.CheckInVerified, CreatedAt: x.CreatedAt}
 	if x.NodeTitle != "" {
 		out.NodeTitle = ptr(x.NodeTitle)
 	}

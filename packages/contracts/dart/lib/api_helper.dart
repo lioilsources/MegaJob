@@ -58,6 +58,9 @@ String parameterToString(dynamic value) {
   if (value is ContactRole) {
     return ContactRoleTypeTransformer().encode(value).toString();
   }
+  if (value is DistanceBucket) {
+    return DistanceBucketTypeTransformer().encode(value).toString();
+  }
   if (value is InviteKind) {
     return InviteKindTypeTransformer().encode(value).toString();
   }
@@ -75,6 +78,9 @@ String parameterToString(dynamic value) {
   }
   if (value is NodeStatus) {
     return NodeStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is PresenceKind) {
+    return PresenceKindTypeTransformer().encode(value).toString();
   }
   if (value is ProjectStatus) {
     return ProjectStatusTypeTransformer().encode(value).toString();

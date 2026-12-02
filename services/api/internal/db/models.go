@@ -80,6 +80,24 @@ type Organization struct {
 	DeletedAt        *time.Time
 }
 
+type PresenceEvent struct {
+	ID             uuid.UUID
+	OrgID          uuid.UUID
+	ShiftID        uuid.UUID
+	MemberID       uuid.UUID
+	UserID         uuid.UUID
+	Kind           string
+	CapturedAt     time.Time
+	ReceivedAt     time.Time
+	WithinGeofence *bool
+	AccuracyM      *int32
+	DistanceBucket *string
+	MockLocation   bool
+	AttestationOk  *bool
+	LateSync       bool
+	IdempotencyKey string
+}
+
 type Project struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
@@ -152,23 +170,26 @@ type Session struct {
 }
 
 type Shift struct {
-	ID            uuid.UUID
-	OrgID         uuid.UUID
-	ProjectID     uuid.UUID
-	NodeID        *uuid.UUID
-	ProviderID    uuid.UUID
-	MemberID      uuid.UUID
-	PlannedDate   time.Time
-	WindowStart   pgtype.Time
-	WindowEnd     pgtype.Time
-	Kind          string
-	TaskSummary   string
-	Tasks         []byte
-	Status        string
-	FirmAt        *time.Time
-	ReleaseReason *string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	ProjectID       uuid.UUID
+	NodeID          *uuid.UUID
+	ProviderID      uuid.UUID
+	MemberID        uuid.UUID
+	PlannedDate     time.Time
+	WindowStart     pgtype.Time
+	WindowEnd       pgtype.Time
+	Kind            string
+	TaskSummary     string
+	Tasks           []byte
+	Status          string
+	FirmAt          *time.Time
+	ReleaseReason   *string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	CheckInAt       *time.Time
+	CheckInVerified *bool
+	CheckOutAt      *time.Time
 }
 
 type Site struct {

@@ -29,6 +29,9 @@ class Shift {
     required this.status,
     this.firmAt,
     this.releaseReason,
+    this.checkInAt,
+    this.checkInVerified,
+    this.checkOutAt,
     required this.createdAt,
   });
 
@@ -88,6 +91,32 @@ class Shift {
   ///
   String? releaseReason;
 
+  /// When the craftsman arrived (captured time of the first check-in).
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  DateTime? checkInAt;
+
+  /// Whether that check-in was inside the site's radius (A2).
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? checkInVerified;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  DateTime? checkOutAt;
+
   DateTime createdAt;
 
   @override
@@ -108,6 +137,9 @@ class Shift {
     other.status == status &&
     other.firmAt == firmAt &&
     other.releaseReason == releaseReason &&
+    other.checkInAt == checkInAt &&
+    other.checkInVerified == checkInVerified &&
+    other.checkOutAt == checkOutAt &&
     other.createdAt == createdAt;
 
   @override
@@ -129,10 +161,13 @@ class Shift {
     (status.hashCode) +
     (firmAt == null ? 0 : firmAt!.hashCode) +
     (releaseReason == null ? 0 : releaseReason!.hashCode) +
+    (checkInAt == null ? 0 : checkInAt!.hashCode) +
+    (checkInVerified == null ? 0 : checkInVerified!.hashCode) +
+    (checkOutAt == null ? 0 : checkOutAt!.hashCode) +
     (createdAt.hashCode);
 
   @override
-  String toString() => 'Shift[id=$id, projectId=$projectId, nodeId=$nodeId, nodeTitle=$nodeTitle, providerId=$providerId, memberId=$memberId, memberName=$memberName, plannedDate=$plannedDate, windowStart=$windowStart, windowEnd=$windowEnd, kind=$kind, taskSummary=$taskSummary, tasks=$tasks, status=$status, firmAt=$firmAt, releaseReason=$releaseReason, createdAt=$createdAt]';
+  String toString() => 'Shift[id=$id, projectId=$projectId, nodeId=$nodeId, nodeTitle=$nodeTitle, providerId=$providerId, memberId=$memberId, memberName=$memberName, plannedDate=$plannedDate, windowStart=$windowStart, windowEnd=$windowEnd, kind=$kind, taskSummary=$taskSummary, tasks=$tasks, status=$status, firmAt=$firmAt, releaseReason=$releaseReason, checkInAt=$checkInAt, checkInVerified=$checkInVerified, checkOutAt=$checkOutAt, createdAt=$createdAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -167,6 +202,21 @@ class Shift {
       json[r'release_reason'] = this.releaseReason;
     } else {
       json[r'release_reason'] = null;
+    }
+    if (this.checkInAt != null) {
+      json[r'check_in_at'] = this.checkInAt!.toUtc().toIso8601String();
+    } else {
+      json[r'check_in_at'] = null;
+    }
+    if (this.checkInVerified != null) {
+      json[r'check_in_verified'] = this.checkInVerified;
+    } else {
+      json[r'check_in_verified'] = null;
+    }
+    if (this.checkOutAt != null) {
+      json[r'check_out_at'] = this.checkOutAt!.toUtc().toIso8601String();
+    } else {
+      json[r'check_out_at'] = null;
     }
       json[r'created_at'] = this.createdAt.toUtc().toIso8601String();
     return json;
@@ -209,6 +259,9 @@ class Shift {
         status: ShiftStatus.fromJson(json[r'status'])!,
         firmAt: mapDateTime(json, r'firm_at', r''),
         releaseReason: mapValueOfType<String>(json, r'release_reason'),
+        checkInAt: mapDateTime(json, r'check_in_at', r''),
+        checkInVerified: mapValueOfType<bool>(json, r'check_in_verified'),
+        checkOutAt: mapDateTime(json, r'check_out_at', r''),
         createdAt: mapDateTime(json, r'created_at', r'')!,
       );
     }

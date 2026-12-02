@@ -9,6 +9,7 @@
 		NODE_STATUSES,
 		PROJECT_STATUSES,
 		SHIFT_KINDS,
+		clock,
 		contactRoleLabel,
 		nodeKindLabel,
 		nodeStatusLabel,
@@ -155,6 +156,12 @@
 						<span class="chip {s.status === 'firm' ? 'text-ok' : s.status === 'declined' || s.status === 'released' ? 'text-warn' : ''}">{shiftStatusLabel(s.status)}</span>
 					</div>
 					{#if s.task_summary}<p class="text-sm">{s.task_summary}</p>{/if}
+					{#if s.check_in_at}
+						<p class="text-sm {s.check_in_verified ? 'text-ok' : 'text-warn'}" data-testid="presence">
+							{s.check_in_verified ? m.presence_in({ time: clock(s.check_in_at) }) : m.presence_unverified({ time: clock(s.check_in_at) })}
+							{#if s.check_out_at}· {m.presence_out({ time: clock(s.check_out_at) })}{/if}
+						</p>
+					{/if}
 					{#if data.manager && s.status !== 'cancelled'}
 						<details>
 							<summary class="cursor-pointer text-sm text-muted">{m.shift_change()}</summary>

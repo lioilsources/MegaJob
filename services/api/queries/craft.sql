@@ -34,7 +34,8 @@ WHERE s.id = @id AND (pm.user_id = @user_id OR EXISTS (
   SELECT 1 FROM provider_members lead WHERE lead.provider_id = s.provider_id AND lead.user_id = @user_id AND lead.is_lead));
 
 -- name: LockCraftShift :one
-SELECT s.id, s.org_id, s.project_id, s.status, s.planned_date, pm.display_name,
+SELECT s.id, s.org_id, s.project_id, s.status, s.planned_date, pm.display_name, pm.id AS member_id,
+       pm.user_id AS member_user_id,
        (((s.planned_date + s.window_start) AT TIME ZONE 'Europe/Prague') - make_interval(hours => o.shift_freeze_hours))::timestamptz AS freeze_at,
        ((s.planned_date + s.window_end) AT TIME ZONE 'Europe/Prague')::timestamptz AS ends_at
 FROM shifts s

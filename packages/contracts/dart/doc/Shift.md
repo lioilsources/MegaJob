@@ -24,6 +24,9 @@ Name | Type | Description | Notes
 **status** | [**ShiftStatus**](ShiftStatus.md) |  | 
 **firmAt** | [**DateTime**](DateTime.md) |  | [optional] 
 **releaseReason** | **String** |  | [optional] 
+**checkInAt** | [**DateTime**](DateTime.md) | When the craftsman arrived (captured time of the first check-in). | [optional] 
+**checkInVerified** | **bool** | Whether that check-in was inside the site's radius (A2). | [optional] 
+**checkOutAt** | [**DateTime**](DateTime.md) |  | [optional] 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
