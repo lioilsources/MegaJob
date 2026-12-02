@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.12.0
+  version: 0.13.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -1267,6 +1267,30 @@ paths:
       responses:
         "204":
           description: Done.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/board:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: day
+        in: query
+        description: Default today (Prague).
+        schema:
+          type: string
+          format: date
+    get:
+      operationId: getBoard
+      summary: Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+      tags: [shifts]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
         default:
           $ref: "#/components/responses/Problem"
   /v1/me/privacy:
@@ -2569,6 +2593,64 @@ components:
         read_at:
           type: string
           format: date-time
+    BoardShift:
+      type: object
+      required: [id, project_id, project_title, window_start, window_end, member_name, status, late, diary_closed,
+        photos_before, photos_after]
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        project_title:
+          type: string
+        window_start:
+          type: string
+        window_end:
+          type: string
+        member_name:
+          type: string
+        node_title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShiftStatus"
+        check_in_at:
+          type: string
+          format: date-time
+        check_in_verified:
+          type: boolean
+        check_out_at:
+          type: string
+          format: date-time
+        late:
+          type: boolean
+          description: No check-in 20 minutes after the window started.
+        percent_done:
+          type: integer
+        diary_closed:
+          type: boolean
+        photos_before:
+          type: integer
+        photos_after:
+          type: integer
+    Board:
+      type: object
+      required: [day, shifts, alerts]
+      properties:
+        day:
+          type: string
+          format: date
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardShift"
+        alerts:
+          type: array
+          description: The caller's unread notifications from this workspace, newest first.
+          items:
+            $ref: "#/components/schemas/Notification"
     Privacy:
       type: object
       required: [busy_visible_to_my_coordinators, share_availability_network]

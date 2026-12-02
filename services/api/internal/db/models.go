@@ -229,6 +229,7 @@ type Shift struct {
 	CheckInAt       *time.Time
 	CheckInVerified *bool
 	CheckOutAt      *time.Time
+	LateAlertAt     *time.Time
 }
 
 type Site struct {

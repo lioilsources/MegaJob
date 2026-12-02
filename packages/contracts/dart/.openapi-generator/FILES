@@ -4,6 +4,8 @@ README.md
 analysis_options.yaml
 doc/Address.md
 doc/AuthApi.md
+doc/Board.md
+doc/BoardShift.md
 doc/BusySlot.md
 doc/ContactInvite.md
 doc/ContactNotify.md
@@ -103,6 +105,8 @@ lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/address.dart
+lib/model/board.dart
+lib/model/board_shift.dart
 lib/model/busy_slot.dart
 lib/model/contact_invite.dart
 lib/model/contact_notify.dart

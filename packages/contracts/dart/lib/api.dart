@@ -41,6 +41,8 @@ part 'api/system_api.dart';
 part 'api/workspaces_api.dart';
 
 part 'model/address.dart';
+part 'model/board.dart';
+part 'model/board_shift.dart';
 part 'model/busy_slot.dart';
 part 'model/contact_invite.dart';
 part 'model/contact_notify.dart';

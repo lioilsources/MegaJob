@@ -1,5 +1,6 @@
-// Package jobs holds the background jobs of cmd/worker (River). In phase 1
-// that is the freeze of held shifts to firm (plan: Závazek šichty).
+// Package jobs holds the background jobs of cmd/worker (River): the freeze
+// of held shifts to firm (plan: Závazek šichty), late arrival alerts (A10)
+// and the transcription of voice notes.
 package jobs
 
 import (
@@ -15,9 +16,10 @@ import (
 	"github.com/riverqueue/river/rivermigrate"
 )
 
-// Freezer makes due held shifts firm (craft.Service).
+// Freezer makes due held shifts firm and warns of late arrivals (craft.Service).
 type Freezer interface {
 	FreezeDue(ctx context.Context, now time.Time) (int, error)
+	LateDue(ctx context.Context, now time.Time) (int, error)
 }
 
 // FreezeArgs is the periodic freeze sweep.
@@ -35,14 +37,22 @@ type FreezeWorker struct {
 	Log     *slog.Logger
 }
 
-// Work freezes what is due.
+// Work freezes what is due and warns of shifts nobody arrived to (A10).
 func (w *FreezeWorker) Work(ctx context.Context, _ *river.Job[FreezeArgs]) error {
-	n, err := w.Freezer.FreezeDue(ctx, w.Now())
+	now := w.Now()
+	n, err := w.Freezer.FreezeDue(ctx, now)
 	if err != nil {
 		return fmt.Errorf("freeze: %w", err)
 	}
 	if n > 0 {
 		w.Log.Info("shifts firm", "count", n)
+	}
+	late, err := w.Freezer.LateDue(ctx, now)
+	if err != nil {
+		return fmt.Errorf("late: %w", err)
+	}
+	if late > 0 {
+		w.Log.Info("late arrivals", "count", late)
 	}
 	return nil
 }

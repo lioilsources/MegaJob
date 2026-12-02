@@ -881,6 +881,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/board": {
+        parameters: {
+            query?: {
+                /** @description Default today (Prague). */
+                day?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Nástěnka — the workspace's shifts of one day and unread alerts (A10) */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1609,6 +1631,36 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             read_at?: string;
+        };
+        BoardShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            project_title: string;
+            window_start: string;
+            window_end: string;
+            member_name: string;
+            node_title?: string;
+            status: components["schemas"]["ShiftStatus"];
+            /** Format: date-time */
+            check_in_at?: string;
+            check_in_verified?: boolean;
+            /** Format: date-time */
+            check_out_at?: string;
+            /** @description No check-in 20 minutes after the window started. */
+            late: boolean;
+            percent_done?: number;
+            diary_closed: boolean;
+            photos_before: number;
+            photos_after: number;
+        };
+        Board: {
+            /** Format: date */
+            day: string;
+            shifts: components["schemas"]["BoardShift"][];
+            /** @description The caller's unread notifications from this workspace, newest first. */
+            alerts: components["schemas"]["Notification"][];
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -3057,6 +3109,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: {
+                /** @description Default today (Prague). */
+                day?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
             };
             default: components["responses"]["Problem"];
         };

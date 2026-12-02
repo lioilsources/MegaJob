@@ -10,6 +10,7 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**createShift**](ShiftsApi.md#createshift) | **POST** /v1/w/{ws}/projects/{project}/shifts | Offer a shift to a craftsman of the network (owner, coordinator)
+[**getBoard**](ShiftsApi.md#getboard) | **GET** /v1/w/{ws}/board | Nástěnka — the workspace's shifts of one day and unread alerts (A10)
 [**listShifts**](ShiftsApi.md#listshifts) | **GET** /v1/w/{ws}/projects/{project}/shifts | Shifts of a job by day and time
 [**updateShift**](ShiftsApi.md#updateshift) | **PATCH** /v1/w/{ws}/projects/{project}/shifts/{shift} | Change, offer again or cancel a shift (owner, coordinator)
 
@@ -65,6 +66,55 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getBoard**
+> Board getBoard(ws, day)
+
+Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = ShiftsApi();
+final ws = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final day = 2013-10-20; // DateTime | Default today (Prague).
+
+try {
+    final result = api_instance.getBoard(ws, day);
+    print(result);
+} catch (e) {
+    print('Exception when calling ShiftsApi->getBoard: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **ws** | **String**|  | 
+ **day** | **DateTime**| Default today (Prague). | [optional] 
+
+### Return type
+
+[**Board**](Board.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
