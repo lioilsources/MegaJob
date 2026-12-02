@@ -16,9 +16,14 @@ import (
 
 	"github.com/lioilsources/megajob/services/api/internal/api"
 	"github.com/lioilsources/megajob/services/api/internal/app"
+	"github.com/lioilsources/megajob/services/api/internal/archive"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/config"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
+	"github.com/lioilsources/megajob/services/api/internal/export"
+	"github.com/lioilsources/megajob/services/api/internal/inbox"
+	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
@@ -60,13 +65,22 @@ func run(log *slog.Logger) error {
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = cfg.PublicURL
 	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}
+	blob, err := cfg.Blob(log)
+	if err != nil {
+		return err
+	}
 	projectsSvc := &projects.Service{Pool: pool, Now: time.Now}
 	s := &api.Server{Version: cfg.Version, Log: log, Auth: authSvc, Workspaces: wsSvc,
 		Network:  &network.Service{Pool: pool, Now: time.Now},
 		Projects: projectsSvc,
 		Outline:  &outline.Service{Pool: pool, Now: time.Now, Projects: projectsSvc},
 		Shifts:   &shifts.Service{Pool: pool, Now: time.Now},
-		Craft:    &craft.Service{Pool: pool, Now: time.Now},
+		Craft:    &craft.Service{Pool: pool, Now: time.Now, Blob: blob},
+		Media:    &media.Service{Pool: pool, Blob: blob, Now: time.Now},
+		Inbox:    &inbox.Service{Pool: pool, Now: time.Now},
+		Board:    &board.Service{Pool: pool, Now: time.Now},
+		Export:   &export.Service{Pool: pool, Blob: blob, Now: time.Now},
+		Archive:  &archive.Service{Pool: pool, Blob: blob, Now: time.Now},
 		Versions: func(ctx context.Context) (int64, int64, error) { return app.Versions(ctx, pool) }}
 	return serve(ctx, log, cfg.HTTPAddr, s.Handler())
 }

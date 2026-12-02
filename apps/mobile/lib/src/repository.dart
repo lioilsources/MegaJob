@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' show MultipartFile;
 import 'package:megajob_api/api.dart' as api;
 import 'package:uuid/uuid.dart';
 
@@ -45,6 +46,18 @@ abstract class CraftRepository {
   Future<api.CraftShift> release(String id, {String? reason});
   Future<api.Privacy> privacy();
   Future<api.Privacy> setBusyVisible(bool visible);
+
+  /// Sends one queued capture; [key] was made when it was captured.
+  Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture);
+
+  /// Sends one queued photo from the camera.
+  Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg);
+
+  /// Sends one queued voice note (AAC in MP4).
+  Future<api.VoiceNote> voice(String shiftId, String key, DateTime capturedAt, List<int> m4a, {int? durationMs});
+
+  /// Sends one queued diary write.
+  Future<api.DiaryEntry> diary(String shiftId, String key, api.DiaryWrite write);
 }
 
 /// [CraftRepository] over the generated client. Every write sends a fresh
@@ -109,6 +122,25 @@ class ApiCraftRepository implements CraftRepository {
   @override
   Future<api.Privacy> setBusyVisible(bool visible) => _call(
       () => api.CraftsmanApi(client).updatePrivacy(_key, api.PrivacyPatch(busyVisibleToMyCoordinators: visible)));
+
+  @override
+  Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture) =>
+      _call(() => api.CraftsmanApi(client).recordPresence(shiftId, key, capture));
+
+  @override
+  Future<api.Media> media(String shiftId, String key, api.MediaKind kind, DateTime capturedAt, List<int> jpeg) =>
+      _call(() => api.CraftsmanApi(client).uploadMedia(
+          shiftId, key, MultipartFile.fromBytes('file', jpeg, filename: 'photo.jpg'), kind, capturedAt.toUtc()));
+
+  @override
+  Future<api.VoiceNote> voice(String shiftId, String key, DateTime capturedAt, List<int> m4a, {int? durationMs}) =>
+      _call(() => api.CraftsmanApi(client).uploadVoiceNote(
+          shiftId, key, MultipartFile.fromBytes('file', m4a, filename: 'note.m4a'), capturedAt.toUtc(),
+          durationMs: durationMs));
+
+  @override
+  Future<api.DiaryEntry> diary(String shiftId, String key, api.DiaryWrite write) =>
+      _call(() => api.CraftsmanApi(client).writeDiary(shiftId, key, write));
 }
 
 final repositoryProvider = Provider<CraftRepository>((ref) {

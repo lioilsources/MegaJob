@@ -189,4 +189,294 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get enRoute => 'On my way';
+
+  @override
+  String get checkIn => 'I\'m on site';
+
+  @override
+  String get checkOut => 'Leaving';
+
+  @override
+  String get locationNote =>
+      'Your location is read only now. The server checks that you are on site and discards it.';
+
+  @override
+  String get presenceVerified => 'Arrival verified';
+
+  @override
+  String get presenceUnverified =>
+      'You are away from the site. The coordinator will see the arrival as not verified.';
+
+  @override
+  String get departureSaved => 'Departure recorded';
+
+  @override
+  String get waiting => 'Waiting to be sent';
+
+  @override
+  String outboxPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records wait for signal',
+      one: '1 record waits for signal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
+  String outboxRefused(String what, String why) {
+    return 'Could not send ($what): $why';
+  }
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get errLocationOff => 'Turn on location services.';
+
+  @override
+  String get errLocationDenied =>
+      'The app has no access to your location. Allow it in Settings.';
+
+  @override
+  String get errLocationTimeout =>
+      'Could not get a location. Try outside or near a window.';
+
+  @override
+  String get errShiftNotToday => 'This shift is not today.';
+
+  @override
+  String get errNotYourShift => 'Someone else has this shift.';
+
+  @override
+  String get photoBefore => 'Photo before';
+
+  @override
+  String get photoAfter => 'Photo after';
+
+  @override
+  String get photoProblem => 'Photo of a problem';
+
+  @override
+  String get photoOther => 'Photo';
+
+  @override
+  String photoCount(int before, int after) {
+    return 'Photos before: $before · after: $after';
+  }
+
+  @override
+  String get photoNote =>
+      'Photos are taken only with the app\'s camera. They are not saved to the gallery.';
+
+  @override
+  String get errCameraDenied => 'Allow the camera in the phone\'s settings.';
+
+  @override
+  String get errCameraUnavailable => 'The camera is not available.';
+
+  @override
+  String get errPhotoLost =>
+      'The photo was lost on the phone. Please take it again.';
+
+  @override
+  String get errUnsupportedMedia => 'This is not a photo from the camera.';
+
+  @override
+  String get errFileTooLarge => 'The photo is too large.';
+
+  @override
+  String get diaryTitle => 'Diary entry';
+
+  @override
+  String get diaryOpen => 'Diary entry';
+
+  @override
+  String get percentAsk => 'How much is done?';
+
+  @override
+  String percentDone(int percent) {
+    return '$percent % done';
+  }
+
+  @override
+  String get recordStart => 'Record a note';
+
+  @override
+  String get recordStop => 'Stop recording';
+
+  @override
+  String voiceNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice notes',
+      one: '1 voice note',
+      zero: 'No voice notes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diaryNote => 'Note';
+
+  @override
+  String get diaryMaterial => 'Material';
+
+  @override
+  String get closeNeeds =>
+      'To close it you need 2 photos before, 2 after and how much is done.';
+
+  @override
+  String get diaryClosed => 'The entry is closed.';
+
+  @override
+  String get diaryClose => 'Close the entry';
+
+  @override
+  String get voiceLabel => 'Voice note';
+
+  @override
+  String get errMicrophoneDenied =>
+      'Allow the microphone in the phone\'s settings.';
+
+  @override
+  String get errDiaryIncomplete => 'Photos or the percent done are missing.';
+
+  @override
+  String get errDiaryClosed => 'The entry is already closed.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get tabJobs => 'Jobs';
+
+  @override
+  String get noJobs => 'You don\'t follow any job yet.';
+
+  @override
+  String get inbox => 'Notifications';
+
+  @override
+  String get inboxEmpty => 'No notifications.';
+
+  @override
+  String get jobToday => 'Today';
+
+  @override
+  String get jobDiary => 'Diary';
+
+  @override
+  String get jobOutline => 'Outline';
+
+  @override
+  String get nobodyToday => 'Nobody works here today.';
+
+  @override
+  String onSiteSince(String name, String time) {
+    return '$name on site since $time';
+  }
+
+  @override
+  String wasOnSite(String name, String from, String to) {
+    return '$name: on site $from–$to';
+  }
+
+  @override
+  String onSiteFromTo(String from, String to) {
+    return 'On site $from–$to';
+  }
+
+  @override
+  String comesAt(String name, String window) {
+    return '$name comes $window';
+  }
+
+  @override
+  String leftAt(String name, String time) {
+    return '$name: left at $time';
+  }
+
+  @override
+  String get arrivalUnverified => 'arrival not verified';
+
+  @override
+  String get diaryEmpty => 'The diary is empty so far.';
+
+  @override
+  String daySummary(String name, String from, String to) {
+    return 'Summary of the day: $name $from–$to';
+  }
+
+  @override
+  String get newNotification => 'New notification';
+
+  @override
+  String get nodePlanned => 'Planned';
+
+  @override
+  String get nodeReady => 'Ready';
+
+  @override
+  String get nodeInProgress => 'In progress';
+
+  @override
+  String get nodeDone => 'Done';
+
+  @override
+  String get nodeCancelled => 'Cancelled';
+
+  @override
+  String get tabBoard => 'Board';
+
+  @override
+  String get boardEmpty =>
+      'The board is for owners and coordinators of a workspace.';
+
+  @override
+  String get boardNoShifts => 'No shifts today.';
+
+  @override
+  String get boardLate => 'Not arrived 20 minutes after the start';
+
+  @override
+  String boardIn(String time) {
+    return 'On site since $time';
+  }
+
+  @override
+  String alertShiftLate(String member, String time) {
+    return '$member: no arrival 20 minutes after $time';
+  }
+
+  @override
+  String alertPresenceUnverified(String member) {
+    return '$member: arrival away from the site';
+  }
+
+  @override
+  String alertMediaMatch(String member) {
+    return '$member: a photo matches one of another shift';
+  }
+
+  @override
+  String alertShiftReleased(String member) {
+    return '$member released the shift';
+  }
+
+  @override
+  String alertShiftDeclined(String member) {
+    return '$member declined the shift';
+  }
+
+  @override
+  String get markRead => 'Mark as read';
 }

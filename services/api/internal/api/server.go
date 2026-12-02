@@ -18,8 +18,13 @@ import (
 
 	"github.com/lioilsources/megajob/services/api/internal/api/gen"
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
+	"github.com/lioilsources/megajob/services/api/internal/archive"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
+	"github.com/lioilsources/megajob/services/api/internal/export"
+	"github.com/lioilsources/megajob/services/api/internal/inbox"
+	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
 	"github.com/lioilsources/megajob/services/api/internal/projects"
@@ -41,6 +46,11 @@ type Server struct {
 	Outline    *outline.Service
 	Shifts     *shifts.Service
 	Craft      *craft.Service
+	Media      *media.Service
+	Inbox      *inbox.Service
+	Board      *board.Service
+	Export     *export.Service
+	Archive    *archive.Service
 	Log        *slog.Logger
 }
 
@@ -49,7 +59,7 @@ var _ gen.StrictServerInterface = (*Server)(nil)
 // Handler returns the routed HTTP handler.
 func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Recoverer, s.authenticate)
+	r.Use(middleware.RequestID, middleware.Recoverer, limitBody, s.authenticate)
 	badRequest := func(w http.ResponseWriter, _ *http.Request, err error) {
 		writeProblem(w, http.StatusBadRequest, "bad_request", err.Error())
 	}
@@ -61,6 +71,14 @@ func (s *Server) Handler() http.Handler {
 		},
 	})
 	return gen.HandlerWithOptions(strict, gen.ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: badRequest})
+}
+
+// limitBody caps every request body (a photo upload is the largest).
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		next.ServeHTTP(w, r)
+	})
 }
 
 // authenticate resolves a bearer token into a principal. Bad tokens leave

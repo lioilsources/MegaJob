@@ -17,11 +17,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lioilsources/ol1n_platform_kit/notify"
+	"github.com/lioilsources/ol1n_platform_kit/storage"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
+	"github.com/lioilsources/megajob/services/api/internal/archive"
 	"github.com/lioilsources/megajob/services/api/internal/auth"
+	"github.com/lioilsources/megajob/services/api/internal/board"
 	"github.com/lioilsources/megajob/services/api/internal/craft"
 	"github.com/lioilsources/megajob/services/api/internal/dbtest"
+	"github.com/lioilsources/megajob/services/api/internal/export"
+	"github.com/lioilsources/megajob/services/api/internal/inbox"
+	"github.com/lioilsources/megajob/services/api/internal/media"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
 	"github.com/lioilsources/megajob/services/api/internal/network"
 	"github.com/lioilsources/megajob/services/api/internal/outline"
@@ -66,13 +72,15 @@ func (b *smsBox) count() int {
 }
 
 type harness struct {
-	t     *testing.T
-	h     http.Handler
-	now   time.Time
-	sms   *smsBox
-	pool  *pgxpool.Pool
-	craft *craft.Service
-	logs  *syncBuffer // everything the server logs (A4)
+	t      *testing.T
+	h      http.Handler
+	now    time.Time
+	sms    *smsBox
+	pool   *pgxpool.Pool
+	craft  *craft.Service
+	blob   *storage.Memory
+	export *export.Service
+	logs   *syncBuffer // everything the server logs (A4)
 }
 
 // syncBuffer collects log output from concurrent handlers.
@@ -106,14 +114,21 @@ func newHarness(t *testing.T) *harness {
 	wsCfg.PublicURL = "https://app.megajob.test"
 	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
 	ps := &projects.Service{Pool: pool, Now: func() time.Time { return hs.now }}
-	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }}
+	hs.blob = storage.NewMemory("memory://test")
+	hs.craft = &craft.Service{Pool: pool, Now: func() time.Time { return hs.now }, Blob: hs.blob}
+	hs.export = &export.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }}
 	hs.h = (&Server{Version: "test", Auth: svc, Workspaces: ws,
-		Log:     slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Log:      slog.New(slog.NewJSONHandler(hs.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		Network:  &network.Service{Pool: pool, Now: func() time.Time { return hs.now }},
 		Projects: ps,
 		Outline:  &outline.Service{Pool: pool, Now: func() time.Time { return hs.now }, Projects: ps},
 		Shifts:   &shifts.Service{Pool: pool, Now: func() time.Time { return hs.now }},
-		Craft:    hs.craft}).Handler()
+		Craft:    hs.craft,
+		Media:    &media.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }},
+		Inbox:    &inbox.Service{Pool: pool, Now: func() time.Time { return hs.now }},
+		Board:    &board.Service{Pool: pool, Now: func() time.Time { return hs.now }},
+		Export:   hs.export,
+		Archive:  &archive.Service{Pool: pool, Blob: hs.blob, Now: func() time.Time { return hs.now }}}).Handler()
 	return hs
 }
 

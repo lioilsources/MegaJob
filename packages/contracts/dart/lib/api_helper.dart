@@ -67,6 +67,12 @@ String parameterToString(dynamic value) {
   if (value is Locale) {
     return LocaleTypeTransformer().encode(value).toString();
   }
+  if (value is MediaKind) {
+    return MediaKindTypeTransformer().encode(value).toString();
+  }
+  if (value is MediaMatchKind) {
+    return MediaMatchKindTypeTransformer().encode(value).toString();
+  }
   if (value is MemberRole) {
     return MemberRoleTypeTransformer().encode(value).toString();
   }
@@ -90,6 +96,9 @@ String parameterToString(dynamic value) {
   }
   if (value is ShiftStatus) {
     return ShiftStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is TranscriptStatus) {
+    return TranscriptStatusTypeTransformer().encode(value).toString();
   }
   return value.toString();
 }

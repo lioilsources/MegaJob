@@ -11,6 +11,7 @@
 		SHIFT_KINDS,
 		clock,
 		contactRoleLabel,
+		mediaKindLabel,
 		nodeKindLabel,
 		nodeStatusLabel,
 		projectStatusLabel,
@@ -25,6 +26,15 @@
 	const rows = $derived(flatten(tree));
 	const crewName = (id?: string) => data.network.find((e) => e.provider_id === id)?.name ?? '';
 	const err = (name: string) => (form?.form === name ? errorText(form?.code) : '');
+	const entry = (shift: string) => data.diary.find((d) => d.shift_id === shift);
+	const photos = (shift: string) => data.media.filter((x) => x.shift_id === shift);
+	type Match = NonNullable<(typeof data.media)[number]['match']>;
+	const matchText = (x: Match) =>
+		x.same_workspace
+			? (x.kind === 'exact' ? m.media_same_here : m.media_similar_here)({ project: x.project_title ?? '' })
+			: x.kind === 'exact'
+				? m.media_same_elsewhere()
+				: m.media_similar_elsewhere();
 	const arrows = { up: '↑', down: '↓', indent: '→', outdent: '←' } as const;
 </script>
 
@@ -33,6 +43,7 @@
 	<h2 class="text-2xl font-semibold">{p.title}</h2>
 	<span class="chip">{projectStatusLabel(p.status)}</span>
 	<span class="text-muted">{p.address_text}</span>
+	<a class="btn text-sm" href="/w/{data.ws.id}/projects/{p.id}/export.pdf" download data-sveltekit-reload>{m.export_pdf()}</a>
 </header>
 
 {#if data.manager}
@@ -162,9 +173,46 @@
 							{#if s.check_out_at}· {m.presence_out({ time: clock(s.check_out_at) })}{/if}
 						</p>
 					{/if}
+					{#if entry(s.id)}
+						{@const d = entry(s.id)!}
+						<div class="space-y-1 text-sm" data-testid="diary">
+							<p class="flex flex-wrap gap-2">
+								<span class="font-medium">{m.diary()}</span>
+								{#if d.percent_done != null}<span>{m.diary_percent({ percent: d.percent_done })}</span>{/if}
+								<span class="chip {d.closed_at ? 'text-ok' : 'text-muted'}">{d.closed_at ? m.diary_closed() : m.diary_open()}</span>
+								<span class="text-muted">{m.diary_photos({ before: d.photos_before, after: d.photos_after })}</span>
+							</p>
+							{#if d.note}<p>{d.note}</p>{/if}
+							{#if d.material}<p class="text-muted">{m.diary_material({ material: d.material })}</p>{/if}
+							{#if d.tasks_done.length}<p class="text-muted">{m.diary_tasks({ tasks: d.tasks_done.join(', ') })}</p>{/if}
+							{#each d.voice_notes as v (v.id)}
+								<div class="flex flex-wrap items-center gap-2" data-testid="voice">
+									<span class="text-xs text-muted">{clock(v.captured_at)}</span>
+									<audio controls preload="none" src="/w/{data.ws.id}/voice/{v.id}"></audio>
+									<span class={v.transcript_status === 'done' ? '' : 'text-muted'}>
+										{v.transcript_status === 'done' ? v.transcript : v.transcript_status === 'failed' ? m.transcript_failed() : m.transcript_pending()}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+					{#if photos(s.id).length}
+						<ul class="flex flex-wrap gap-2" aria-label={m.photos()}>
+							{#each photos(s.id) as x (x.id)}
+								<li class="w-28 space-y-1 text-xs" data-testid="photo">
+									<a href="/w/{data.ws.id}/media/{x.id}" target="_blank" rel="noopener">
+										<img class="h-20 w-28 rounded object-cover" src="/w/{data.ws.id}/media/{x.id}" alt={mediaKindLabel(x.kind)} loading="lazy" />
+									</a>
+									<span>{mediaKindLabel(x.kind)} {clock(x.captured_at)}</span>
+									{#if x.match}<p class="text-warn" data-testid="photo-match">{matchText(x.match)}</p>{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
 					{#if data.manager && s.status !== 'cancelled'}
 						<details>
 							<summary class="cursor-pointer text-sm text-muted">{m.shift_change()}</summary>
+							<a class="text-sm underline" href="/w/{data.ws.id}/audit?entity_id={s.id}">{m.audit_history()}</a>
 							{#if ['offered', 'declined', 'released'].includes(s.status)}
 								<form method="POST" action="?/shiftUpdate" use:enhance class="mt-2 flex flex-wrap gap-2">
 									<input type="hidden" name="key" value={k} />

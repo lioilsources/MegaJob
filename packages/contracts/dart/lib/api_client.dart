@@ -184,6 +184,12 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'Address':
           return Address.fromJson(value);
+        case 'AuditEvent':
+          return AuditEvent.fromJson(value);
+        case 'Board':
+          return Board.fromJson(value);
+        case 'BoardShift':
+          return BoardShift.fromJson(value);
         case 'BusySlot':
           return BusySlot.fromJson(value);
         case 'ContactInvite':
@@ -194,8 +200,16 @@ class ApiClient {
           return ContactRoleTypeTransformer().decode(value);
         case 'CraftShift':
           return CraftShift.fromJson(value);
+        case 'CustomerPhoto':
+          return CustomerPhoto.fromJson(value);
         case 'CustomerProject':
           return CustomerProject.fromJson(value);
+        case 'CustomerShift':
+          return CustomerShift.fromJson(value);
+        case 'DiaryEntry':
+          return DiaryEntry.fromJson(value);
+        case 'DiaryWrite':
+          return DiaryWrite.fromJson(value);
         case 'DistanceBucket':
           return DistanceBucketTypeTransformer().decode(value);
         case 'Health':
@@ -212,8 +226,18 @@ class ApiClient {
           return InvitePreview.fromJson(value);
         case 'Locale':
           return LocaleTypeTransformer().decode(value);
+        case 'MarkNotificationsReadRequest':
+          return MarkNotificationsReadRequest.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'Media':
+          return Media.fromJson(value);
+        case 'MediaKind':
+          return MediaKindTypeTransformer().decode(value);
+        case 'MediaMatch':
+          return MediaMatch.fromJson(value);
+        case 'MediaMatchKind':
+          return MediaMatchKindTypeTransformer().decode(value);
         case 'MemberRole':
           return MemberRoleTypeTransformer().decode(value);
         case 'NetworkEntry':
@@ -234,6 +258,8 @@ class ApiClient {
           return NodePatch.fromJson(value);
         case 'NodeStatus':
           return NodeStatusTypeTransformer().decode(value);
+        case 'Notification':
+          return Notification.fromJson(value);
         case 'OtpRequest':
           return OtpRequest.fromJson(value);
         case 'OtpRequested':
@@ -260,6 +286,8 @@ class ApiClient {
           return ProjectContact.fromJson(value);
         case 'ProjectCreate':
           return ProjectCreate.fromJson(value);
+        case 'ProjectMedia':
+          return ProjectMedia.fromJson(value);
         case 'ProjectPatch':
           return ProjectPatch.fromJson(value);
         case 'ProjectStatus':
@@ -288,6 +316,10 @@ class ApiClient {
           return TradeTag.fromJson(value);
         case 'TradeTagCreate':
           return TradeTagCreate.fromJson(value);
+        case 'TranscriptStatus':
+          return TranscriptStatusTypeTransformer().decode(value);
+        case 'VoiceNote':
+          return VoiceNote.fromJson(value);
         case 'WorkspaceCreate':
           return WorkspaceCreate.fromJson(value);
         case 'WorkspaceRole':

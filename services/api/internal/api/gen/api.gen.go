@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"path"
@@ -153,6 +154,48 @@ const (
 func (e MeRoles) Valid() bool {
 	switch e {
 	case Admin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MediaKind.
+const (
+	MediaKindAfter   MediaKind = "after"
+	MediaKindBefore  MediaKind = "before"
+	MediaKindOther   MediaKind = "other"
+	MediaKindProblem MediaKind = "problem"
+)
+
+// Valid indicates whether the value is a known member of the MediaKind enum.
+func (e MediaKind) Valid() bool {
+	switch e {
+	case MediaKindAfter:
+		return true
+	case MediaKindBefore:
+		return true
+	case MediaKindOther:
+		return true
+	case MediaKindProblem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MediaMatchKind.
+const (
+	Exact   MediaMatchKind = "exact"
+	Similar MediaMatchKind = "similar"
+)
+
+// Valid indicates whether the value is a known member of the MediaMatchKind enum.
+func (e MediaMatchKind) Valid() bool {
+	switch e {
+	case Exact:
+		return true
+	case Similar:
 		return true
 	default:
 		return false
@@ -393,6 +436,27 @@ func (e ShiftStatus) Valid() bool {
 	}
 }
 
+// Defines values for TranscriptStatus.
+const (
+	TranscriptStatusDone    TranscriptStatus = "done"
+	TranscriptStatusFailed  TranscriptStatus = "failed"
+	TranscriptStatusPending TranscriptStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the TranscriptStatus enum.
+func (e TranscriptStatus) Valid() bool {
+	switch e {
+	case TranscriptStatusDone:
+		return true
+	case TranscriptStatusFailed:
+		return true
+	case TranscriptStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkspaceRoleRole.
 const (
 	WorkspaceRoleRoleCoordinator WorkspaceRoleRole = "coordinator"
@@ -420,6 +484,52 @@ type Address struct {
 	Lat     float64 `json:"lat"`
 	Lon     float64 `json:"lon"`
 	RuianId int64   `json:"ruian_id"`
+}
+
+// AuditEvent defines model for AuditEvent.
+type AuditEvent struct {
+	Action string `json:"action"`
+
+	// ActorId Empty for automatic steps (the freeze, late arrival alerts).
+	ActorId   *openapi_types.UUID `json:"actor_id,omitempty"`
+	ActorName *string             `json:"actor_name,omitempty"`
+
+	// Diff What changed, with the reason where one was given.
+	Diff       map[string]interface{} `json:"diff"`
+	Entity     string                 `json:"entity"`
+	EntityId   *openapi_types.UUID    `json:"entity_id,omitempty"`
+	Id         openapi_types.UUID     `json:"id"`
+	OccurredAt time.Time              `json:"occurred_at"`
+}
+
+// Board defines model for Board.
+type Board struct {
+	// Alerts The caller's unread notifications from this workspace, newest first.
+	Alerts []Notification     `json:"alerts"`
+	Day    openapi_types.Date `json:"day"`
+	Shifts []BoardShift       `json:"shifts"`
+}
+
+// BoardShift defines model for BoardShift.
+type BoardShift struct {
+	CheckInAt       *time.Time         `json:"check_in_at,omitempty"`
+	CheckInVerified *bool              `json:"check_in_verified,omitempty"`
+	CheckOutAt      *time.Time         `json:"check_out_at,omitempty"`
+	DiaryClosed     bool               `json:"diary_closed"`
+	Id              openapi_types.UUID `json:"id"`
+
+	// Late No check-in 20 minutes after the window started.
+	Late         bool               `json:"late"`
+	MemberName   string             `json:"member_name"`
+	NodeTitle    *string            `json:"node_title,omitempty"`
+	PercentDone  *int               `json:"percent_done,omitempty"`
+	PhotosAfter  int                `json:"photos_after"`
+	PhotosBefore int                `json:"photos_before"`
+	ProjectId    openapi_types.UUID `json:"project_id"`
+	ProjectTitle string             `json:"project_title"`
+	Status       ShiftStatus        `json:"status"`
+	WindowEnd    string             `json:"window_end"`
+	WindowStart  string             `json:"window_start"`
 }
 
 // BusySlot defines model for BusySlot.
@@ -483,6 +593,13 @@ type CraftShift struct {
 	WorkspaceName string             `json:"workspace_name"`
 }
 
+// CustomerPhoto defines model for CustomerPhoto.
+type CustomerPhoto struct {
+	CapturedAt time.Time          `json:"captured_at"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       MediaKind          `json:"kind"`
+}
+
 // CustomerProject A job as its customer contact sees it. No coordinates.
 type CustomerProject struct {
 	AddressText string              `json:"address_text"`
@@ -494,6 +611,56 @@ type CustomerProject struct {
 	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
 	Status   ProjectStatus       `json:"status"`
 	Title    string              `json:"title"`
+}
+
+// CustomerShift A shift as the customer sees it. Times, never places (A8).
+type CustomerShift struct {
+	CheckInAt       *time.Time         `json:"check_in_at,omitempty"`
+	CheckInVerified *bool              `json:"check_in_verified,omitempty"`
+	CheckOutAt      *time.Time         `json:"check_out_at,omitempty"`
+	DiaryClosed     *bool              `json:"diary_closed,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
+	MemberName      string             `json:"member_name"`
+	NodeTitle       *string            `json:"node_title,omitempty"`
+	Note            *string            `json:"note,omitempty"`
+	PercentDone     *int               `json:"percent_done,omitempty"`
+	Photos          []CustomerPhoto    `json:"photos"`
+	PlannedDate     openapi_types.Date `json:"planned_date"`
+	Status          ShiftStatus        `json:"status"`
+	TasksDone       *[]string          `json:"tasks_done,omitempty"`
+
+	// Transcripts Transcribed voice notes of the shift.
+	Transcripts []string `json:"transcripts"`
+	WindowEnd   string   `json:"window_end"`
+	WindowStart string   `json:"window_start"`
+}
+
+// DiaryEntry defines model for DiaryEntry.
+type DiaryEntry struct {
+	CapturedAt   *time.Time         `json:"captured_at,omitempty"`
+	ClosedAt     *time.Time         `json:"closed_at,omitempty"`
+	Material     string             `json:"material"`
+	MemberName   string             `json:"member_name"`
+	Note         string             `json:"note"`
+	PercentDone  *int               `json:"percent_done,omitempty"`
+	PhotosAfter  int                `json:"photos_after"`
+	PhotosBefore int                `json:"photos_before"`
+	PlannedDate  openapi_types.Date `json:"planned_date"`
+	ShiftId      openapi_types.UUID `json:"shift_id"`
+	TasksDone    []string           `json:"tasks_done"`
+	VoiceNotes   []VoiceNote        `json:"voice_notes"`
+}
+
+// DiaryWrite defines model for DiaryWrite.
+type DiaryWrite struct {
+	CapturedAt time.Time `json:"captured_at"`
+
+	// Close Close the entry; needs two photos before, two after and the percent done (A7).
+	Close       *bool     `json:"close,omitempty"`
+	Material    *string   `json:"material,omitempty"`
+	Note        *string   `json:"note,omitempty"`
+	PercentDone *int      `json:"percent_done,omitempty"`
+	TasksDone   *[]string `json:"tasks_done,omitempty"`
 }
 
 // DistanceBucket defines model for DistanceBucket.
@@ -598,6 +765,50 @@ type Me struct {
 // MeRoles defines model for Me.Roles.
 type MeRoles string
 
+// Media defines model for Media.
+type Media struct {
+	Bytes      int                `json:"bytes"`
+	CapturedAt time.Time          `json:"captured_at"`
+	Height     int                `json:"height"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       MediaKind          `json:"kind"`
+	LateSync   bool               `json:"late_sync"`
+
+	// Phash 64-bit perceptual (difference) hash, 16 hex digits.
+	Phash      string    `json:"phash"`
+	ReceivedAt time.Time `json:"received_at"`
+
+	// Sha256 Hex digest of the stored bytes.
+	Sha256  string             `json:"sha256"`
+	ShiftId openapi_types.UUID `json:"shift_id"`
+	Width   int                `json:"width"`
+}
+
+// MediaKind defines model for MediaKind.
+type MediaKind string
+
+// MediaMatch An earlier photo of another shift that this one matches. Details
+// of a match in another workspace are not shown.
+type MediaMatch struct {
+	CapturedAt    *time.Time          `json:"captured_at,omitempty"`
+	Kind          MediaMatchKind      `json:"kind"`
+	ProjectId     *openapi_types.UUID `json:"project_id,omitempty"`
+	ProjectTitle  *string             `json:"project_title,omitempty"`
+	SameWorkspace bool                `json:"same_workspace"`
+}
+
+// MediaMatchKind defines model for MediaMatchKind.
+type MediaMatchKind string
+
+// MediaUpload defines model for MediaUpload.
+type MediaUpload struct {
+	CapturedAt time.Time `json:"captured_at"`
+
+	// File JPEG from the app's camera, at most 12 MB.
+	File openapi_types.File `json:"file"`
+	Kind MediaKind          `json:"kind"`
+}
+
 // MemberRole defines model for MemberRole.
 type MemberRole string
 
@@ -700,6 +911,19 @@ type NodePatch struct {
 
 // NodeStatus defines model for NodeStatus.
 type NodeStatus string
+
+// Notification defines model for Notification.
+type Notification struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Payload Times, names and counts; never a place.
+	Payload map[string]interface{} `json:"payload"`
+	ReadAt  *time.Time             `json:"read_at,omitempty"`
+
+	// Type e.g. presence_check_in, presence_check_out, day_summary, media_match.
+	Type string `json:"type"`
+}
 
 // OtpRequest defines model for OtpRequest.
 type OtpRequest struct {
@@ -845,6 +1069,23 @@ type ProjectCreate struct {
 	SiteId   openapi_types.UUID  `json:"site_id"`
 	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
 	Title    string              `json:"title"`
+}
+
+// ProjectMedia defines model for ProjectMedia.
+type ProjectMedia struct {
+	CapturedAt time.Time          `json:"captured_at"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       MediaKind          `json:"kind"`
+	LateSync   bool               `json:"late_sync"`
+
+	// Match An earlier photo of another shift that this one matches. Details
+	// of a match in another workspace are not shown.
+	Match      *MediaMatch        `json:"match,omitempty"`
+	MemberName string             `json:"member_name"`
+	Phash      string             `json:"phash"`
+	ReceivedAt time.Time          `json:"received_at"`
+	Sha256     string             `json:"sha256"`
+	ShiftId    openapi_types.UUID `json:"shift_id"`
 }
 
 // ProjectPatch defines model for ProjectPatch.
@@ -1008,6 +1249,31 @@ type TradeTagCreate struct {
 	WorkspaceId openapi_types.UUID `json:"workspace_id"`
 }
 
+// TranscriptStatus defines model for TranscriptStatus.
+type TranscriptStatus string
+
+// VoiceNote defines model for VoiceNote.
+type VoiceNote struct {
+	Bytes            int                `json:"bytes"`
+	CapturedAt       time.Time          `json:"captured_at"`
+	DurationMs       *int               `json:"duration_ms,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
+	LateSync         bool               `json:"late_sync"`
+	ReceivedAt       time.Time          `json:"received_at"`
+	ShiftId          openapi_types.UUID `json:"shift_id"`
+	Transcript       *string            `json:"transcript,omitempty"`
+	TranscriptStatus TranscriptStatus   `json:"transcript_status"`
+}
+
+// VoiceUpload defines model for VoiceUpload.
+type VoiceUpload struct {
+	CapturedAt time.Time `json:"captured_at"`
+	DurationMs *int      `json:"duration_ms,omitempty"`
+
+	// File AAC in an MP4 container (m4a), at most 10 MB.
+	File openapi_types.File `json:"file"`
+}
+
 // WorkspaceCreate defines model for WorkspaceCreate.
 type WorkspaceCreate struct {
 	Name string `json:"name"`
@@ -1061,10 +1327,33 @@ type AcceptInviteParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// MarkNotificationsReadJSONBody defines parameters for MarkNotificationsRead.
+type MarkNotificationsReadJSONBody struct {
+	UpTo time.Time `json:"up_to"`
+}
+
+// MarkNotificationsReadParams defines parameters for MarkNotificationsRead.
+type MarkNotificationsReadParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // UpdatePrivacyParams defines parameters for UpdatePrivacy.
 type UpdatePrivacyParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ExportMyProjectPdfParams defines parameters for ExportMyProjectPdf.
+type ExportMyProjectPdfParams struct {
+	// Lang Language of the document (cs, uk, en); default cs.
+	Lang *Locale `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// ListMyProjectShiftsParams defines parameters for ListMyProjectShifts.
+type ListMyProjectShiftsParams struct {
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+	To   *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // ListMyShiftsParams defines parameters for ListMyShifts.
@@ -1088,6 +1377,18 @@ type DeclineShiftParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// WriteDiaryParams defines parameters for WriteDiary.
+type WriteDiaryParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UploadMediaParams defines parameters for UploadMedia.
+type UploadMediaParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // RecordPresenceParams defines parameters for RecordPresence.
 type RecordPresenceParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
@@ -1100,10 +1401,31 @@ type ReleaseShiftParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// UploadVoiceNoteParams defines parameters for UploadVoiceNote.
+type UploadVoiceNoteParams struct {
+	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateTradeTagParams defines parameters for CreateTradeTag.
 type CreateTradeTagParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListAuditParams defines parameters for ListAudit.
+type ListAuditParams struct {
+	// EntityId Only the events of one shift, job or other entity.
+	EntityId *openapi_types.UUID `form:"entity_id,omitempty" json:"entity_id,omitempty"`
+
+	// Before Events older than this time (paging).
+	Before *time.Time `form:"before,omitempty" json:"before,omitempty"`
+}
+
+// GetBoardParams defines parameters for GetBoard.
+type GetBoardParams struct {
+	// Day Default today (Prague).
+	Day *openapi_types.Date `form:"day,omitempty" json:"day,omitempty"`
 }
 
 // CreateInviteParams defines parameters for CreateInvite.
@@ -1134,6 +1456,12 @@ type InviteContactParams struct {
 type RemoveContactParams struct {
 	// IdempotencyKey Client-generated key (e.g. a UUID); retries of one write reuse it.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ExportProjectPdfParams defines parameters for ExportProjectPdf.
+type ExportProjectPdfParams struct {
+	// Lang Language of the document (cs, uk, en); default cs.
+	Lang *Locale `form:"lang,omitempty" json:"lang,omitempty"`
 }
 
 // CreateNodeParams defines parameters for CreateNode.
@@ -1208,14 +1536,26 @@ type RequestOtpJSONRequestBody = OtpRequest
 // VerifyOtpJSONRequestBody defines body for VerifyOtp for application/json ContentType.
 type VerifyOtpJSONRequestBody = OtpVerify
 
+// MarkNotificationsReadJSONRequestBody defines body for MarkNotificationsRead for application/json ContentType.
+type MarkNotificationsReadJSONRequestBody MarkNotificationsReadJSONBody
+
 // UpdatePrivacyJSONRequestBody defines body for UpdatePrivacy for application/json ContentType.
 type UpdatePrivacyJSONRequestBody = PrivacyPatch
+
+// WriteDiaryJSONRequestBody defines body for WriteDiary for application/json ContentType.
+type WriteDiaryJSONRequestBody = DiaryWrite
+
+// UploadMediaMultipartRequestBody defines body for UploadMedia for multipart/form-data ContentType.
+type UploadMediaMultipartRequestBody = MediaUpload
 
 // RecordPresenceJSONRequestBody defines body for RecordPresence for application/json ContentType.
 type RecordPresenceJSONRequestBody = PresenceCapture
 
 // ReleaseShiftJSONRequestBody defines body for ReleaseShift for application/json ContentType.
 type ReleaseShiftJSONRequestBody = ShiftRelease
+
+// UploadVoiceNoteMultipartRequestBody defines body for UploadVoiceNote for multipart/form-data ContentType.
+type UploadVoiceNoteMultipartRequestBody = VoiceUpload
 
 // CreateTradeTagJSONRequestBody defines body for CreateTradeTag for application/json ContentType.
 type CreateTradeTagJSONRequestBody = TradeTagCreate
@@ -1282,6 +1622,12 @@ type ServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ListNotifications The caller's latest notifications
+	// (GET /v1/me/notifications)
+	ListNotifications(w http.ResponseWriter, r *http.Request)
+	// MarkNotificationsRead Mark the caller's notifications up to a time as read
+	// (POST /v1/me/notifications/read)
+	MarkNotificationsRead(w http.ResponseWriter, r *http.Request, params MarkNotificationsReadParams)
 	// GetPrivacy What coordinators see of the caller's other work
 	// (GET /v1/me/privacy)
 	GetPrivacy(w http.ResponseWriter, r *http.Request)
@@ -1294,9 +1640,18 @@ type ServerInterface interface {
 	// GetMyProject One job the caller follows as a customer contact
 	// (GET /v1/projects/{project})
 	GetMyProject(w http.ResponseWriter, r *http.Request, project ProjectId)
+	// ExportMyProjectPdf The diary of a followed job as PDF (A11)
+	// (GET /v1/projects/{project}/export.pdf)
+	ExportMyProjectPdf(w http.ResponseWriter, r *http.Request, project ProjectId, params ExportMyProjectPdfParams)
+	// GetMyProjectPhoto A photo of the job for its customer contact
+	// (GET /v1/projects/{project}/media/{media}/content)
+	GetMyProjectPhoto(w http.ResponseWriter, r *http.Request, project ProjectId, media openapi_types.UUID)
 	// GetMyOutline Outline of a job the caller follows as a customer contact (C4)
 	// (GET /v1/projects/{project}/outline)
 	GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId)
+	// ListMyProjectShifts The job's days for its customer contact (today and the diary)
+	// (GET /v1/projects/{project}/shifts)
+	ListMyProjectShifts(w http.ResponseWriter, r *http.Request, project ProjectId, params ListMyProjectShiftsParams)
 	// ListMyShifts The caller's shifts across all workspaces (B2)
 	// (GET /v1/shifts)
 	ListMyShifts(w http.ResponseWriter, r *http.Request, params ListMyShiftsParams)
@@ -1306,24 +1661,45 @@ type ServerInterface interface {
 	// DeclineShift Decline an offered shift (Nemůžu)
 	// (POST /v1/shifts/{shift}/decline)
 	DeclineShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params DeclineShiftParams)
+	// WriteDiary Write the shift's diary entry, or close it
+	// (PUT /v1/shifts/{shift}/diary)
+	WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams)
+	// UploadMedia Upload a photo taken with the app's camera during the shift
+	// (POST /v1/shifts/{shift}/media)
+	UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams)
 	// RecordPresence Record an arrival, departure or check on site
 	// (POST /v1/shifts/{shift}/presence)
 	RecordPresence(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params RecordPresenceParams)
 	// ReleaseShift Release a held or firm shift
 	// (POST /v1/shifts/{shift}/release)
 	ReleaseShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params ReleaseShiftParams)
+	// UploadVoiceNote Upload a voice note recorded in the app during the shift
+	// (POST /v1/shifts/{shift}/voice)
+	UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(w http.ResponseWriter, r *http.Request)
 	// CreateTradeTag Add a trade to a workspace and use it at once (B4)
 	// (POST /v1/trade-tags)
 	CreateTradeTag(w http.ResponseWriter, r *http.Request, params CreateTradeTagParams)
+	// ListAudit Who changed what and why, newest first (A12)
+	// (GET /v1/w/{ws}/audit)
+	ListAudit(w http.ResponseWriter, r *http.Request, ws Workspace, params ListAuditParams)
+	// GetBoard Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+	// (GET /v1/w/{ws}/board)
+	GetBoard(w http.ResponseWriter, r *http.Request, ws Workspace, params GetBoardParams)
+	// ExportWorkspace All data of the workspace in one ZIP (B7)
+	// (GET /v1/w/{ws}/export)
+	ExportWorkspace(w http.ResponseWriter, r *http.Request, ws Workspace)
 	// ListInvites Invitations of a workspace (owner, coordinator)
 	// (GET /v1/w/{ws}/invites)
 	ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace)
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams)
+	// GetMediaContent The photo itself
+	// (GET /v1/w/{ws}/media/{media}/content)
+	GetMediaContent(w http.ResponseWriter, r *http.Request, ws Workspace, media openapi_types.UUID)
 	// ListProjects Jobs of the workspace, open ones first
 	// (GET /v1/w/{ws}/projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, ws Workspace)
@@ -1345,6 +1721,15 @@ type ServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams)
+	// ListDiary Diary entries of a job, one per shift
+	// (GET /v1/w/{ws}/projects/{project}/diary)
+	ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
+	// ExportProjectPdf The job's diary as PDF (A11)
+	// (GET /v1/w/{ws}/projects/{project}/export.pdf)
+	ExportProjectPdf(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params ExportProjectPdfParams)
+	// ListProjectMedia Photos of a job, with matches to other jobs (A6)
+	// (GET /v1/w/{ws}/projects/{project}/media)
+	ListProjectMedia(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
 	// ListNodes Outline of a job as a flat list (members; a crew lead sees its delegated part)
 	// (GET /v1/w/{ws}/projects/{project}/nodes)
 	ListNodes(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId)
@@ -1387,6 +1772,9 @@ type ServerInterface interface {
 	// UpdateSite Change geofence radius and notes of a site
 	// (PATCH /v1/w/{ws}/sites/{site})
 	UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams)
+	// GetVoiceContent The recording itself
+	// (GET /v1/w/{ws}/voice/{voice}/content)
+	GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(w http.ResponseWriter, r *http.Request)
@@ -1441,6 +1829,18 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListNotifications The caller's latest notifications
+// (GET /v1/me/notifications)
+func (_ Unimplemented) ListNotifications(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MarkNotificationsRead Mark the caller's notifications up to a time as read
+// (POST /v1/me/notifications/read)
+func (_ Unimplemented) MarkNotificationsRead(w http.ResponseWriter, r *http.Request, params MarkNotificationsReadParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetPrivacy What coordinators see of the caller's other work
 // (GET /v1/me/privacy)
 func (_ Unimplemented) GetPrivacy(w http.ResponseWriter, r *http.Request) {
@@ -1465,9 +1865,27 @@ func (_ Unimplemented) GetMyProject(w http.ResponseWriter, r *http.Request, proj
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ExportMyProjectPdf The diary of a followed job as PDF (A11)
+// (GET /v1/projects/{project}/export.pdf)
+func (_ Unimplemented) ExportMyProjectPdf(w http.ResponseWriter, r *http.Request, project ProjectId, params ExportMyProjectPdfParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMyProjectPhoto A photo of the job for its customer contact
+// (GET /v1/projects/{project}/media/{media}/content)
+func (_ Unimplemented) GetMyProjectPhoto(w http.ResponseWriter, r *http.Request, project ProjectId, media openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetMyOutline Outline of a job the caller follows as a customer contact (C4)
 // (GET /v1/projects/{project}/outline)
 func (_ Unimplemented) GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMyProjectShifts The job's days for its customer contact (today and the diary)
+// (GET /v1/projects/{project}/shifts)
+func (_ Unimplemented) ListMyProjectShifts(w http.ResponseWriter, r *http.Request, project ProjectId, params ListMyProjectShiftsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1489,6 +1907,18 @@ func (_ Unimplemented) DeclineShift(w http.ResponseWriter, r *http.Request, shif
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// WriteDiary Write the shift's diary entry, or close it
+// (PUT /v1/shifts/{shift}/diary)
+func (_ Unimplemented) WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadMedia Upload a photo taken with the app's camera during the shift
+// (POST /v1/shifts/{shift}/media)
+func (_ Unimplemented) UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RecordPresence Record an arrival, departure or check on site
 // (POST /v1/shifts/{shift}/presence)
 func (_ Unimplemented) RecordPresence(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params RecordPresenceParams) {
@@ -1498,6 +1928,12 @@ func (_ Unimplemented) RecordPresence(w http.ResponseWriter, r *http.Request, sh
 // ReleaseShift Release a held or firm shift
 // (POST /v1/shifts/{shift}/release)
 func (_ Unimplemented) ReleaseShift(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params ReleaseShiftParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadVoiceNote Upload a voice note recorded in the app during the shift
+// (POST /v1/shifts/{shift}/voice)
+func (_ Unimplemented) UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1513,6 +1949,24 @@ func (_ Unimplemented) CreateTradeTag(w http.ResponseWriter, r *http.Request, pa
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAudit Who changed what and why, newest first (A12)
+// (GET /v1/w/{ws}/audit)
+func (_ Unimplemented) ListAudit(w http.ResponseWriter, r *http.Request, ws Workspace, params ListAuditParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetBoard Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+// (GET /v1/w/{ws}/board)
+func (_ Unimplemented) GetBoard(w http.ResponseWriter, r *http.Request, ws Workspace, params GetBoardParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportWorkspace All data of the workspace in one ZIP (B7)
+// (GET /v1/w/{ws}/export)
+func (_ Unimplemented) ExportWorkspace(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListInvites Invitations of a workspace (owner, coordinator)
 // (GET /v1/w/{ws}/invites)
 func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Workspace) {
@@ -1522,6 +1976,12 @@ func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, ws Wo
 // CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 // (POST /v1/w/{ws}/invites)
 func (_ Unimplemented) CreateInvite(w http.ResponseWriter, r *http.Request, ws Workspace, params CreateInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMediaContent The photo itself
+// (GET /v1/w/{ws}/media/{media}/content)
+func (_ Unimplemented) GetMediaContent(w http.ResponseWriter, r *http.Request, ws Workspace, media openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1564,6 +2024,24 @@ func (_ Unimplemented) InviteContact(w http.ResponseWriter, r *http.Request, ws 
 // RemoveContact Remove a customer contact from a job (owner, coordinator)
 // (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 func (_ Unimplemented) RemoveContact(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, user openapi_types.UUID, params RemoveContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDiary Diary entries of a job, one per shift
+// (GET /v1/w/{ws}/projects/{project}/diary)
+func (_ Unimplemented) ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportProjectPdf The job's diary as PDF (A11)
+// (GET /v1/w/{ws}/projects/{project}/export.pdf)
+func (_ Unimplemented) ExportProjectPdf(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params ExportProjectPdfParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProjectMedia Photos of a job, with matches to other jobs (A6)
+// (GET /v1/w/{ws}/projects/{project}/media)
+func (_ Unimplemented) ListProjectMedia(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1648,6 +2126,12 @@ func (_ Unimplemented) CreateSite(w http.ResponseWriter, r *http.Request, ws Wor
 // UpdateSite Change geofence radius and notes of a site
 // (PATCH /v1/w/{ws}/sites/{site})
 func (_ Unimplemented) UpdateSite(w http.ResponseWriter, r *http.Request, ws Workspace, site openapi_types.UUID, params UpdateSiteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVoiceContent The recording itself
+// (GET /v1/w/{ws}/voice/{voice}/content)
+func (_ Unimplemented) GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1903,6 +2387,65 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ListNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotifications(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkNotificationsRead operation middleware
+func (siw *ServerInterfaceWrapper) MarkNotificationsRead(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MarkNotificationsReadParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkNotificationsRead(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPrivacy operation middleware
 func (siw *ServerInterfaceWrapper) GetPrivacy(w http.ResponseWriter, r *http.Request) {
 
@@ -2002,6 +2545,83 @@ func (siw *ServerInterfaceWrapper) GetMyProject(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ExportMyProjectPdf operation middleware
+func (siw *ServerInterfaceWrapper) ExportMyProjectPdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportMyProjectPdfParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportMyProjectPdf(w, r, project, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMyProjectPhoto operation middleware
+func (siw *ServerInterfaceWrapper) GetMyProjectPhoto(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "media" -------------
+	var media openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "media", chi.URLParam(r, "media"), &media, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "media", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyProjectPhoto(w, r, project, media)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMyOutline operation middleware
 func (siw *ServerInterfaceWrapper) GetMyOutline(w http.ResponseWriter, r *http.Request) {
 
@@ -2019,6 +2639,61 @@ func (siw *ServerInterfaceWrapper) GetMyOutline(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMyOutline(w, r, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyProjectShifts operation middleware
+func (siw *ServerInterfaceWrapper) ListMyProjectShifts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMyProjectShiftsParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyProjectShifts(w, r, project, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2182,6 +2857,114 @@ func (siw *ServerInterfaceWrapper) DeclineShift(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// WriteDiary operation middleware
+func (siw *ServerInterfaceWrapper) WriteDiary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "shift" -------------
+	var shift openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift", chi.URLParam(r, "shift"), &shift, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params WriteDiaryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteDiary(w, r, shift, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadMedia operation middleware
+func (siw *ServerInterfaceWrapper) UploadMedia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "shift" -------------
+	var shift openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift", chi.URLParam(r, "shift"), &shift, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadMediaParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadMedia(w, r, shift, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RecordPresence operation middleware
 func (siw *ServerInterfaceWrapper) RecordPresence(w http.ResponseWriter, r *http.Request) {
 
@@ -2290,6 +3073,60 @@ func (siw *ServerInterfaceWrapper) ReleaseShift(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// UploadVoiceNote operation middleware
+func (siw *ServerInterfaceWrapper) UploadVoiceNote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "shift" -------------
+	var shift openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift", chi.URLParam(r, "shift"), &shift, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadVoiceNoteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadVoiceNote(w, r, shift, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTradeTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTradeTags(w http.ResponseWriter, r *http.Request) {
 
@@ -2340,6 +3177,129 @@ func (siw *ServerInterfaceWrapper) CreateTradeTag(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateTradeTag(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAudit operation middleware
+func (siw *ServerInterfaceWrapper) ListAudit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAuditParams
+
+	// ------------- Optional query parameter "entity_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "entity_id", r.URL.Query(), &params.EntityId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "entity_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entity_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "before", r.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "before", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAudit(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoard operation middleware
+func (siw *ServerInterfaceWrapper) GetBoard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardParams
+
+	// ------------- Optional query parameter "day" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "day", r.URL.Query(), &params.Day, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "day"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "day", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoard(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) ExportWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportWorkspace(w, r, ws)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2420,6 +3380,41 @@ func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateInvite(w, r, ws, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMediaContent operation middleware
+func (siw *ServerInterfaceWrapper) GetMediaContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "media" -------------
+	var media openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "media", chi.URLParam(r, "media"), &media, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "media", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMediaContent(w, r, ws, media)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2768,6 +3763,127 @@ func (siw *ServerInterfaceWrapper) RemoveContact(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveContact(w, r, ws, project, user, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDiary operation middleware
+func (siw *ServerInterfaceWrapper) ListDiary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDiary(w, r, ws, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportProjectPdf operation middleware
+func (siw *ServerInterfaceWrapper) ExportProjectPdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportProjectPdfParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportProjectPdf(w, r, ws, project, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectMedia operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectMedia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectMedia(w, r, ws, project)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3557,6 +4673,41 @@ func (siw *ServerInterfaceWrapper) UpdateSite(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetVoiceContent operation middleware
+func (siw *ServerInterfaceWrapper) GetVoiceContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ws" -------------
+	var ws Workspace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ws", chi.URLParam(r, "ws"), &ws, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ws", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "voice" -------------
+	var voice openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "voice", chi.URLParam(r, "voice"), &voice, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "voice", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVoiceContent(w, r, ws, voice)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWorkspaces operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 
@@ -3853,6 +5004,54 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/shifts/{shift}/presence", wrapper.RecordPresence)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/shifts/{shift}/media", wrapper.UploadMedia)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/media", wrapper.ListProjectMedia)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/media/{media}/content", wrapper.GetMediaContent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/shifts/{shift}/voice", wrapper.UploadVoiceNote)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/shifts/{shift}/diary", wrapper.WriteDiary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/diary", wrapper.ListDiary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/voice/{voice}/content", wrapper.GetVoiceContent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects/{project}/shifts", wrapper.ListMyProjectShifts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects/{project}/media/{media}/content", wrapper.GetMyProjectPhoto)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/notifications", wrapper.ListNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/notifications/read", wrapper.MarkNotificationsRead)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/board", wrapper.GetBoard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/projects/{project}/export.pdf", wrapper.ExportProjectPdf)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/projects/{project}/export.pdf", wrapper.ExportMyProjectPdf)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/audit", wrapper.ListAudit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/w/{ws}/export", wrapper.ExportWorkspace)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me/privacy", wrapper.GetPrivacy)
 	})
 	r.Group(func(r chi.Router) {
@@ -4138,6 +5337,78 @@ func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeRespons
 	return err
 }
 
+type ListNotificationsRequestObject struct {
+}
+
+type ListNotificationsResponseObject interface {
+	VisitListNotificationsResponse(w http.ResponseWriter) error
+}
+
+type ListNotifications200JSONResponse []Notification
+
+func (response ListNotifications200JSONResponse) VisitListNotificationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotificationsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListNotificationsdefaultApplicationProblemPlusJSONResponse) VisitListNotificationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkNotificationsReadRequestObject struct {
+	Params MarkNotificationsReadParams
+	Body   *MarkNotificationsReadJSONRequestBody
+}
+
+type MarkNotificationsReadResponseObject interface {
+	VisitMarkNotificationsReadResponse(w http.ResponseWriter) error
+}
+
+type MarkNotificationsRead204Response struct {
+}
+
+func (response MarkNotificationsRead204Response) VisitMarkNotificationsReadResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type MarkNotificationsReaddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MarkNotificationsReaddefaultApplicationProblemPlusJSONResponse) VisitMarkNotificationsReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPrivacyRequestObject struct {
 }
 
@@ -4293,6 +5564,98 @@ func (response GetMyProjectdefaultApplicationProblemPlusJSONResponse) VisitGetMy
 	return err
 }
 
+type ExportMyProjectPdfRequestObject struct {
+	Project ProjectId `json:"project"`
+	Params  ExportMyProjectPdfParams
+}
+
+type ExportMyProjectPdfResponseObject interface {
+	VisitExportMyProjectPdfResponse(w http.ResponseWriter) error
+}
+
+type ExportMyProjectPdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportMyProjectPdf200ApplicationpdfResponse) VisitExportMyProjectPdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportMyProjectPdfdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportMyProjectPdfdefaultApplicationProblemPlusJSONResponse) VisitExportMyProjectPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyProjectPhotoRequestObject struct {
+	Project ProjectId          `json:"project"`
+	Media   openapi_types.UUID `json:"media"`
+}
+
+type GetMyProjectPhotoResponseObject interface {
+	VisitGetMyProjectPhotoResponse(w http.ResponseWriter) error
+}
+
+type GetMyProjectPhoto200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetMyProjectPhoto200ImagejpegResponse) VisitGetMyProjectPhotoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMyProjectPhotodefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMyProjectPhotodefaultApplicationProblemPlusJSONResponse) VisitGetMyProjectPhotoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMyOutlineRequestObject struct {
 	Project ProjectId `json:"project"`
 }
@@ -4321,6 +5684,46 @@ type GetMyOutlinedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetMyOutlinedefaultApplicationProblemPlusJSONResponse) VisitGetMyOutlineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyProjectShiftsRequestObject struct {
+	Project ProjectId `json:"project"`
+	Params  ListMyProjectShiftsParams
+}
+
+type ListMyProjectShiftsResponseObject interface {
+	VisitListMyProjectShiftsResponse(w http.ResponseWriter) error
+}
+
+type ListMyProjectShifts200JSONResponse []CustomerShift
+
+func (response ListMyProjectShifts200JSONResponse) VisitListMyProjectShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyProjectShiftsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListMyProjectShiftsdefaultApplicationProblemPlusJSONResponse) VisitListMyProjectShiftsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -4451,6 +5854,88 @@ func (response DeclineShiftdefaultApplicationProblemPlusJSONResponse) VisitDecli
 	return err
 }
 
+type WriteDiaryRequestObject struct {
+	Shift  openapi_types.UUID `json:"shift"`
+	Params WriteDiaryParams
+	Body   *WriteDiaryJSONRequestBody
+}
+
+type WriteDiaryResponseObject interface {
+	VisitWriteDiaryResponse(w http.ResponseWriter) error
+}
+
+type WriteDiary200JSONResponse DiaryEntry
+
+func (response WriteDiary200JSONResponse) VisitWriteDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteDiarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response WriteDiarydefaultApplicationProblemPlusJSONResponse) VisitWriteDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMediaRequestObject struct {
+	Shift  openapi_types.UUID `json:"shift"`
+	Params UploadMediaParams
+	Body   *multipart.Reader
+}
+
+type UploadMediaResponseObject interface {
+	VisitUploadMediaResponse(w http.ResponseWriter) error
+}
+
+type UploadMedia200JSONResponse Media
+
+func (response UploadMedia200JSONResponse) VisitUploadMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMediadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UploadMediadefaultApplicationProblemPlusJSONResponse) VisitUploadMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RecordPresenceRequestObject struct {
 	Shift  openapi_types.UUID `json:"shift"`
 	Params RecordPresenceParams
@@ -4522,6 +6007,47 @@ type ReleaseShiftdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ReleaseShiftdefaultApplicationProblemPlusJSONResponse) VisitReleaseShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadVoiceNoteRequestObject struct {
+	Shift  openapi_types.UUID `json:"shift"`
+	Params UploadVoiceNoteParams
+	Body   *multipart.Reader
+}
+
+type UploadVoiceNoteResponseObject interface {
+	VisitUploadVoiceNoteResponse(w http.ResponseWriter) error
+}
+
+type UploadVoiceNote200JSONResponse VoiceNote
+
+func (response UploadVoiceNote200JSONResponse) VisitUploadVoiceNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadVoiceNotedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UploadVoiceNotedefaultApplicationProblemPlusJSONResponse) VisitUploadVoiceNoteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -4611,6 +6137,131 @@ func (response CreateTradeTagdefaultApplicationProblemPlusJSONResponse) VisitCre
 	return err
 }
 
+type ListAuditRequestObject struct {
+	Ws     Workspace `json:"ws"`
+	Params ListAuditParams
+}
+
+type ListAuditResponseObject interface {
+	VisitListAuditResponse(w http.ResponseWriter) error
+}
+
+type ListAudit200JSONResponse []AuditEvent
+
+func (response ListAudit200JSONResponse) VisitListAuditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAuditdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAuditdefaultApplicationProblemPlusJSONResponse) VisitListAuditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardRequestObject struct {
+	Ws     Workspace `json:"ws"`
+	Params GetBoardParams
+}
+
+type GetBoardResponseObject interface {
+	VisitGetBoardResponse(w http.ResponseWriter) error
+}
+
+type GetBoard200JSONResponse Board
+
+func (response GetBoard200JSONResponse) VisitGetBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBoarddefaultApplicationProblemPlusJSONResponse) VisitGetBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportWorkspaceRequestObject struct {
+	Ws Workspace `json:"ws"`
+}
+
+type ExportWorkspaceResponseObject interface {
+	VisitExportWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type ExportWorkspace200ApplicationzipResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportWorkspace200ApplicationzipResponse) VisitExportWorkspaceResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportWorkspacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportWorkspacedefaultApplicationProblemPlusJSONResponse) VisitExportWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListInvitesRequestObject struct {
 	Ws Workspace `json:"ws"`
 }
@@ -4680,6 +6331,52 @@ type CreateInvitedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateInvitedefaultApplicationProblemPlusJSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMediaContentRequestObject struct {
+	Ws    Workspace          `json:"ws"`
+	Media openapi_types.UUID `json:"media"`
+}
+
+type GetMediaContentResponseObject interface {
+	VisitGetMediaContentResponse(w http.ResponseWriter) error
+}
+
+type GetMediaContent200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetMediaContent200ImagejpegResponse) VisitGetMediaContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMediaContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMediaContentdefaultApplicationProblemPlusJSONResponse) VisitGetMediaContentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -4960,6 +6657,133 @@ type RemoveContactdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RemoveContactdefaultApplicationProblemPlusJSONResponse) VisitRemoveContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDiaryRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type ListDiaryResponseObject interface {
+	VisitListDiaryResponse(w http.ResponseWriter) error
+}
+
+type ListDiary200JSONResponse []DiaryEntry
+
+func (response ListDiary200JSONResponse) VisitListDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDiarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListDiarydefaultApplicationProblemPlusJSONResponse) VisitListDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectPdfRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+	Params  ExportProjectPdfParams
+}
+
+type ExportProjectPdfResponseObject interface {
+	VisitExportProjectPdfResponse(w http.ResponseWriter) error
+}
+
+type ExportProjectPdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportProjectPdf200ApplicationpdfResponse) VisitExportProjectPdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportProjectPdfdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportProjectPdfdefaultApplicationProblemPlusJSONResponse) VisitExportProjectPdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectMediaRequestObject struct {
+	Ws      Workspace `json:"ws"`
+	Project ProjectId `json:"project"`
+}
+
+type ListProjectMediaResponseObject interface {
+	VisitListProjectMediaResponse(w http.ResponseWriter) error
+}
+
+type ListProjectMedia200JSONResponse []ProjectMedia
+
+func (response ListProjectMedia200JSONResponse) VisitListProjectMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectMediadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListProjectMediadefaultApplicationProblemPlusJSONResponse) VisitListProjectMediaResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -5544,6 +7368,52 @@ func (response UpdateSitedefaultApplicationProblemPlusJSONResponse) VisitUpdateS
 	return err
 }
 
+type GetVoiceContentRequestObject struct {
+	Ws    Workspace          `json:"ws"`
+	Voice openapi_types.UUID `json:"voice"`
+}
+
+type GetVoiceContentResponseObject interface {
+	VisitGetVoiceContentResponse(w http.ResponseWriter) error
+}
+
+type GetVoiceContent200Audiomp4Response struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetVoiceContent200Audiomp4Response) VisitGetVoiceContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/mp4")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetVoiceContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetVoiceContentdefaultApplicationProblemPlusJSONResponse) VisitGetVoiceContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListWorkspacesRequestObject struct {
 }
 
@@ -5645,6 +7515,12 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user, global roles and workspace roles
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ListNotifications The caller's latest notifications
+	// (GET /v1/me/notifications)
+	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
+	// MarkNotificationsRead Mark the caller's notifications up to a time as read
+	// (POST /v1/me/notifications/read)
+	MarkNotificationsRead(ctx context.Context, request MarkNotificationsReadRequestObject) (MarkNotificationsReadResponseObject, error)
 	// GetPrivacy What coordinators see of the caller's other work
 	// (GET /v1/me/privacy)
 	GetPrivacy(ctx context.Context, request GetPrivacyRequestObject) (GetPrivacyResponseObject, error)
@@ -5657,9 +7533,18 @@ type StrictServerInterface interface {
 	// GetMyProject One job the caller follows as a customer contact
 	// (GET /v1/projects/{project})
 	GetMyProject(ctx context.Context, request GetMyProjectRequestObject) (GetMyProjectResponseObject, error)
+	// ExportMyProjectPdf The diary of a followed job as PDF (A11)
+	// (GET /v1/projects/{project}/export.pdf)
+	ExportMyProjectPdf(ctx context.Context, request ExportMyProjectPdfRequestObject) (ExportMyProjectPdfResponseObject, error)
+	// GetMyProjectPhoto A photo of the job for its customer contact
+	// (GET /v1/projects/{project}/media/{media}/content)
+	GetMyProjectPhoto(ctx context.Context, request GetMyProjectPhotoRequestObject) (GetMyProjectPhotoResponseObject, error)
 	// GetMyOutline Outline of a job the caller follows as a customer contact (C4)
 	// (GET /v1/projects/{project}/outline)
 	GetMyOutline(ctx context.Context, request GetMyOutlineRequestObject) (GetMyOutlineResponseObject, error)
+	// ListMyProjectShifts The job's days for its customer contact (today and the diary)
+	// (GET /v1/projects/{project}/shifts)
+	ListMyProjectShifts(ctx context.Context, request ListMyProjectShiftsRequestObject) (ListMyProjectShiftsResponseObject, error)
 	// ListMyShifts The caller's shifts across all workspaces (B2)
 	// (GET /v1/shifts)
 	ListMyShifts(ctx context.Context, request ListMyShiftsRequestObject) (ListMyShiftsResponseObject, error)
@@ -5669,24 +7554,45 @@ type StrictServerInterface interface {
 	// DeclineShift Decline an offered shift (Nemůžu)
 	// (POST /v1/shifts/{shift}/decline)
 	DeclineShift(ctx context.Context, request DeclineShiftRequestObject) (DeclineShiftResponseObject, error)
+	// WriteDiary Write the shift's diary entry, or close it
+	// (PUT /v1/shifts/{shift}/diary)
+	WriteDiary(ctx context.Context, request WriteDiaryRequestObject) (WriteDiaryResponseObject, error)
+	// UploadMedia Upload a photo taken with the app's camera during the shift
+	// (POST /v1/shifts/{shift}/media)
+	UploadMedia(ctx context.Context, request UploadMediaRequestObject) (UploadMediaResponseObject, error)
 	// RecordPresence Record an arrival, departure or check on site
 	// (POST /v1/shifts/{shift}/presence)
 	RecordPresence(ctx context.Context, request RecordPresenceRequestObject) (RecordPresenceResponseObject, error)
 	// ReleaseShift Release a held or firm shift
 	// (POST /v1/shifts/{shift}/release)
 	ReleaseShift(ctx context.Context, request ReleaseShiftRequestObject) (ReleaseShiftResponseObject, error)
+	// UploadVoiceNote Upload a voice note recorded in the app during the shift
+	// (POST /v1/shifts/{shift}/voice)
+	UploadVoiceNote(ctx context.Context, request UploadVoiceNoteRequestObject) (UploadVoiceNoteResponseObject, error)
 	// ListTradeTags Trades, global ones and those of my workspaces
 	// (GET /v1/trade-tags)
 	ListTradeTags(ctx context.Context, request ListTradeTagsRequestObject) (ListTradeTagsResponseObject, error)
 	// CreateTradeTag Add a trade to a workspace and use it at once (B4)
 	// (POST /v1/trade-tags)
 	CreateTradeTag(ctx context.Context, request CreateTradeTagRequestObject) (CreateTradeTagResponseObject, error)
+	// ListAudit Who changed what and why, newest first (A12)
+	// (GET /v1/w/{ws}/audit)
+	ListAudit(ctx context.Context, request ListAuditRequestObject) (ListAuditResponseObject, error)
+	// GetBoard Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+	// (GET /v1/w/{ws}/board)
+	GetBoard(ctx context.Context, request GetBoardRequestObject) (GetBoardResponseObject, error)
+	// ExportWorkspace All data of the workspace in one ZIP (B7)
+	// (GET /v1/w/{ws}/export)
+	ExportWorkspace(ctx context.Context, request ExportWorkspaceRequestObject) (ExportWorkspaceResponseObject, error)
 	// ListInvites Invitations of a workspace (owner, coordinator)
 	// (GET /v1/w/{ws}/invites)
 	ListInvites(ctx context.Context, request ListInvitesRequestObject) (ListInvitesResponseObject, error)
 	// CreateInvite Invite a craftsman or a colleague by SMS link (owner, coordinator)
 	// (POST /v1/w/{ws}/invites)
 	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// GetMediaContent The photo itself
+	// (GET /v1/w/{ws}/media/{media}/content)
+	GetMediaContent(ctx context.Context, request GetMediaContentRequestObject) (GetMediaContentResponseObject, error)
 	// ListProjects Jobs of the workspace, open ones first
 	// (GET /v1/w/{ws}/projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -5708,6 +7614,15 @@ type StrictServerInterface interface {
 	// RemoveContact Remove a customer contact from a job (owner, coordinator)
 	// (DELETE /v1/w/{ws}/projects/{project}/contacts/{user})
 	RemoveContact(ctx context.Context, request RemoveContactRequestObject) (RemoveContactResponseObject, error)
+	// ListDiary Diary entries of a job, one per shift
+	// (GET /v1/w/{ws}/projects/{project}/diary)
+	ListDiary(ctx context.Context, request ListDiaryRequestObject) (ListDiaryResponseObject, error)
+	// ExportProjectPdf The job's diary as PDF (A11)
+	// (GET /v1/w/{ws}/projects/{project}/export.pdf)
+	ExportProjectPdf(ctx context.Context, request ExportProjectPdfRequestObject) (ExportProjectPdfResponseObject, error)
+	// ListProjectMedia Photos of a job, with matches to other jobs (A6)
+	// (GET /v1/w/{ws}/projects/{project}/media)
+	ListProjectMedia(ctx context.Context, request ListProjectMediaRequestObject) (ListProjectMediaResponseObject, error)
 	// ListNodes Outline of a job as a flat list (members; a crew lead sees its delegated part)
 	// (GET /v1/w/{ws}/projects/{project}/nodes)
 	ListNodes(ctx context.Context, request ListNodesRequestObject) (ListNodesResponseObject, error)
@@ -5750,6 +7665,9 @@ type StrictServerInterface interface {
 	// UpdateSite Change geofence radius and notes of a site
 	// (PATCH /v1/w/{ws}/sites/{site})
 	UpdateSite(ctx context.Context, request UpdateSiteRequestObject) (UpdateSiteResponseObject, error)
+	// GetVoiceContent The recording itself
+	// (GET /v1/w/{ws}/voice/{voice}/content)
+	GetVoiceContent(ctx context.Context, request GetVoiceContentRequestObject) (GetVoiceContentResponseObject, error)
 	// ListWorkspaces Workspaces of the caller with the caller's role
 	// (GET /v1/workspaces)
 	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
@@ -5990,6 +7908,63 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListNotifications operation middleware
+func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Request) {
+	var request ListNotificationsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListNotifications(ctx, request.(ListNotificationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNotifications")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNotificationsResponseObject); ok {
+		if err := validResponse.VisitListNotificationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MarkNotificationsRead operation middleware
+func (sh *strictHandler) MarkNotificationsRead(w http.ResponseWriter, r *http.Request, params MarkNotificationsReadParams) {
+	var request MarkNotificationsReadRequestObject
+
+	request.Params = params
+
+	var body MarkNotificationsReadJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MarkNotificationsRead(ctx, request.(MarkNotificationsReadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MarkNotificationsRead")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MarkNotificationsReadResponseObject); ok {
+		if err := validResponse.VisitMarkNotificationsReadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPrivacy operation middleware
 func (sh *strictHandler) GetPrivacy(w http.ResponseWriter, r *http.Request) {
 	var request GetPrivacyRequestObject
@@ -6097,6 +8072,60 @@ func (sh *strictHandler) GetMyProject(w http.ResponseWriter, r *http.Request, pr
 	}
 }
 
+// ExportMyProjectPdf operation middleware
+func (sh *strictHandler) ExportMyProjectPdf(w http.ResponseWriter, r *http.Request, project ProjectId, params ExportMyProjectPdfParams) {
+	var request ExportMyProjectPdfRequestObject
+
+	request.Project = project
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportMyProjectPdf(ctx, request.(ExportMyProjectPdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportMyProjectPdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportMyProjectPdfResponseObject); ok {
+		if err := validResponse.VisitExportMyProjectPdfResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyProjectPhoto operation middleware
+func (sh *strictHandler) GetMyProjectPhoto(w http.ResponseWriter, r *http.Request, project ProjectId, media openapi_types.UUID) {
+	var request GetMyProjectPhotoRequestObject
+
+	request.Project = project
+	request.Media = media
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyProjectPhoto(ctx, request.(GetMyProjectPhotoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyProjectPhoto")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyProjectPhotoResponseObject); ok {
+		if err := validResponse.VisitGetMyProjectPhotoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetMyOutline operation middleware
 func (sh *strictHandler) GetMyOutline(w http.ResponseWriter, r *http.Request, project ProjectId) {
 	var request GetMyOutlineRequestObject
@@ -6116,6 +8145,33 @@ func (sh *strictHandler) GetMyOutline(w http.ResponseWriter, r *http.Request, pr
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMyOutlineResponseObject); ok {
 		if err := validResponse.VisitGetMyOutlineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMyProjectShifts operation middleware
+func (sh *strictHandler) ListMyProjectShifts(w http.ResponseWriter, r *http.Request, project ProjectId, params ListMyProjectShiftsParams) {
+	var request ListMyProjectShiftsRequestObject
+
+	request.Project = project
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMyProjectShifts(ctx, request.(ListMyProjectShiftsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyProjectShifts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyProjectShiftsResponseObject); ok {
+		if err := validResponse.VisitListMyProjectShiftsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -6203,6 +8259,74 @@ func (sh *strictHandler) DeclineShift(w http.ResponseWriter, r *http.Request, sh
 	}
 }
 
+// WriteDiary operation middleware
+func (sh *strictHandler) WriteDiary(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params WriteDiaryParams) {
+	var request WriteDiaryRequestObject
+
+	request.Shift = shift
+	request.Params = params
+
+	var body WriteDiaryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WriteDiary(ctx, request.(WriteDiaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteDiary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteDiaryResponseObject); ok {
+		if err := validResponse.VisitWriteDiaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadMedia operation middleware
+func (sh *strictHandler) UploadMedia(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadMediaParams) {
+	var request UploadMediaRequestObject
+
+	request.Shift = shift
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadMedia(ctx, request.(UploadMediaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadMedia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadMediaResponseObject); ok {
+		if err := validResponse.VisitUploadMediaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RecordPresence operation middleware
 func (sh *strictHandler) RecordPresence(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params RecordPresenceParams) {
 	var request RecordPresenceRequestObject
@@ -6274,6 +8398,40 @@ func (sh *strictHandler) ReleaseShift(w http.ResponseWriter, r *http.Request, sh
 	}
 }
 
+// UploadVoiceNote operation middleware
+func (sh *strictHandler) UploadVoiceNote(w http.ResponseWriter, r *http.Request, shift openapi_types.UUID, params UploadVoiceNoteParams) {
+	var request UploadVoiceNoteRequestObject
+
+	request.Shift = shift
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadVoiceNote(ctx, request.(UploadVoiceNoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadVoiceNote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadVoiceNoteResponseObject); ok {
+		if err := validResponse.VisitUploadVoiceNoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTradeTags operation middleware
 func (sh *strictHandler) ListTradeTags(w http.ResponseWriter, r *http.Request) {
 	var request ListTradeTagsRequestObject
@@ -6324,6 +8482,86 @@ func (sh *strictHandler) CreateTradeTag(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateTradeTagResponseObject); ok {
 		if err := validResponse.VisitCreateTradeTagResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAudit operation middleware
+func (sh *strictHandler) ListAudit(w http.ResponseWriter, r *http.Request, ws Workspace, params ListAuditParams) {
+	var request ListAuditRequestObject
+
+	request.Ws = ws
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAudit(ctx, request.(ListAuditRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAudit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAuditResponseObject); ok {
+		if err := validResponse.VisitListAuditResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBoard operation middleware
+func (sh *strictHandler) GetBoard(w http.ResponseWriter, r *http.Request, ws Workspace, params GetBoardParams) {
+	var request GetBoardRequestObject
+
+	request.Ws = ws
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBoard(ctx, request.(GetBoardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardResponseObject); ok {
+		if err := validResponse.VisitGetBoardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportWorkspace operation middleware
+func (sh *strictHandler) ExportWorkspace(w http.ResponseWriter, r *http.Request, ws Workspace) {
+	var request ExportWorkspaceRequestObject
+
+	request.Ws = ws
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportWorkspace(ctx, request.(ExportWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportWorkspaceResponseObject); ok {
+		if err := validResponse.VisitExportWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -6384,6 +8622,33 @@ func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, ws
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
 		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMediaContent operation middleware
+func (sh *strictHandler) GetMediaContent(w http.ResponseWriter, r *http.Request, ws Workspace, media openapi_types.UUID) {
+	var request GetMediaContentRequestObject
+
+	request.Ws = ws
+	request.Media = media
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMediaContent(ctx, request.(GetMediaContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMediaContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMediaContentResponseObject); ok {
+		if err := validResponse.VisitGetMediaContentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -6597,6 +8862,88 @@ func (sh *strictHandler) RemoveContact(w http.ResponseWriter, r *http.Request, w
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveContactResponseObject); ok {
 		if err := validResponse.VisitRemoveContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDiary operation middleware
+func (sh *strictHandler) ListDiary(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request ListDiaryRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDiary(ctx, request.(ListDiaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDiary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDiaryResponseObject); ok {
+		if err := validResponse.VisitListDiaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportProjectPdf operation middleware
+func (sh *strictHandler) ExportProjectPdf(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId, params ExportProjectPdfParams) {
+	var request ExportProjectPdfRequestObject
+
+	request.Ws = ws
+	request.Project = project
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportProjectPdf(ctx, request.(ExportProjectPdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportProjectPdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportProjectPdfResponseObject); ok {
+		if err := validResponse.VisitExportProjectPdfResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectMedia operation middleware
+func (sh *strictHandler) ListProjectMedia(w http.ResponseWriter, r *http.Request, ws Workspace, project ProjectId) {
+	var request ListProjectMediaRequestObject
+
+	request.Ws = ws
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectMedia(ctx, request.(ListProjectMediaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectMedia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectMediaResponseObject); ok {
+		if err := validResponse.VisitListProjectMediaResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7049,6 +9396,33 @@ func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, ws W
 	}
 }
 
+// GetVoiceContent operation middleware
+func (sh *strictHandler) GetVoiceContent(w http.ResponseWriter, r *http.Request, ws Workspace, voice openapi_types.UUID) {
+	var request GetVoiceContentRequestObject
+
+	request.Ws = ws
+	request.Voice = voice
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetVoiceContent(ctx, request.(GetVoiceContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVoiceContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVoiceContentResponseObject); ok {
+		if err := validResponse.VisitGetVoiceContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListWorkspaces operation middleware
 func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	var request ListWorkspacesRequestObject
@@ -7111,126 +9485,169 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7H3bchs5evCroPhv1VC7bYqS7TlItRey7N1fO+NDWd71heWwwO6PJEbdQA+AJs11VJUHyF3u8hJ5g9wk",
-	"+yJ5khROfUSTTYmkONm9mBqZBHH4zid8+NoLWZIyClSK3tnXXoo5TkAC1/+6iiBJmQQaLn+EpfokAhFy",
-	"kkrCaO+sdxkToPLJFChwLCFCt7BEfRhMBwijP//56uXROeIgOQGB2AQxCmjBiQTEIROAiBz0gh5RM80A",
-	"R8B7QY/iBHpn5ZWfqKWDHodfMsIh6p1JnkHQE+EMEqz2lOAvPwGdylnv7OT0+6CXEOr+/X3Qk8tUTSgk",
-	"J3Tau7sLeld0TiR8YLdA1c/1+imWs2J1qb/ruuZwWFnzdOhb9A2L4CpqWY+yCFYuN2E8wbJ31ssyEvV8",
-	"87/j7GcIZesSqfn+gat8ZPxWpDiEllUW4kEL3Kkfi5RRAZr+3nE2jiFRf4aMSqBS/YnTNCYhVjR4nJoR",
-	"v/tZMI3MYq3fcJj0znr/77gg8GPzrTh28+oVqyT9inPGUf/9Hy7RD8+ef3c00Oe2P1TzXkQRB2GYhbMU",
-	"uCRmszEeQ6z+qJ0q6MVYVk4fsWwcQ3F+miVj4HqkOUWHkTwjmI5IVBlOqPz2WTGaUAlTNfyujJRPxW8D",
-	"u2mzRbP85/znbKwp5i7ovcjE8jpmsnnoNMaUQjSKsITqztUHQRMWC0IjthgB1TuHLzhJYzVi+N3Z0+GK",
-	"HwiJuez0k9phKzusTVfZju/gl4xKHEojMTwoZyGOYR21/WRG3QW9dMYo1MTH01PPoTlbP63d23s1tHFo",
-	"vZCdZ8XB3jBJJh7B/nFGwhmCuVoQccDhDMkZoND86hxFMMFZLAWasDhmC/2lWkvJ8yqIcJpyNsexaC7y",
-	"EkIiCKMCyRmWaIGJRBPGzUqZkCwBPijwO2YsBkzV7iNM4uVIZEmC+bLEcqUhKQcB1Aiq6rIXnBO1IYRp",
-	"hCJIMZcZVwqKIkEk+FasQ9fNXd9JUDruCqi/t9it7ivBFE+BIzMFmP2leCmUDhUkAioRybd5jiTPhNK5",
-	"IXuS/yScYToFoc4ANEvUZu20Wi6bWdQBzW9Lmyxo75LjibyekYn0wA4J9QXCAhEpUKiGigRTJADURwP0",
-	"YQYIGxGJxIwt1IZD0Dg1PyUCSXwL1EMqYQhCjCgzrNbYmJ12JOGL9A6YEJ6M6rIWS3giSeIVRhMO8Few",
-	"P6me9A+cJWrXVAEcoxnEUXEAtZDaf7dVakLar/uC3i0xMnEVz2u0/KgG3gXaahhJImM/uDYWzdZEWDGl",
-	"kFhmotMmr83Qu6Ansbj18GoxqxqgJyUSEuEfYj7AnOPlfrRI0Fs4W2fUEYHFD4w19HWNZtKzVFZpzFFH",
-	"StBdnVmCqsHfQTvHZZkJvCLLCmJrX/pEws9snAsEO9ppikIuvGEoZIxHhGJpBFSN+dcxN9BIjOrmUQsl",
-	"d0RYshxtrGg14LjsvJVuLGOhW2KaFh70kZAjjRyjFVgWx/Sh9yUREtMQXmThLRjOsHqDKAeIAlaaY4K5",
-	"V1X8f8CxsmHqdtEtkSNztNEcuCAGVjW6UVY8RIjFJ3SUxlgqUI5uiUQJmXJt3VdEbJtt64zz9Su9hin+",
-	"ExtvPn+OQgcbdusFR+sOXmQkjpD9WnnCSh1evLsarLVec5y6uRvHDXzQ9qG6zYhVajeVEG2kOS1/34d/",
-	"Qg540+XgS0o4iI1+s0W1a0Dn9G4CygnrdPTXeqg7eW7+t6reTnv2yQAr653dX4JxBXjtdHFhqcDHzJsC",
-	"qHqaKiso+1ArjKauoGxh/QlR4cz1+nZHCtoCdbWKbgfppUZCE6AP4J3NcbGpi/pw4l7n266ijvcW+toP",
-	"VIetOIKb8UWFJdqx9KMFaXUjyp8iEXD0+5KTwzgKOSzOkQGS+o7FMeBpBohQLdRz4jgv6Pv3OYXbGOjP",
-	"bFz20NxaPQd9xcD2x149Yzb+jsOcwGIrDKtgNJoRKv0MS/ToCJnwE1oQaeIBCYmiGFBEpsr4m5EoMn5d",
-	"YV3/7tnpEP32t7/V/z17/m0nv2OtxND70Spce2OMD1abXrneTnVY12m8XDb6HeFNxUXDdi9ToIFuvikf",
-	"Pf6Us6rbb6g0f3aracW7xdce8dJRGG4qGFpgsEqrKSHiifv8MWZjHOt4kRb0udvnjo2jhPjP2/ADHcir",
-	"/uOqE+UhbCe4qnP6lKvTqhatFnLufJVd+PBakpNl3DpviCl+V5zcwu1vQKoFXlFp/OeG37ShLUVC5sWW",
-	"Q3AVWW9wAs5iLSRhPwYcFR/D4gjZwJ0LjWxAJikncywhD/xUN/AXIsg4BsRovESEChIBkjMiClGL+i9O",
-	"jvxr2pmVuU+nVjmRRCHguc7ZmL9PfFa/k8pdjYtujp5FZsnR4ziCkcTTjSIgjYBksdecTB3V5i5EBc6V",
-	"lYOCjHwEbDf9DsvQ4+zV0VfS/8+Gw2EntFRRfoIkQ8/P0RCFMWAuTHhZD1Zo9uJwuNpz2wlOEvzlynz5",
-	"dOjBUBscrxt6yepXrZokmSvsYB7OyLxFM71hkUfwRxDDVJv9Ndpt6lPFsmgxYwKQ5mQTJBYI5sCXckbo",
-	"FI3BBPaJQJRFism+PepklkNEJB77NPnHGcgZ2AA/jmPgKMFLG7RWAiRhcyiW9Mf+t+jWKTDmJhDmQP1G",
-	"6cVYAJUIS71xyVIUwxziTsBw4TobqVwfg7Xj80Dl+l8wQaQ36nBFI/iCcMLoFCkZSuhUBGjCWYKGg94D",
-	"+IVFsD5StSXRVvZuXaCrIrny85ckXU6CXmnGolbXbPtU4xJav26yOUcxlsDzfxtOVb5MxBZ0gByLpCnQ",
-	"SBt1qwVzTjQlZXFaq6M4Ce5PUmsks8dNNDtqoxe/k/gTXgK3abrwFk9BYTsx6OYA54hpcadWEGgKEo1h",
-	"hueEZcqDQekMC0CnZU8wVhMqmjbT6eIYkUJo6TuCmCgBrUgd+JzoDKTLOPaC3tTmBDCRrWrjNZt76H4F",
-	"Hb+BBTJfnyNs0JzoXKNk9yHsEtmtIpG6geN+1oagFttE2w86VyL8aWI7wGhOuy9PvrmbZn1ph2m4aKUp",
-	"mXJblbK1tnJhtFJjDKA+W1DgASr5A9307Mayaucy5UHq43EkgZeYmgaahYVOouNoqRlT0cJUlwIFvciG",
-	"XTENIY5brLa3Mn0Pv2Qg5BYrSaoU+E59bMM054hqksYxuvwrhDP7sUD9H2zE5kgLpd89Ox16gjbfffcd",
-	"Ojl9aoM2q4N63uoTH6sWIPBFml2gmni00jWETIlRU4YSARISLwWa45hEfmOmBUTK/LVxLELRq8HJt8+K",
-	"SRdYIC3iJPM6lLrwIxrhiQTevscxTBgHhKmR/3rmEFM0BsTd6Qfry7ScA1cCS20HLSD+C3Bb1VOXhsSW",
-	"0Dm6XsBYIZeNSUX5lfM81tPAUgJXh/ynT8MnP3z++u3db7YRVeoYNW6BTGjqJu25vNDIZEwoOIepnrrW",
-	"QhoLXzbCZa4bmep9OCD/8Cs2yoDX/IOmS+AjjXe2iusSpzLjPmFqp0FEILckgi8hpMasBzriLJPgrWTK",
-	"OA6Xo6QSczoZDodWta2wjRWnCYn9sH8JyuxDejgncol0qfI5okyicAbhLURoCRL1S7OM2K2VlpCkcnk0",
-	"qMrz709+8KVpQgOWzWKLXYjewT3PULVVx+Zw+6EMsyc/DDcpnC2A/31lFv3PxjQJC29HSob5oa90R2Qw",
-	"wCFlXEKEMBIkyWJd/u4Ir0MNoSXZMpRXEemruZXcqwhtJS2N2G2LCXwfREe2bmQ0zgtHVuG8Vmay3TCO",
-	"h6BgJJY09J+3gePmEA4hkPmGINHVgZ2jxXrwverpFkTOCB1NgU1cgesaWtNbyLcX+GiveuYyDOsAq+19",
-	"FdE6r9lZG05gqrWVrDIWjfmTZWrZVIHHZ4e842SOQ49NM87EcjQ3OYKRZKNkOSp5Up7s02XpW6Xk0Y2e",
-	"46aH+hTmwNFiBlxHI5WMX8xYcqRDfySxl1i0TadcN398UswwhxGeYxLjMYmJXI6sq9cBU+tOs3J6Pyo0",
-	"3Frc4w7A28IBPZvKr3XU0v/21gWy1zpQBBKT2FMuGHoNumsd9UMJDmeEwhPlq+kPQF/qCKsx5ZIw06v4",
-	"U5gg+XKdvS+ZKV63dr/+DaFT1OdYAopJonytdZbRiiBZS8R0nWmkv22UB/qpJC/u3LAq01rLHj57Y3ws",
-	"NmmY1sIPinvVhW2/KFQQCRvk/A6rFNRtvlED2qgRzRFXAfwK4rCVSNvIQLeWEtD8OkqHmih7d2VtBcKG",
-	"JVaZ6JrzrSHA/bCRgNWbyA+3JtfqoN2SoNiE4HdHyfcL2tVLW3NabY+9W2h0i+7WS8l0jmLM5AxFrua8",
-	"qc0OA6APFQ2b4qEN0Ksin3lqulOw8xqEq4X2B/l8l24uM86BSqTHLM+RXlJ5ufBFKkTZeEw3KZN0KGDU",
-	"QHQXgWs124A5cOdfC6ARwgJdZHLGOPmrKT4zt5bXV3G7+8Sls+v9+Ug+v3lVo3VrMHvh9nEGtFahgzlX",
-	"1jzqOytfW7AuDTEhXNiAwRNCj7oDNd/GHDiZEIhWZflxsYSOrObVO6CvsH0jEMcRyQTqX5we+dkzdw42",
-	"q06/hymx8eWxXV3rshW4Xe+wmNErVGrUWWbt6kJZ15jmhhVXHGLAAkYcsKh48r/CC2ul+Hr/0/Dksw6y",
-	"//Ppp+GTp5+Pzj4Nnzw3H/3mfpfbHjC9tyCyQGxQKz4rqLdKm7u4ubbGcNVofUilRztbeks9UhLeirwi",
-	"8huhS6s6pXJLTNoMODKTwrAJ5fwerc4ko9olpnXpgk1YdyNerPNMySB57q0BbPJQ3YZZkcp9Pvw/zGFV",
-	"ftqUa1oZwV/CkpCQM9TPUiQZOkWzowDNcDwJUISXARrHLLwdRXiJ+oxq40HAHDiOlSsvIMyURaiGmvBG",
-	"fuVcTdoLemomfUdecW8+l99cVFtsM/O1obmqfoPaaFDz+x1r30206855sNCDLZdq9L0NA81aDqidR//B",
-	"1Pdmaj8fvjdWS5PM16PPWfmNPgRrENO6l6a7xyYT4Nrdm0Gs/qeW0KxdDd1DVAreQ2TD9xGESlWZOhl9",
-	"TB0OYSMxY4v1LmPr9dQHdYUYZySOCJ22T+FSKSPjjrQl07perDmwbj++cGDR7sd3+qAC9DoEvRqmct2x",
-	"1lGJaHfQHSFAjKPydoxYirHUlZQxW98ZpCpUfFKlThTl6hLvDxpEsn4NL9Xk6ebTaqb/qTfVfwik4sVl",
-	"iybeGA+PAVbfmT5wHMEHPN2ka5eIs6n/iyVldJls6gHWbivXU0mmpgQjXdiIcKlSVMeLEZEC4snm12D1",
-	"MYpGX/nmP68AU5vTlAOrXD6yvlZzw4vardcqSx3LfLvPb/a1bd8FSR4StW698129V3jfW5mtcRxeuz6o",
-	"q4Z1HqfTNUKfTrB+eUtvEEXoEGacyOW1MpRtxlhHRZv0+zbFv2SAhIn6mqipKQl79/b6AzqenxzjTM6O",
-	"mUyPdehwOXCtLLTFbqbNNzGTMjXd+QidMA+7sIyHJprJMznLb1m4Fh8C+NyW5uu2NLpAUKD+H5n9Krih",
-	"H5YpXOs59biXmMt8IOaAiq6WE9MLShtcMRwNbuirOfCl7WUZYq4bXGKKal0rbXwY9fUEhIYcEqASnQxO",
-	"EaNqnjz5cdZzW794d1Vq93HWGw5+GAwVBbAUKE5J76z3dDAcPDXm6UxjRYPXqDyDpqkpyVEEqCPVV5GW",
-	"MZiHs4t8XFDp9vnJNnT8JTM3DGxHx1/u2wbzaZMGP9faO54OhytaOzZbOna63+v6MzYvFjV6Pb79cWDS",
-	"/7qZXdvE+ZZLbSML3tCAc1zx6bM6Y+4xWYij9//171cXbxAuQd4Urn/q5bUbas4Kl/BSqTgTnqD/SwZC",
-	"1/1xmAOOlXuQ365LS3XgaIY1ceIwZBmV53qA/ccNJQLZMBpitJQbEJnW9ZMsRibUb7AyQBeIQ2p+YLd4",
-	"Q/OGAAIn0OACDjLjVJQmx1QsLHsKndeh7IYKXU2Brl9fG8aoEq8tG38r0ybd+rBWDDmudbE1ZKhne8Gi",
-	"5UYUuIrwSuX9d1V5q7jmrkH7pztYGSIfnX+ol7c/gOxLtE0jhBGjJkOCBJnSJ4SahcZLhccSnSuy9hD5",
-	"vKhU99J4k9jQalrrN4hsgcUNjZmQRzkhYjThIGZOS1ndoeezCswwCWAeE5cDvKFCstRcOyd06qNRU3d/",
-	"2CRq7wZ0otDh1hZ22WAPcV6TKVXmLd0GUb76Yi8T5zc6jFFt0dpKkLO8kZlXc/4RpG11tkMY2RVa+Pfi",
-	"3RUiAmWplprqeBGWeIwFWEIXGn7Ph0/32S35Q3kfkVNIZkODGm5+InOgIExfUzO3a4lW1ohiKSQkBWrM",
-	"3Xhx/FVz4d0qHNkOZzvEUbXzTgtAiu402yDpjzN78fz69TWKCb213Xh02WGfslzwUoAIoqMSKMt9Se42",
-	"FkmlLul3n/3IODaddOqN4zedPGiT/np2QqdILkiYE3ourXVXyav//te3ijPM8VH/xXOdi6gSh5kpp48t",
-	"COedEljejM1DYe67HZuuZhllN5aaLeW61zWEKtuZbYRnScf4tW2s+3qnbPsaWs0i3YZix7D8MDPmEUSK",
-	"TzMBPEDTUhMkLRGLeI9rK+RXVQkcp0UxfBs8Xb38DoHqlngMx0oLxbBeye/6EWmcfiNKpfolaOYlUlYm",
-	"2kBnFYJ/TiOs5LwD4kFac5Xa/j0bdI+J/Etj4i22QwOWrWxJS3v05Cci5OvlOzdsH6GMeu/lLiGNVHcs",
-	"B2GcoB1j4k9sLMrdfGz3Tv+N2jL88+6GdfAff7V/rTT0cjzsUr41oP8IpP7WdIt8IIw3lV/FWzK54dfE",
-	"z7GtS1qNJ3v/ei/sUr7r3YFVPrjGJYZVgqK5zXhZusm5W/za2i42QXgjRKP+5bOjnWFbFxisE4XXZlBj",
-	"udo7CjoWE+Fl/mgIkizCy/zlp1q8ecJZ0vO+GeQvk7kLml156guePNM1Skhf49LR/ABhiRImJPr2tG0n",
-	"km20j70Et0tvc3Sg8BdLdW4TMCAJnKO8/sKUkAgUw0Qilsk9GMC5RrZL45AzIRCO48L0Faj/4vRotaI2",
-	"Pz/+qv+/wgP1vE6lf/KgB6paXVVbN4PGELIEhH4vRFc6TAhPisod89aCKcWfYYFSLIRyWi9PW53Wa7vp",
-	"w/VZy0Tp97LsozGa/bTzLiFFfRPaVe49kQ3f/mjXJIlvQXm3DnFmi/0XwLPNCNDWPD06Bb7U+1DQVIRF",
-	"GYLJBELpsjrFzZAxLJkNIeIsIhJxCBlXRHjiIUIzLfyDCndChRa6HkJ8A8nf/uNv/7khMZZfvXpUarRN",
-	"VQLzhJJJ86B+GmOKTk4DdHHyP//ybxfPjsx7UTZbr2sJRel60A2194P0S11EhJjnHaDyp2TO1AdLnbE3",
-	"9/eFZByiAMVsOoXohjJuEz8QDdAFsvehTJunGEtw6X1AOE2/EeiXDDJAtwCpftPmhpb6JJiKAoESzG8h",
-	"QnmXhAF6n5NRsw7ghlboSu/PPK7mz3QqdnxXvDF2oMGHavecvccfyn1RWhje3VEzsA50+JJlsvoQ0U75",
-	"2+ASuft4OA6KF+f0cwKK5N2TbhtxOi+VET8mo9tyZlsko59J01FiRgFJnJ6bz7UVhJEpcS73UxqgSj8O",
-	"zcVMGqz1L596FJJdcIsKafvMUSn0vmu+a/p3r/csbNzDes5OdnS6gg10eeQT1/ex1T11lYz7CdTl5aWH",
-	"UHSkNyPyDIMOBpqcMRM60pAsSx6XtxapNSGHdPWludqbYBnOTN0bfCFCk5LtJWOLWBlHtty0VAOEpfm2",
-	"ydmmbDOH5YHydq1GtpPeO9n66o9CWRdRlBco6862pRplGiHzpDfC0jz52X9RiVA1Kt0Wx18X4s6llFdy",
-	"85Udsw9etkniDpz8BhYg5F4C7Vd5DlaYWGHp8QtP/+Bt1QAUz32XDQAf124ztb59nq28x7VnjnX01KSf",
-	"S1t3acsg90JDoPtRlx60wqU3rEzVniky2YSsqgzdKZO21zzaJvmzH/eRMqs3Aw8Qq+btSpDOwblL9i3S",
-	"aQfqbJabIu2ZgVfk/ywH7zrfrVexCSL9GrXyFtdxaIlu/PzZLdW6h0TrISRY6xy5dQYMNsrDrS1M+TWw",
-	"6yMVpjweMdnCFH2jJ9BMGpjWY9oT0neti0zv9tj3uNyEsVXjXhYN//amcV3PwA6K97V+gYq7XLwOG0ue",
-	"CQmR/RcHQaLdm0mX9W6V90HZPgWF11M3Vz5MqcDPjNjbN+oQeS6y+ogmzstK6265NZ7zApODFDl2e2Vj",
-	"++/axK+Xi2xg2t9H8hx/zQTwO/cKnbl8W4/bJmy+XTKqoPNZWwvICPVxLJghfCL1JSgc63dc0JTRPcQ6",
-	"dSNKD1J0aPxQRUvgzSQoND8skbCWpiiL1oSD3ugR+9Bjv+paMl04NomxRDEREvVNayNx7p6k0i8/2mdO",
-	"BMrfuEIp5rJMfK7Q7wDU2kVp5wnW78ECl+ZtWPNgJTZ90orTSGaugKvfuTcsfS7wG/OWzEFqt9KThXtW",
-	"bYYBHsvzvTLotTjFdGl689u31i1dBkiLd0J1SJpnVBfBaKH64qmfjrvJoOOv6n8rldpL/fn2SGedRjPr",
-	"PbZGM7twaNHp3sbDsUQ+qgRZP1ghrYuvfehy4VG87DaxsC8X25DeuRH82nQyOc7KdRCnAx4uAo4T92rm",
-	"ARKvN6z7ms0PnnL1U6QHQrjKXzbOgnl5eqdE/Nr4A1p6ZjTSnTDMPSXzCJx+S58VHxbPmd2DjjvU8ueV",
-	"/Ls3qDvXru++N4spQ8+t5XG1WL58I92A5yDMXwqLov2jKxnVlbvoQ7X/u47n6MijrVAW5/avRo1wm0l8",
-	"+DVWj2MUt1ZbvTUI2bWjp1ZB2NKBfWI4T+maRMaq14V9pN1RjLjyw73qwp0VNDqzr2ZjYwmBuaKhTYoc",
-	"tLa1iLY5FjMSA6JszKIlmrHY1iXrfd3QvuXMwPFeFCDXEPVogC7cw7D51KZLiRuMGL+hbrxFs55R6Pqa",
-	"KSZ0gC7NXR7FzBQgEnl5pa+m2Jiyh8/Pj2LMtrPzfqzZwCDXIFZXBWvU5hx+bx7W3aPXhNJsVdZegmlm",
-	"rVdU8uVBmACXhv+UE02r6d9vRCFBTfvN8bKUMDlqq5q8d3lGC+60ANZ/PljkeqSom3trgtTrP5exfqje",
-	"iNnj47jSFa54xKx1jf51kxEJaE5gYazkohp7fVWnj4KPx5lYrqsK00NfqIH7EElqoeuYdbtNm4klEjGT",
-	"QomLoq+EKYM7N48rF+nVQrnPSATaPEh23hUF6CpjkAikUIAgFqAjqYExZrAw5k7t8u1WJNsOJU/wdWs3",
-	"yLdx/7vKAGJtUfP13kqarzsWNO/e59Z9y1bUWm1Hma6udbw+4ELl60crU75uqWDY06UCXdFo8+HVdrmm",
-	"SDnBKUoZobKD7hGmRZ363y6sJuF6DO7KYjp0An0cJ+2x6NOaR+5ZAlS6kkyZFWe4fn+zSZpFvfwqnfCx",
-	"fC9r94qh2rO+g4Yo9rdrU6ZoCVLp6FW0IMz7idjnddsuvKzQBB9LGuggua3+osGedUKNPB69/j1H7XmZ",
-	"IlzLFSIFcq8i+K+p6AX53OE443HvrHesvO//DQAA//8=",
+	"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",
+	"/xcAAP//",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

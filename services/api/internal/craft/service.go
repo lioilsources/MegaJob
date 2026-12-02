@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lioilsources/ol1n_platform_kit/audit"
+	"github.com/lioilsources/ol1n_platform_kit/storage"
 	"github.com/lioilsources/ol1n_platform_kit/tenancy"
 
 	"github.com/lioilsources/megajob/services/api/internal/app"
@@ -44,6 +45,8 @@ func mustZone(name string) *time.Location {
 type Service struct {
 	Pool *pgxpool.Pool
 	Now  func() time.Time
+	// Blob keeps the photos (increment 1.7).
+	Blob storage.Blob
 }
 
 // Shift is a shift as its craftsman sees it.
@@ -339,4 +342,35 @@ func (s *Service) BusyElsewhere(ctx context.Context, userID, orgID, providerID u
 		out = append(out, Busy{PlannedDate: r.PlannedDate, WindowStart: r.WindowStart, WindowEnd: r.WindowEnd})
 	}
 	return out, nil
+}
+
+// lateAfterStart is how long after a window starts a missing check-in warns.
+const lateAfterStart = 20 * time.Minute
+
+// LateDue warns the coordinators of every shift still without a check-in 20
+// minutes after its window started (A10), once per shift. System code for
+// the worker; repeating it changes nothing.
+func (s *Service) LateDue(ctx context.Context, now time.Time) (int, error) {
+	var n int
+	err := tenancy.InTx(ctx, s.Pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		rows, err := q.LateDue(ctx, now)
+		if err != nil {
+			return fmt.Errorf("late: %w", err)
+		}
+		for _, r := range rows {
+			cur := db.LockCraftShiftRow{ID: r.ID, OrgID: r.OrgID, ProjectID: r.ProjectID, PlannedDate: r.PlannedDate,
+				DisplayName: r.DisplayName}
+			if err := audit.Record(ctx, tx, audit.Event{OrgID: &r.OrgID, Entity: "shift", EntityID: &r.ID,
+				Action: "shift.late", Diff: map[string]any{"window_start": r.WindowStart, "after": lateAfterStart.String()}}); err != nil {
+				return fmt.Errorf("audit: %w", err)
+			}
+			if err := notify(ctx, q, cur, "shift_late", now, map[string]any{"window_start": r.WindowStart}); err != nil {
+				return err
+			}
+		}
+		n = len(rows)
+		return nil
+	})
+	return n, err
 }

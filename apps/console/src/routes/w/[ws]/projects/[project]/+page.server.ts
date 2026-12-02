@@ -15,9 +15,11 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 	const project = await locals.api.GET('/v1/w/{ws}/projects/{project}', { params: path });
 	if (!project.data) error(404);
 	const none = Promise.resolve({ data: [] });
-	const [nodes, shifts, contacts, network] = await Promise.all([
+	const [nodes, shifts, media, diary, contacts, network] = await Promise.all([
 		locals.api.GET('/v1/w/{ws}/projects/{project}/nodes', { params: path }),
 		locals.api.GET('/v1/w/{ws}/projects/{project}/shifts', { params: path }),
+		locals.api.GET('/v1/w/{ws}/projects/{project}/media', { params: path }),
+		locals.api.GET('/v1/w/{ws}/projects/{project}/diary', { params: path }),
 		manager ? locals.api.GET('/v1/w/{ws}/projects/{project}/contacts', { params: path }) : none,
 		manager ? locals.api.GET('/v1/w/{ws}/providers', { params: { path: { ws: params.ws } } }) : none
 	]);
@@ -25,6 +27,8 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 		project: project.data,
 		nodes: nodes.data ?? [],
 		shifts: shifts.data ?? [],
+		media: media.data ?? [],
+		diary: diary.data ?? [],
 		contacts: contacts.data ?? [],
 		network: (network.data ?? []).filter((e) => e.status === 'active'),
 		key: crypto.randomUUID()

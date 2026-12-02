@@ -417,6 +417,474 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Něco se nepovedlo. Zkuste to znovu.'**
   String get errGeneric;
+
+  /// No description provided for @enRoute.
+  ///
+  /// In cs, this message translates to:
+  /// **'Vyrážím'**
+  String get enRoute;
+
+  /// No description provided for @checkIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jsem na místě'**
+  String get checkIn;
+
+  /// No description provided for @checkOut.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odcházím'**
+  String get checkOut;
+
+  /// No description provided for @locationNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.'**
+  String get locationNote;
+
+  /// No description provided for @presenceVerified.
+  ///
+  /// In cs, this message translates to:
+  /// **'Příchod ověřen'**
+  String get presenceVerified;
+
+  /// No description provided for @presenceUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.'**
+  String get presenceUnverified;
+
+  /// No description provided for @departureSaved.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odchod zaznamenán'**
+  String get departureSaved;
+
+  /// No description provided for @waiting.
+  ///
+  /// In cs, this message translates to:
+  /// **'Čeká na odeslání'**
+  String get waiting;
+
+  /// No description provided for @outboxPending.
+  ///
+  /// In cs, this message translates to:
+  /// **'{count, plural, =1{1 záznam čeká na signál} few{{count} záznamy čekají na signál} other{{count} záznamů čeká na signál}}'**
+  String outboxPending(int count);
+
+  /// No description provided for @sendNow.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odeslat teď'**
+  String get sendNow;
+
+  /// No description provided for @outboxRefused.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nepodařilo se odeslat ({what}): {why}'**
+  String outboxRefused(String what, String why);
+
+  /// No description provided for @dismiss.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zahodit'**
+  String get dismiss;
+
+  /// No description provided for @errLocationOff.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zapněte polohové služby.'**
+  String get errLocationOff;
+
+  /// No description provided for @errLocationDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Appka nemá přístup k poloze. Povolte ho v Nastavení.'**
+  String get errLocationDenied;
+
+  /// No description provided for @errLocationTimeout.
+  ///
+  /// In cs, this message translates to:
+  /// **'Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.'**
+  String get errLocationTimeout;
+
+  /// No description provided for @errShiftNotToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Šichta není dnes.'**
+  String get errShiftNotToday;
+
+  /// No description provided for @errNotYourShift.
+  ///
+  /// In cs, this message translates to:
+  /// **'Tuhle šichtu má někdo jiný.'**
+  String get errNotYourShift;
+
+  /// No description provided for @photoBefore.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka před'**
+  String get photoBefore;
+
+  /// No description provided for @photoAfter.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka po'**
+  String get photoAfter;
+
+  /// No description provided for @photoProblem.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka problému'**
+  String get photoProblem;
+
+  /// No description provided for @photoOther.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka'**
+  String get photoOther;
+
+  /// No description provided for @photoCount.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotky před: {before} · po: {after}'**
+  String photoCount(int before, int after);
+
+  /// No description provided for @photoNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotí se jen fotoaparátem v appce. Fotky se neukládají do galerie.'**
+  String get photoNote;
+
+  /// No description provided for @errCameraDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Povolte fotoaparát v nastavení telefonu.'**
+  String get errCameraDenied;
+
+  /// No description provided for @errCameraUnavailable.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotoaparát není k dispozici.'**
+  String get errCameraUnavailable;
+
+  /// No description provided for @errPhotoLost.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka se v telefonu ztratila. Vyfoťte ji znovu.'**
+  String get errPhotoLost;
+
+  /// No description provided for @errUnsupportedMedia.
+  ///
+  /// In cs, this message translates to:
+  /// **'Tohle není fotka z fotoaparátu.'**
+  String get errUnsupportedMedia;
+
+  /// No description provided for @errFileTooLarge.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotka je moc velká.'**
+  String get errFileTooLarge;
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis'**
+  String get diaryTitle;
+
+  /// No description provided for @diaryOpen.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis'**
+  String get diaryOpen;
+
+  /// No description provided for @percentAsk.
+  ///
+  /// In cs, this message translates to:
+  /// **'Kolik je hotovo?'**
+  String get percentAsk;
+
+  /// No description provided for @percentDone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hotovo {percent} %'**
+  String percentDone(int percent);
+
+  /// No description provided for @recordStart.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nahrát poznámku'**
+  String get recordStart;
+
+  /// No description provided for @recordStop.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zastavit nahrávání'**
+  String get recordStop;
+
+  /// No description provided for @voiceNotes.
+  ///
+  /// In cs, this message translates to:
+  /// **'{count, plural, =0{Žádná hlasová poznámka} =1{1 hlasová poznámka} few{{count} hlasové poznámky} other{{count} hlasových poznámek}}'**
+  String voiceNotes(int count);
+
+  /// No description provided for @diaryNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Poznámka'**
+  String get diaryNote;
+
+  /// No description provided for @diaryMaterial.
+  ///
+  /// In cs, this message translates to:
+  /// **'Materiál'**
+  String get diaryMaterial;
+
+  /// No description provided for @closeNeeds.
+  ///
+  /// In cs, this message translates to:
+  /// **'K uzavření jsou potřeba 2 fotky před, 2 po a kolik je hotovo.'**
+  String get closeNeeds;
+
+  /// No description provided for @diaryClosed.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis je uzavřený.'**
+  String get diaryClosed;
+
+  /// No description provided for @diaryClose.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uzavřít zápis'**
+  String get diaryClose;
+
+  /// No description provided for @voiceLabel.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hlasová poznámka'**
+  String get voiceLabel;
+
+  /// No description provided for @errMicrophoneDenied.
+  ///
+  /// In cs, this message translates to:
+  /// **'Povolte mikrofon v nastavení telefonu.'**
+  String get errMicrophoneDenied;
+
+  /// No description provided for @errDiaryIncomplete.
+  ///
+  /// In cs, this message translates to:
+  /// **'K uzavření chybí fotky nebo kolik je hotovo.'**
+  String get errDiaryIncomplete;
+
+  /// No description provided for @errDiaryClosed.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zápis už je uzavřený.'**
+  String get errDiaryClosed;
+
+  /// No description provided for @save.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uložit'**
+  String get save;
+
+  /// No description provided for @tabJobs.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zakázky'**
+  String get tabJobs;
+
+  /// No description provided for @noJobs.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zatím nesledujete žádnou zakázku.'**
+  String get noJobs;
+
+  /// No description provided for @inbox.
+  ///
+  /// In cs, this message translates to:
+  /// **'Oznámení'**
+  String get inbox;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Žádná oznámení.'**
+  String get inboxEmpty;
+
+  /// No description provided for @jobToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes'**
+  String get jobToday;
+
+  /// No description provided for @jobDiary.
+  ///
+  /// In cs, this message translates to:
+  /// **'Deník'**
+  String get jobDiary;
+
+  /// No description provided for @jobOutline.
+  ///
+  /// In cs, this message translates to:
+  /// **'Osnova'**
+  String get jobOutline;
+
+  /// No description provided for @nobodyToday.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes tu nikdo nepracuje.'**
+  String get nobodyToday;
+
+  /// No description provided for @onSiteSince.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name} je na místě od {time}'**
+  String onSiteSince(String name, String time);
+
+  /// No description provided for @wasOnSite.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name}: na místě {from}–{to}'**
+  String wasOnSite(String name, String from, String to);
+
+  /// No description provided for @onSiteFromTo.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na místě {from}–{to}'**
+  String onSiteFromTo(String from, String to);
+
+  /// No description provided for @comesAt.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name} přijde {window}'**
+  String comesAt(String name, String window);
+
+  /// No description provided for @leftAt.
+  ///
+  /// In cs, this message translates to:
+  /// **'{name}: odchod v {time}'**
+  String leftAt(String name, String time);
+
+  /// No description provided for @arrivalUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'příchod neověřený'**
+  String get arrivalUnverified;
+
+  /// No description provided for @diaryEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Deník je zatím prázdný.'**
+  String get diaryEmpty;
+
+  /// No description provided for @daySummary.
+  ///
+  /// In cs, this message translates to:
+  /// **'Souhrn dne: {name} {from}–{to}'**
+  String daySummary(String name, String from, String to);
+
+  /// No description provided for @newNotification.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nové oznámení'**
+  String get newNotification;
+
+  /// No description provided for @nodePlanned.
+  ///
+  /// In cs, this message translates to:
+  /// **'Naplánováno'**
+  String get nodePlanned;
+
+  /// No description provided for @nodeReady.
+  ///
+  /// In cs, this message translates to:
+  /// **'Připraveno'**
+  String get nodeReady;
+
+  /// No description provided for @nodeInProgress.
+  ///
+  /// In cs, this message translates to:
+  /// **'Probíhá'**
+  String get nodeInProgress;
+
+  /// No description provided for @nodeDone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Hotovo'**
+  String get nodeDone;
+
+  /// No description provided for @nodeCancelled.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zrušeno'**
+  String get nodeCancelled;
+
+  /// No description provided for @tabBoard.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nástěnka'**
+  String get tabBoard;
+
+  /// No description provided for @boardEmpty.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nástěnku vidí vlastníci a koordinátoři pracovního prostoru.'**
+  String get boardEmpty;
+
+  /// No description provided for @boardNoShifts.
+  ///
+  /// In cs, this message translates to:
+  /// **'Dnes nejsou žádné šichty.'**
+  String get boardNoShifts;
+
+  /// No description provided for @boardLate.
+  ///
+  /// In cs, this message translates to:
+  /// **'Nepřišel ani 20 minut po začátku'**
+  String get boardLate;
+
+  /// No description provided for @boardIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Na místě od {time}'**
+  String boardIn(String time);
+
+  /// No description provided for @alertShiftLate.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: bez příchodu 20 minut po {time}'**
+  String alertShiftLate(String member, String time);
+
+  /// No description provided for @alertPresenceUnverified.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: příchod mimo místo stavby'**
+  String alertPresenceUnverified(String member);
+
+  /// No description provided for @alertMediaMatch.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member}: fotka se shoduje s fotkou jiné šichty'**
+  String alertMediaMatch(String member);
+
+  /// No description provided for @alertShiftReleased.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member} uvolnil šichtu'**
+  String alertShiftReleased(String member);
+
+  /// No description provided for @alertShiftDeclined.
+  ///
+  /// In cs, this message translates to:
+  /// **'{member} odmítl šichtu'**
+  String alertShiftDeclined(String member);
+
+  /// No description provided for @markRead.
+  ///
+  /// In cs, this message translates to:
+  /// **'Označit jako přečtené'**
+  String get markRead;
 }
 
 class _AppLocalizationsDelegate

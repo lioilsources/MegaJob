@@ -206,6 +206,63 @@ class WorkspacesApi {
     return null;
   }
 
+  /// All data of the workspace in one ZIP (B7)
+  ///
+  /// JSON of every table of the workspace (jobs, sites, contacts, outline, shifts, presence, diary, media, voice notes, audit) and the photos and recordings themselves. Owners only. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  Future<Response> exportWorkspaceWithHttpInfo(String ws,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/export'
+      .replaceAll('{ws}', ws);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// All data of the workspace in one ZIP (B7)
+  ///
+  /// JSON of every table of the workspace (jobs, sites, contacts, outline, shifts, presence, diary, media, voice notes, audit) and the photos and recordings themselves. Owners only. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  Future<MultipartFile?> exportWorkspace(String ws,) async {
+    final response = await exportWorkspaceWithHttpInfo(ws,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
+  }
+
   /// What the SMS link invites to (no sign-in needed)
   ///
   /// Note: This method returns the HTTP [Response].
@@ -255,6 +312,81 @@ class WorkspacesApi {
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'InvitePreview',) as InvitePreview;
     
+    }
+    return null;
+  }
+
+  /// Who changed what and why, newest first (A12)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] entityId:
+  ///   Only the events of one shift, job or other entity.
+  ///
+  /// * [DateTime] before:
+  ///   Events older than this time (paging).
+  Future<Response> listAuditWithHttpInfo(String ws, { String? entityId, DateTime? before, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/audit'
+      .replaceAll('{ws}', ws);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (entityId != null) {
+      queryParams.addAll(_queryParams('', 'entity_id', entityId));
+    }
+    if (before != null) {
+      queryParams.addAll(_queryParams('', 'before', before));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Who changed what and why, newest first (A12)
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] entityId:
+  ///   Only the events of one shift, job or other entity.
+  ///
+  /// * [DateTime] before:
+  ///   Events older than this time (paging).
+  Future<List<AuditEvent>?> listAudit(String ws, { String? entityId, DateTime? before, }) async {
+    final response = await listAuditWithHttpInfo(ws,  entityId: entityId, before: before, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<AuditEvent>') as List)
+        .cast<AuditEvent>()
+        .toList(growable: false);
+
     }
     return null;
   }

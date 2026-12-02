@@ -50,6 +50,12 @@ const contactRole: Labels = {
 	resident: m.role_resident,
 	trusted: m.role_trusted
 };
+const mediaKind: Labels = {
+	before: m.mediakind_before,
+	after: m.mediakind_after,
+	problem: m.mediakind_problem,
+	other: m.mediakind_other
+};
 const memberRole: Labels = {
 	owner: m.role_owner,
 	coordinator: m.role_coordinator,
@@ -69,7 +75,36 @@ export const shiftStatusLabel = (v?: string) => label(shiftStatus, v);
 export const shiftKindLabel = (v?: string) => label(shiftKind, v);
 export const contactRoleLabel = (v?: string) => label(contactRole, v);
 export const memberRoleLabel = (v?: string) => label(memberRole, v);
+export const mediaKindLabel = (v?: string) => label(mediaKind, v);
 
 /** Clock time in Prague, where the jobs are (plan: times, never places). */
 export const clock = (iso: string | undefined | null) =>
 	iso ? new Intl.DateTimeFormat('cs', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' }).format(new Date(iso)) : '';
+
+const auditAction: Record<string, () => string> = {
+	'shift.create': m.audit_shift_create,
+	'shift.update': m.audit_shift_update,
+	'shift.reoffer': m.audit_shift_reoffer,
+	'shift.cancel': m.audit_shift_cancel,
+	'shift.accept': m.audit_shift_accept,
+	'shift.decline': m.audit_shift_decline,
+	'shift.release': m.audit_shift_release,
+	'shift.firm': m.audit_shift_firm,
+	'shift.late': m.audit_shift_late,
+	'shift.presence': m.audit_shift_presence,
+	'shift.media': m.audit_shift_media,
+	'shift.voice': m.audit_shift_voice,
+	'shift.diary': m.audit_shift_diary,
+	'project.create': m.audit_project_create,
+	'project.update': m.audit_project_update,
+	'project.contact_remove': m.audit_project_contact_remove,
+	'node.update': m.audit_node_update,
+	'site.create': m.audit_site_create,
+	'site.update': m.audit_site_update,
+	'invite.create': m.audit_invite_create,
+	'invite.accept': m.audit_invite_accept,
+	'network.update': m.audit_network_update,
+	'workspace.create': m.audit_workspace_create
+};
+/** An audit action as people read it; unknown ones show their code. */
+export const auditActionLabel = (v: string) => auditAction[v]?.() ?? v;

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.9.0
+  version: 0.15.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -966,6 +966,436 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PresenceEvent"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/media:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: uploadMedia
+      summary: Upload a photo taken with the app's camera during the shift
+      description: |
+        Media come only from the app's camera (hard rule 3, A5): the photo
+        must be captured on the shift's day by the craftsman on the shift.
+        The server computes sha256 and a perceptual hash and marks a match
+        with a photo of another shift (A6). Repeating an Idempotency-Key
+        answers the stored media.
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/MediaUpload"
+      responses:
+        "200":
+          description: The stored media.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/media:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listProjectMedia
+      summary: Photos of a job, with matches to other jobs (A6)
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectMedia"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/media/{media}/content:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getMediaContent
+      summary: The photo itself
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The image.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/voice:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: uploadVoiceNote
+      summary: Upload a voice note recorded in the app during the shift
+      description: |
+        The recording is kept at once as sound; a transcript follows later
+        from the worker, and its absence never blocks anything (A7).
+        Repeating an Idempotency-Key answers the stored note.
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VoiceUpload"
+      responses:
+        "200":
+          description: The stored note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceNote"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/shifts/{shift}/diary:
+    parameters:
+      - name: shift
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: writeDiary
+      summary: Write the shift's diary entry, or close it
+      description: |
+        One entry per shift. A write older than the stored one changes
+        nothing. Closing needs two photos before, two after and the percent
+        done (A7); a closed entry no longer changes.
+      tags: [craftsman]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiaryWrite"
+      responses:
+        "200":
+          description: The entry as stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiaryEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/diary:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listDiary
+      summary: Diary entries of a job, one per shift
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DiaryEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/voice/{voice}/content:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: voice
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getVoiceContent
+      summary: The recording itself
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The recording (AAC in MP4).
+          content:
+            audio/mp4:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}/shifts:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+    get:
+      operationId: listMyProjectShifts
+      summary: The job's days for its customer contact (today and the diary)
+      description: |
+        Who works when, arrival and departure times, the diary entry, photos
+        and transcripts. Never a place (A8). Default range: 30 days back to
+        7 days ahead.
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: By day and time.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerShift"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}/media/{media}/content:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getMyProjectPhoto
+      summary: A photo of the job for its customer contact
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The image.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/notifications:
+    get:
+      operationId: listNotifications
+      summary: The caller's latest notifications
+      tags: [me]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Newest first, at most 100.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/notifications/read:
+    post:
+      operationId: markNotificationsRead
+      summary: Mark the caller's notifications up to a time as read
+      tags: [me]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [up_to]
+              properties:
+                up_to:
+                  type: string
+                  format: date-time
+      responses:
+        "204":
+          description: Done.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/board:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: day
+        in: query
+        description: Default today (Prague).
+        schema:
+          type: string
+          format: date
+    get:
+      operationId: getBoard
+      summary: Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+      tags: [shifts]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/projects/{project}/export.pdf:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/ProjectId"
+      - name: lang
+        in: query
+        description: Language of the document (cs, uk, en); default cs.
+        schema:
+          $ref: "#/components/schemas/Locale"
+    get:
+      operationId: exportProjectPdf
+      summary: The job's diary as PDF (A11)
+      description: Every day, verified times, photos, diary entries and transcripts.
+      tags: [media]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The diary as PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/projects/{project}/export.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: lang
+        in: query
+        description: Language of the document (cs, uk, en); default cs.
+        schema:
+          $ref: "#/components/schemas/Locale"
+    get:
+      operationId: exportMyProjectPdf
+      summary: The diary of a followed job as PDF (A11)
+      tags: [customer]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The diary as PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/audit:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - name: entity_id
+        in: query
+        description: Only the events of one shift, job or other entity.
+        schema:
+          type: string
+          format: uuid
+      - name: before
+        in: query
+        description: Events older than this time (paging).
+        schema:
+          type: string
+          format: date-time
+    get:
+      operationId: listAudit
+      summary: Who changed what and why, newest first (A12)
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: At most 200 events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEvent"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/export:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+    get:
+      operationId: exportWorkspace
+      summary: All data of the workspace in one ZIP (B7)
+      description: |
+        JSON of every table of the workspace (jobs, sites, contacts, outline,
+        shifts, presence, diary, media, voice notes, audit) and the photos
+        and recordings themselves. Owners only.
+      tags: [workspaces]
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The archive.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
         default:
           $ref: "#/components/responses/Problem"
   /v1/me/privacy:
@@ -1983,6 +2413,376 @@ components:
           type: boolean
         shift_status:
           $ref: "#/components/schemas/ShiftStatus"
+    MediaKind:
+      type: string
+      enum: [before, after, problem, other]
+    MediaUpload:
+      type: object
+      required: [file, kind, captured_at]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: JPEG from the app's camera, at most 12 MB.
+        kind:
+          $ref: "#/components/schemas/MediaKind"
+        captured_at:
+          type: string
+          format: date-time
+    Media:
+      type: object
+      required: [id, shift_id, kind, captured_at, received_at, sha256, phash, width, height, bytes, late_sync]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/MediaKind"
+        captured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        sha256:
+          type: string
+          description: Hex digest of the stored bytes.
+        phash:
+          type: string
+          description: 64-bit perceptual (difference) hash, 16 hex digits.
+        width:
+          type: integer
+        height:
+          type: integer
+        bytes:
+          type: integer
+        late_sync:
+          type: boolean
+    MediaMatchKind:
+      type: string
+      enum: [exact, similar]
+    MediaMatch:
+      type: object
+      required: [kind, same_workspace]
+      description: |
+        An earlier photo of another shift that this one matches. Details
+        of a match in another workspace are not shown.
+      properties:
+        kind:
+          $ref: "#/components/schemas/MediaMatchKind"
+        same_workspace:
+          type: boolean
+        project_id:
+          type: string
+          format: uuid
+        project_title:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+    ProjectMedia:
+      type: object
+      required: [id, shift_id, kind, captured_at, received_at, sha256, phash, late_sync, member_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/MediaKind"
+        captured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        sha256:
+          type: string
+        phash:
+          type: string
+        late_sync:
+          type: boolean
+        member_name:
+          type: string
+        match:
+          $ref: "#/components/schemas/MediaMatch"
+    VoiceUpload:
+      type: object
+      required: [file, captured_at]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: AAC in an MP4 container (m4a), at most 10 MB.
+        captured_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+          minimum: 0
+          maximum: 3600000
+    TranscriptStatus:
+      type: string
+      enum: [pending, done, failed]
+    VoiceNote:
+      type: object
+      required: [id, shift_id, captured_at, received_at, bytes, late_sync, transcript_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        captured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+        bytes:
+          type: integer
+        late_sync:
+          type: boolean
+        transcript_status:
+          $ref: "#/components/schemas/TranscriptStatus"
+        transcript:
+          type: string
+    DiaryWrite:
+      type: object
+      required: [captured_at]
+      properties:
+        percent_done:
+          type: integer
+          minimum: 0
+          maximum: 100
+        note:
+          type: string
+          maxLength: 4000
+        material:
+          type: string
+          maxLength: 2000
+        tasks_done:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 200
+        captured_at:
+          type: string
+          format: date-time
+        close:
+          type: boolean
+          description: Close the entry; needs two photos before, two after and the percent done (A7).
+    DiaryEntry:
+      type: object
+      required: [shift_id, planned_date, member_name, note, material, tasks_done, photos_before, photos_after,
+        voice_notes]
+      properties:
+        shift_id:
+          type: string
+          format: uuid
+        planned_date:
+          type: string
+          format: date
+        member_name:
+          type: string
+        percent_done:
+          type: integer
+        note:
+          type: string
+        material:
+          type: string
+        tasks_done:
+          type: array
+          items:
+            type: string
+        captured_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+        photos_before:
+          type: integer
+        photos_after:
+          type: integer
+        voice_notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoiceNote"
+    CustomerPhoto:
+      type: object
+      required: [id, kind, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/MediaKind"
+        captured_at:
+          type: string
+          format: date-time
+    CustomerShift:
+      type: object
+      description: A shift as the customer sees it. Times, never places (A8).
+      required: [id, planned_date, window_start, window_end, member_name, status, photos, transcripts]
+      properties:
+        id:
+          type: string
+          format: uuid
+        planned_date:
+          type: string
+          format: date
+        window_start:
+          type: string
+        window_end:
+          type: string
+        member_name:
+          type: string
+        node_title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShiftStatus"
+        check_in_at:
+          type: string
+          format: date-time
+        check_in_verified:
+          type: boolean
+        check_out_at:
+          type: string
+          format: date-time
+        percent_done:
+          type: integer
+        note:
+          type: string
+        tasks_done:
+          type: array
+          items:
+            type: string
+        diary_closed:
+          type: boolean
+        photos:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerPhoto"
+        transcripts:
+          type: array
+          description: Transcribed voice notes of the shift.
+          items:
+            type: string
+    Notification:
+      type: object
+      required: [id, type, payload, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: e.g. presence_check_in, presence_check_out, day_summary, media_match.
+        payload:
+          type: object
+          additionalProperties: true
+          description: Times, names and counts; never a place.
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+    BoardShift:
+      type: object
+      required: [id, project_id, project_title, window_start, window_end, member_name, status, late, diary_closed,
+        photos_before, photos_after]
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        project_title:
+          type: string
+        window_start:
+          type: string
+        window_end:
+          type: string
+        member_name:
+          type: string
+        node_title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShiftStatus"
+        check_in_at:
+          type: string
+          format: date-time
+        check_in_verified:
+          type: boolean
+        check_out_at:
+          type: string
+          format: date-time
+        late:
+          type: boolean
+          description: No check-in 20 minutes after the window started.
+        percent_done:
+          type: integer
+        diary_closed:
+          type: boolean
+        photos_before:
+          type: integer
+        photos_after:
+          type: integer
+    Board:
+      type: object
+      required: [day, shifts, alerts]
+      properties:
+        day:
+          type: string
+          format: date
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardShift"
+        alerts:
+          type: array
+          description: The caller's unread notifications from this workspace, newest first.
+          items:
+            $ref: "#/components/schemas/Notification"
+    AuditEvent:
+      type: object
+      required: [id, occurred_at, entity, action, diff]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+          format: uuid
+          description: Empty for automatic steps (the freeze, late arrival alerts).
+        actor_name:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        diff:
+          type: object
+          additionalProperties: true
+          description: What changed, with the reason where one was given.
     Privacy:
       type: object
       required: [busy_visible_to_my_coordinators, share_availability_network]

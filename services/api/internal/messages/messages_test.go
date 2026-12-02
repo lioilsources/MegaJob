@@ -20,3 +20,24 @@ func TestEveryLocaleRendersEveryMessage(t *testing.T) {
 		t.Fatal("locale fallback")
 	}
 }
+
+func TestEveryLocaleHasEveryPDFLabel(t *testing.T) {
+	base, err := PDFLabels("cs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range Locales {
+		got, err := PDFLabels(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != len(base) {
+			t.Errorf("%s has %d labels, cs %d", l, len(got), len(base))
+		}
+		for k := range base {
+			if got[k] == "" {
+				t.Errorf("%s lacks %s", l, k)
+			}
+		}
+	}
+}

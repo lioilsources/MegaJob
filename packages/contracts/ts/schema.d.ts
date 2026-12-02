@@ -646,6 +646,359 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shifts/{shift}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a photo taken with the app's camera during the shift
+         * @description Media come only from the app's camera (hard rule 3, A5): the photo
+         *     must be captured on the shift's day by the craftsman on the shift.
+         *     The server computes sha256 and a perceptual hash and marks a match
+         *     with a photo of another shift (A6). Repeating an Idempotency-Key
+         *     answers the stored media.
+         */
+        post: operations["uploadMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Photos of a job, with matches to other jobs (A6) */
+        get: operations["listProjectMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/media/{media}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        /** The photo itself */
+        get: operations["getMediaContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a voice note recorded in the app during the shift
+         * @description The recording is kept at once as sound; a transcript follows later
+         *     from the worker, and its absence never blocks anything (A7).
+         *     Repeating an Idempotency-Key answers the stored note.
+         */
+        post: operations["uploadVoiceNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shifts/{shift}/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write the shift's diary entry, or close it
+         * @description One entry per shift. A write older than the stored one changes
+         *     nothing. Closing needs two photos before, two after and the percent
+         *     done (A7); a closed entry no longer changes.
+         */
+        put: operations["writeDiary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Diary entries of a job, one per shift */
+        get: operations["listDiary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/voice/{voice}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                voice: string;
+            };
+            cookie?: never;
+        };
+        /** The recording itself */
+        get: operations["getVoiceContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/shifts": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The job's days for its customer contact (today and the diary)
+         * @description Who works when, arrival and departure times, the diary entry, photos
+         *     and transcripts. Never a place (A8). Default range: 30 days back to
+         *     7 days ahead.
+         */
+        get: operations["listMyProjectShifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/media/{media}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        /** A photo of the job for its customer contact */
+        get: operations["getMyProjectPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's latest notifications */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the caller's notifications up to a time as read */
+        post: operations["markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/board": {
+        parameters: {
+            query?: {
+                /** @description Default today (Prague). */
+                day?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Nástěnka — the workspace's shifts of one day and unread alerts (A10) */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/projects/{project}/export.pdf": {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The job's diary as PDF (A11)
+         * @description Every day, verified times, photos, diary entries and transcripts.
+         */
+        get: operations["exportProjectPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project}/export.pdf": {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The diary of a followed job as PDF (A11) */
+        get: operations["exportMyProjectPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/audit": {
+        parameters: {
+            query?: {
+                /** @description Only the events of one shift, job or other entity. */
+                entity_id?: string;
+                /** @description Events older than this time (paging). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Who changed what and why, newest first (A12) */
+        get: operations["listAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /**
+         * All data of the workspace in one ZIP (B7)
+         * @description JSON of every table of the workspace (jobs, sites, contacts, outline,
+         *     shifts, presence, diary, media, voice notes, audit) and the photos
+         *     and recordings themselves. Owners only.
+         */
+        get: operations["exportWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1212,6 +1565,218 @@ export interface components {
             mock_location: boolean;
             attestation_ok?: boolean;
             shift_status: components["schemas"]["ShiftStatus"];
+        };
+        /** @enum {string} */
+        MediaKind: "before" | "after" | "problem" | "other";
+        MediaUpload: {
+            /**
+             * Format: binary
+             * @description JPEG from the app's camera, at most 12 MB.
+             */
+            file: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+        };
+        Media: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description Hex digest of the stored bytes. */
+            sha256: string;
+            /** @description 64-bit perceptual (difference) hash, 16 hex digits. */
+            phash: string;
+            width: number;
+            height: number;
+            bytes: number;
+            late_sync: boolean;
+        };
+        /** @enum {string} */
+        MediaMatchKind: "exact" | "similar";
+        /**
+         * @description An earlier photo of another shift that this one matches. Details
+         *     of a match in another workspace are not shown.
+         */
+        MediaMatch: {
+            kind: components["schemas"]["MediaMatchKind"];
+            same_workspace: boolean;
+            /** Format: uuid */
+            project_id?: string;
+            project_title?: string;
+            /** Format: date-time */
+            captured_at?: string;
+        };
+        ProjectMedia: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            sha256: string;
+            phash: string;
+            late_sync: boolean;
+            member_name: string;
+            match?: components["schemas"]["MediaMatch"];
+        };
+        VoiceUpload: {
+            /**
+             * Format: binary
+             * @description AAC in an MP4 container (m4a), at most 10 MB.
+             */
+            file: string;
+            /** Format: date-time */
+            captured_at: string;
+            duration_ms?: number;
+        };
+        /** @enum {string} */
+        TranscriptStatus: "pending" | "done" | "failed";
+        VoiceNote: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            /** Format: date-time */
+            captured_at: string;
+            /** Format: date-time */
+            received_at: string;
+            duration_ms?: number;
+            bytes: number;
+            late_sync: boolean;
+            transcript_status: components["schemas"]["TranscriptStatus"];
+            transcript?: string;
+        };
+        DiaryWrite: {
+            percent_done?: number;
+            note?: string;
+            material?: string;
+            tasks_done?: string[];
+            /** Format: date-time */
+            captured_at: string;
+            /** @description Close the entry; needs two photos before, two after and the percent done (A7). */
+            close?: boolean;
+        };
+        DiaryEntry: {
+            /** Format: uuid */
+            shift_id: string;
+            /** Format: date */
+            planned_date: string;
+            member_name: string;
+            percent_done?: number;
+            note: string;
+            material: string;
+            tasks_done: string[];
+            /** Format: date-time */
+            captured_at?: string;
+            /** Format: date-time */
+            closed_at?: string;
+            photos_before: number;
+            photos_after: number;
+            voice_notes: components["schemas"]["VoiceNote"][];
+        };
+        CustomerPhoto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["MediaKind"];
+            /** Format: date-time */
+            captured_at: string;
+        };
+        /** @description A shift as the customer sees it. Times, never places (A8). */
+        CustomerShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            planned_date: string;
+            window_start: string;
+            window_end: string;
+            member_name: string;
+            node_title?: string;
+            status: components["schemas"]["ShiftStatus"];
+            /** Format: date-time */
+            check_in_at?: string;
+            check_in_verified?: boolean;
+            /** Format: date-time */
+            check_out_at?: string;
+            percent_done?: number;
+            note?: string;
+            tasks_done?: string[];
+            diary_closed?: boolean;
+            photos: components["schemas"]["CustomerPhoto"][];
+            /** @description Transcribed voice notes of the shift. */
+            transcripts: string[];
+        };
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            /** @description e.g. presence_check_in, presence_check_out, day_summary, media_match. */
+            type: string;
+            /** @description Times, names and counts; never a place. */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            read_at?: string;
+        };
+        BoardShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            project_title: string;
+            window_start: string;
+            window_end: string;
+            member_name: string;
+            node_title?: string;
+            status: components["schemas"]["ShiftStatus"];
+            /** Format: date-time */
+            check_in_at?: string;
+            check_in_verified?: boolean;
+            /** Format: date-time */
+            check_out_at?: string;
+            /** @description No check-in 20 minutes after the window started. */
+            late: boolean;
+            percent_done?: number;
+            diary_closed: boolean;
+            photos_before: number;
+            photos_after: number;
+        };
+        Board: {
+            /** Format: date */
+            day: string;
+            shifts: components["schemas"]["BoardShift"][];
+            /** @description The caller's unread notifications from this workspace, newest first. */
+            alerts: components["schemas"]["Notification"][];
+        };
+        AuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /**
+             * Format: uuid
+             * @description Empty for automatic steps (the freeze, late arrival alerts).
+             */
+            actor_id?: string;
+            actor_name?: string;
+            entity: string;
+            /** Format: uuid */
+            entity_id?: string;
+            action: string;
+            /** @description What changed, with the reason where one was given. */
+            diff: {
+                [key: string]: unknown;
+            };
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -2373,6 +2938,422 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresenceEvent"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadMedia: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MediaUpload"];
+            };
+        };
+        responses: {
+            /** @description The stored media. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProjectMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMedia"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadVoiceNote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["VoiceUpload"];
+            };
+        };
+        responses: {
+            /** @description The stored note. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceNote"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeDiary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                shift: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiaryWrite"];
+            };
+        };
+        responses: {
+            /** @description The entry as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryEntry"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDiary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryEntry"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVoiceContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                voice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recording (AAC in MP4). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mp4": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyProjectShifts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description By day and time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerShift"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyProjectPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+                media: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, at most 100. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    up_to: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: {
+                /** @description Default today (Prague). */
+                day?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportProjectPdf: {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The diary as PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportMyProjectPdf: {
+        parameters: {
+            query?: {
+                /** @description Language of the document (cs, uk, en); default cs. */
+                lang?: components["schemas"]["Locale"];
+            };
+            header?: never;
+            path: {
+                project: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The diary as PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAudit: {
+        parameters: {
+            query?: {
+                /** @description Only the events of one shift, job or other entity. */
+                entity_id?: string;
+                /** @description Events older than this time (paging). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 200 events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEvent"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
                 };
             };
             default: components["responses"]["Problem"];

@@ -87,5 +87,235 @@
   "errReasonRequired": "Uveďte důvod.",
   "errShiftChanged": "Šichta se mezitím změnila. Obnovte seznam.",
   "errShiftPast": "Šichta už proběhla.",
-  "errGeneric": "Něco se nepovedlo. Zkuste to znovu."
+  "errGeneric": "Něco se nepovedlo. Zkuste to znovu.",
+  "enRoute": "Vyrážím",
+  "checkIn": "Jsem na místě",
+  "checkOut": "Odcházím",
+  "locationNote": "Poloha se zjistí jen teď. Server ověří, že jste na místě, a polohu zahodí.",
+  "presenceVerified": "Příchod ověřen",
+  "presenceUnverified": "Jste mimo místo stavby. Koordinátor uvidí, že příchod není ověřený.",
+  "departureSaved": "Odchod zaznamenán",
+  "waiting": "Čeká na odeslání",
+  "outboxPending": "{count, plural, =1{1 záznam čeká na signál} few{{count} záznamy čekají na signál} other{{count} záznamů čeká na signál}}",
+  "@outboxPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNow": "Odeslat teď",
+  "outboxRefused": "Nepodařilo se odeslat ({what}): {why}",
+  "@outboxRefused": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Zahodit",
+  "errLocationOff": "Zapněte polohové služby.",
+  "errLocationDenied": "Appka nemá přístup k poloze. Povolte ho v Nastavení.",
+  "errLocationTimeout": "Polohu se nepodařilo zjistit. Zkuste to venku nebo u okna.",
+  "errShiftNotToday": "Šichta není dnes.",
+  "errNotYourShift": "Tuhle šichtu má někdo jiný.",
+  "photoBefore": "Fotka před",
+  "photoAfter": "Fotka po",
+  "photoProblem": "Fotka problému",
+  "photoOther": "Fotka",
+  "photoCount": "Fotky před: {before} · po: {after}",
+  "@photoCount": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "photoNote": "Fotí se jen fotoaparátem v appce. Fotky se neukládají do galerie.",
+  "errCameraDenied": "Povolte fotoaparát v nastavení telefonu.",
+  "errCameraUnavailable": "Fotoaparát není k dispozici.",
+  "errPhotoLost": "Fotka se v telefonu ztratila. Vyfoťte ji znovu.",
+  "errUnsupportedMedia": "Tohle není fotka z fotoaparátu.",
+  "errFileTooLarge": "Fotka je moc velká.",
+  "diaryTitle": "Zápis",
+  "diaryOpen": "Zápis",
+  "percentAsk": "Kolik je hotovo?",
+  "percentDone": "Hotovo {percent} %",
+  "@percentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "recordStart": "Nahrát poznámku",
+  "recordStop": "Zastavit nahrávání",
+  "voiceNotes": "{count, plural, =0{Žádná hlasová poznámka} =1{1 hlasová poznámka} few{{count} hlasové poznámky} other{{count} hlasových poznámek}}",
+  "@voiceNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diaryNote": "Poznámka",
+  "diaryMaterial": "Materiál",
+  "closeNeeds": "K uzavření jsou potřeba 2 fotky před, 2 po a kolik je hotovo.",
+  "diaryClosed": "Zápis je uzavřený.",
+  "diaryClose": "Uzavřít zápis",
+  "voiceLabel": "Hlasová poznámka",
+  "errMicrophoneDenied": "Povolte mikrofon v nastavení telefonu.",
+  "errDiaryIncomplete": "K uzavření chybí fotky nebo kolik je hotovo.",
+  "errDiaryClosed": "Zápis už je uzavřený.",
+  "save": "Uložit",
+  "tabJobs": "Zakázky",
+  "noJobs": "Zatím nesledujete žádnou zakázku.",
+  "inbox": "Oznámení",
+  "inboxEmpty": "Žádná oznámení.",
+  "jobToday": "Dnes",
+  "jobDiary": "Deník",
+  "jobOutline": "Osnova",
+  "nobodyToday": "Dnes tu nikdo nepracuje.",
+  "onSiteSince": "{name} je na místě od {time}",
+  "@onSiteSince": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "wasOnSite": "{name}: na místě {from}–{to}",
+  "@wasOnSite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "onSiteFromTo": "Na místě {from}–{to}",
+  "@onSiteFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "comesAt": "{name} přijde {window}",
+  "@comesAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "leftAt": "{name}: odchod v {time}",
+  "@leftAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalUnverified": "příchod neověřený",
+  "diaryEmpty": "Deník je zatím prázdný.",
+  "daySummary": "Souhrn dne: {name} {from}–{to}",
+  "@daySummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "newNotification": "Nové oznámení",
+  "nodePlanned": "Naplánováno",
+  "nodeReady": "Připraveno",
+  "nodeInProgress": "Probíhá",
+  "nodeDone": "Hotovo",
+  "nodeCancelled": "Zrušeno",
+  "tabBoard": "Nástěnka",
+  "boardEmpty": "Nástěnku vidí vlastníci a koordinátoři pracovního prostoru.",
+  "boardNoShifts": "Dnes nejsou žádné šichty.",
+  "boardLate": "Nepřišel ani 20 minut po začátku",
+  "boardIn": "Na místě od {time}",
+  "@boardIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftLate": "{member}: bez příchodu 20 minut po {time}",
+  "@alertShiftLate": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPresenceUnverified": "{member}: příchod mimo místo stavby",
+  "@alertPresenceUnverified": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertMediaMatch": "{member}: fotka se shoduje s fotkou jiné šichty",
+  "@alertMediaMatch": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftReleased": "{member} uvolnil šichtu",
+  "@alertShiftReleased": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "alertShiftDeclined": "{member} odmítl šichtu",
+  "@alertShiftDeclined": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "markRead": "Označit jako přečtené"
 }

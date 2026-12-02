@@ -224,10 +224,32 @@ func (s *Service) tell(ctx context.Context, q *db.Queries, cur db.LockCraftShift
 	if err := notifyUsers(ctx, q, cur, ids, typ, now, extra); err != nil {
 		return err
 	}
+	if c.Kind == CheckOut {
+		if err := s.summary(ctx, q, cur, now); err != nil {
+			return err
+		}
+	}
 	if c.Kind == CheckIn && within != nil && !*within {
 		return notify(ctx, q, cur, "presence_unverified", now, extra)
 	}
 	return nil
+}
+
+// summary tells the contacts who follow it how the day went (A9): times,
+// whether the arrival was verified, the percent done and photo counts.
+func (s *Service) summary(ctx context.Context, q *db.Queries, cur db.LockCraftShiftRow, now time.Time) error {
+	d, err := q.DaySummary(ctx, cur.ID)
+	if err != nil {
+		return fmt.Errorf("day summary: %w", err)
+	}
+	ids, err := q.ContactRecipients(ctx, db.ContactRecipientsParams{ProjectID: cur.ProjectID, Event: contacts.DailySummary})
+	if err != nil {
+		return fmt.Errorf("recipients: %w", err)
+	}
+	extra := map[string]any{"check_in_at": d.CheckInAt, "check_out_at": d.CheckOutAt, "verified": d.CheckInVerified,
+		"percent_done": d.PercentDone, "diary_closed": d.ClosedAt != nil, "photos_before": d.PhotosBefore,
+		"photos_after": d.PhotosAfter}
+	return notifyUsers(ctx, q, cur, ids, "day_summary", now, extra)
 }
 
 func i32(v *int) *int32 {

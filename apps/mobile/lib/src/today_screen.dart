@@ -4,6 +4,7 @@ import 'package:megajob_api/api.dart' as api;
 
 import '../l10n/gen/app_localizations.dart';
 import 'labels.dart';
+import 'outbox_banner.dart';
 import 'repository.dart';
 import 'shift_card.dart';
 import 'shift_screen.dart';
@@ -33,13 +34,17 @@ class TodayScreen extends ConsumerWidget {
       onRefresh: () => ref.refresh(upcomingShiftsProvider.future),
       child: shifts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(errorText(t, e)))]),
+        error: (e, _) => ListView(padding: const EdgeInsets.all(16), children: [
+          const OutboxBanner(),
+          Padding(padding: const EdgeInsets.all(8), child: Text(errorText(t, e))),
+        ]),
         data: (list) {
           final offers = list.where((s) => s.status == api.ShiftStatus.offered).toList();
           final taken = list.where((s) => s.status != api.ShiftStatus.offered && s.status != api.ShiftStatus.declined);
           final days = byDay(taken.toList());
           return ListView(padding: const EdgeInsets.all(16), children: [
             Text(t.tabToday, style: Theme.of(context).textTheme.headlineSmall),
+            const OutboxBanner(),
             if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Text(t.noShifts)),
             if (offers.isNotEmpty) ...[
               const SizedBox(height: 16),

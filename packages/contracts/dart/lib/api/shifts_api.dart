@@ -90,6 +90,69 @@ class ShiftsApi {
     return null;
   }
 
+  /// Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [DateTime] day:
+  ///   Default today (Prague).
+  Future<Response> getBoardWithHttpInfo(String ws, { DateTime? day, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/board'
+      .replaceAll('{ws}', ws);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (day != null) {
+      queryParams.addAll(_queryParams('', 'day', day));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Nástěnka — the workspace's shifts of one day and unread alerts (A10)
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [DateTime] day:
+  ///   Default today (Prague).
+  Future<Board?> getBoard(String ws, { DateTime? day, }) async {
+    final response = await getBoardWithHttpInfo(ws,  day: day, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Board',) as Board;
+    
+    }
+    return null;
+  }
+
   /// Shifts of a job by day and time
   ///
   /// Note: This method returns the HTTP [Response].

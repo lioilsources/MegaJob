@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type DiaryEntry struct {
+	ShiftID        uuid.UUID
+	OrgID          uuid.UUID
+	ProjectID      uuid.UUID
+	MemberID       uuid.UUID
+	UserID         uuid.UUID
+	PercentDone    *int32
+	Note           string
+	Material       string
+	TasksDone      []byte
+	CapturedAt     time.Time
+	ReceivedAt     time.Time
+	ClosedAt       *time.Time
+	IdempotencyKey string
+}
+
 type IdempotencyKey struct {
 	Scope       string
 	Key         string
@@ -44,6 +60,29 @@ type LoginCode struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	UsedAt    *time.Time
+}
+
+type Medium struct {
+	ID             uuid.UUID
+	OrgID          uuid.UUID
+	ProjectID      uuid.UUID
+	ShiftID        uuid.UUID
+	MemberID       uuid.UUID
+	UserID         uuid.UUID
+	Kind           string
+	ContentType    string
+	Bytes          int32
+	Width          int32
+	Height         int32
+	Sha256         string
+	Phash          int64
+	StorageKey     string
+	CapturedAt     time.Time
+	ReceivedAt     time.Time
+	LateSync       bool
+	MatchMediaID   *uuid.UUID
+	MatchKind      *string
+	IdempotencyKey string
 }
 
 type Membership struct {
@@ -190,6 +229,7 @@ type Shift struct {
 	CheckInAt       *time.Time
 	CheckInVerified *bool
 	CheckOutAt      *time.Time
+	LateAlertAt     *time.Time
 }
 
 type Site struct {
@@ -226,6 +266,28 @@ type User struct {
 type UserRole struct {
 	UserID uuid.UUID
 	Role   string
+}
+
+type VoiceNote struct {
+	ID                 uuid.UUID
+	OrgID              uuid.UUID
+	ProjectID          uuid.UUID
+	ShiftID            uuid.UUID
+	MemberID           uuid.UUID
+	UserID             uuid.UUID
+	ContentType        string
+	Bytes              int32
+	DurationMs         *int32
+	Sha256             string
+	StorageKey         string
+	CapturedAt         time.Time
+	ReceivedAt         time.Time
+	LateSync           bool
+	Transcript         *string
+	TranscriptStatus   string
+	TranscriptAttempts int32
+	TranscribedAt      *time.Time
+	IdempotencyKey     string
 }
 
 type WorkspaceProvider struct {
