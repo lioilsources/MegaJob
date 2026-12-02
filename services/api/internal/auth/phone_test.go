@@ -35,3 +35,18 @@ func TestCodeAndToken(t *testing.T) {
 		t.Fatal("code hash ignores phone")
 	}
 }
+
+func TestParseTestLogins(t *testing.T) {
+	got, err := ParseTestLogins(" 777 000 001:246810, +380671234567:135790 ,")
+	if err != nil || len(got) != 2 || got["+420777000001"] != "246810" || got["+380671234567"] != "135790" {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	if got, err := ParseTestLogins(""); err != nil || len(got) != 0 {
+		t.Fatalf("empty: %v, %v", got, err)
+	}
+	for _, bad := range []string{"777000001", "777000001:12345", "abc:123456", "777000001:12a456"} {
+		if _, err := ParseTestLogins(bad); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

@@ -29,6 +29,9 @@ type Config struct {
 	// Transcription of voice notes (OpenAI-compatible /audio/transcriptions,
 	// e.g. the LLM gateway). An empty TranscribeURL leaves notes as sound.
 	TranscribeURL, TranscribeKey, TranscribeModel, TranscribeLanguage string
+	// TestLogins ("phone:code,…") sign testers in with a fixed code and no
+	// SMS. The codes are secrets: they live only in .env.
+	TestLogins string
 }
 
 // Load reads the configuration; DATABASE_URL is required.
@@ -51,6 +54,7 @@ func Load() (Config, error) {
 		TranscribeKey:      os.Getenv("TRANSCRIBE_KEY"),
 		TranscribeModel:    os.Getenv("TRANSCRIBE_MODEL"),
 		TranscribeLanguage: os.Getenv("TRANSCRIBE_LANGUAGE"),
+		TestLogins:         os.Getenv("TEST_LOGINS"),
 	}
 	if c.TranscribeModel == "" {
 		c.TranscribeModel = "whisper-1"

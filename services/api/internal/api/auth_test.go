@@ -76,6 +76,7 @@ type harness struct {
 	h      http.Handler
 	now    time.Time
 	sms    *smsBox
+	auth   *auth.Service
 	pool   *pgxpool.Pool
 	craft  *craft.Service
 	blob   *storage.Memory
@@ -110,6 +111,7 @@ func newHarness(t *testing.T) *harness {
 	hs := &harness{t: t, now: time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC), sms: &smsBox{}, pool: pool, logs: &syncBuffer{}}
 	svc := &auth.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now },
 		NewCode: auth.NewCode, Cfg: auth.DefaultConfig}
+	hs.auth = svc
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = "https://app.megajob.test"
 	ws := &workspaces.Service{Pool: pool, Sender: hs.sms, Renderer: r, Now: func() time.Time { return hs.now }, Cfg: wsCfg}
