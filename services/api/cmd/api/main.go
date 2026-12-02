@@ -60,8 +60,15 @@ func run(log *slog.Logger) error {
 	if cfg.SMTPAddr != "" {
 		sms = notify.SMSViaEmail{Email: &notify.SMTP{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom}}
 	}
+	authCfg := auth.DefaultConfig
+	if authCfg.TestLogins, err = auth.ParseTestLogins(cfg.TestLogins); err != nil {
+		return err
+	}
+	if len(authCfg.TestLogins) > 0 {
+		log.Info("test logins enabled", "count", len(authCfg.TestLogins))
+	}
 	authSvc := &auth.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, NewCode: auth.NewCode,
-		Log: log, Cfg: auth.DefaultConfig}
+		Log: log, Cfg: authCfg}
 	wsCfg := workspaces.DefaultConfig
 	wsCfg.PublicURL = cfg.PublicURL
 	wsSvc := &workspaces.Service{Pool: pool, Sender: sms, Renderer: renderer, Now: time.Now, Log: log, Cfg: wsCfg}

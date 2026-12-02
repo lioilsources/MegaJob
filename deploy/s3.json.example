@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "megajob",
+      "credentials": [{ "accessKey": "change-me", "secretKey": "change-me" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+**/node_modules
+**/.svelte-kit
+apps/console/build
+apps/mobile
+services
+docs
+Prompts
+**/.env

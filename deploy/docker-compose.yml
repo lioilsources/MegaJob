@@ -1,0 +1,118 @@
+# MegaJob on the NAS: api, worker and console behind Caddy, exposed through a
+# Cloudflare Tunnel. No ports are published on the host. Steps: docs/deploy.md.
+#
+#   cp .env.example .env                                     # fill in secrets
+#   cp cloudflared/config.yml.example cloudflared/config.yml # fill in tunnel id
+#   docker compose up -d --build
+name: megajob
+
+x-api: &api
+  image: megajob-api:latest
+  restart: unless-stopped
+  env_file: .env
+  networks: [megajob]
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    container_name: megajob-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: megajob
+      POSTGRES_USER: megajob
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [megajob]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U megajob -d megajob"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Photos and voice notes (S3). The bucket is created by the api.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    container_name: megajob-s3
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
+    volumes:
+      - s3:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+    networks: [megajob]
+
+  migrate:
+    <<: *api
+    build:
+      context: ../services/api
+    container_name: megajob-migrate
+    restart: "no"
+    command: ["migrate"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    container_name: megajob-api
+    command: ["api"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      s3: { condition: service_started }
+
+  worker:
+    <<: *api
+    container_name: megajob-worker
+    command: ["worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      s3: { condition: service_started }
+
+  console:
+    build:
+      context: ..
+      dockerfile: apps/console/Dockerfile
+    image: megajob-console:latest
+    container_name: megajob-console
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8080
+      ORIGIN: ${CONSOLE_ORIGIN:?set CONSOLE_ORIGIN in .env}
+      BODY_SIZE_LIMIT: 14M
+    networks: [megajob]
+    depends_on: [api]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: megajob-caddy
+    restart: unless-stopped
+    environment:
+      API_HOST: ${API_HOST:?set API_HOST in .env}
+      CONSOLE_HOST: ${CONSOLE_HOST:?set CONSOLE_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [megajob]
+    depends_on: [api, console]
+
+  # Credentials (<tunnel-id>.json) and config.yml live in ./cloudflared/ and
+  # are never committed.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: megajob-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    networks: [megajob]
+    depends_on: [caddy]
+
+networks:
+  megajob:
+    name: megajob
+
+volumes:
+  db:       # all data of the workspaces: back up with s3
+  s3:       # photos and voice notes
+  caddy-data:
+  caddy-config:

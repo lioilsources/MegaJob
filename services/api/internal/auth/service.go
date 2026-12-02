@@ -34,6 +34,9 @@ type Config struct {
 	MobileTTL       time.Duration // sliding session lifetime, mobile
 	MaxAge          time.Duration // absolute session lifetime
 	TouchEvery      time.Duration // how often activity extends a session
+	// TestLogins maps phones (E.164) to a fixed code that is never sent:
+	// testers and the store review sign in without an SMS gateway.
+	TestLogins map[string]string
 }
 
 // DefaultConfig is used by the API.
@@ -96,9 +99,11 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 		if int(n) >= s.Cfg.MaxCodesPerHour {
 			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_codes", RetryAfter: 3600}
 		}
-		code, err := s.NewCode()
-		if err != nil {
-			return err
+		code, test := s.Cfg.TestLogins[phone]
+		if !test {
+			if code, err = s.NewCode(); err != nil {
+				return err
+			}
 		}
 		if err := q.ExpireOpenLoginCodes(ctx, db.ExpireOpenLoginCodesParams{Now: now, Phone: phone}); err != nil {
 			return fmt.Errorf("expire codes: %w", err)
@@ -113,7 +118,9 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 			return fmt.Errorf("render sms: %w", err)
 		}
 		// Sent before commit: if the SMS fails, no code is left behind.
-		if err := s.Sender.Send(ctx, msg); err != nil {
+		if test {
+			s.log().Info("test login: code not sent")
+		} else if err := s.Sender.Send(ctx, msg); err != nil {
 			s.log().Error("send login code", "err", err)
 			return &apperr.Error{Status: http.StatusServiceUnavailable, Code: "sms_unavailable"}
 		}

@@ -1,0 +1,4 @@
+.env
+s3.json
+cloudflared/*
+!cloudflared/config.yml.example

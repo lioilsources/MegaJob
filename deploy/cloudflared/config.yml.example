@@ -1,0 +1,12 @@
+# Created once on the NAS:
+#   cloudflared tunnel create megajob
+#   cloudflared tunnel route dns megajob <API_HOST>
+#   cloudflared tunnel route dns megajob <CONSOLE_HOST>
+tunnel: <tunnel-id>
+credentials-file: /etc/cloudflared/<tunnel-id>.json
+ingress:
+  - hostname: <API_HOST>
+    service: http://caddy:80
+  - hostname: <CONSOLE_HOST>
+    service: http://caddy:80
+  - service: http_status:404

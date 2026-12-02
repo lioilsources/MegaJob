@@ -1,0 +1,39 @@
+# TLS ends at Cloudflare; the tunnel talks plain HTTP to Caddy.
+{
+	admin off
+	auto_https off
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Photos are up to 12 MB plus the form (api maxBody).
+http://{$API_HOST} {
+	import common
+	request_body {
+		max_size 14MB
+	}
+	reverse_proxy api:8080 {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	}
+}
+
+http://{$CONSOLE_HOST} {
+	import common
+	request_body {
+		max_size 14MB
+	}
+	reverse_proxy console:3000 {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+	}
+}
