@@ -26,6 +26,7 @@ const MaxObjectBytes = 16 << 20
 type Service struct {
 	Pool *pgxpool.Pool
 	Blob storage.Blob
+	Now  func() time.Time
 }
 
 // Match is an earlier photo of another shift. Project and time are known

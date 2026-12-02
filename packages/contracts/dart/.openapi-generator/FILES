@@ -11,7 +11,9 @@ doc/ContactRole.md
 doc/CraftShift.md
 doc/CraftsmanApi.md
 doc/CustomerApi.md
+doc/CustomerPhoto.md
 doc/CustomerProject.md
+doc/CustomerShift.md
 doc/DiaryEntry.md
 doc/DiaryWrite.md
 doc/DistanceBucket.md
@@ -22,7 +24,9 @@ doc/InviteCreate.md
 doc/InviteKind.md
 doc/InvitePreview.md
 doc/Locale.md
+doc/MarkNotificationsReadRequest.md
 doc/Me.md
+doc/MeApi.md
 doc/Media.md
 doc/MediaApi.md
 doc/MediaKind.md
@@ -39,6 +43,7 @@ doc/NodeKind.md
 doc/NodeMove.md
 doc/NodePatch.md
 doc/NodeStatus.md
+doc/Notification.md
 doc/OtpRequest.md
 doc/OtpRequested.md
 doc/OtpVerify.md
@@ -81,6 +86,7 @@ lib/api.dart
 lib/api/auth_api.dart
 lib/api/craftsman_api.dart
 lib/api/customer_api.dart
+lib/api/me_api.dart
 lib/api/media_api.dart
 lib/api/network_api.dart
 lib/api/outline_api.dart
@@ -102,7 +108,9 @@ lib/model/contact_invite.dart
 lib/model/contact_notify.dart
 lib/model/contact_role.dart
 lib/model/craft_shift.dart
+lib/model/customer_photo.dart
 lib/model/customer_project.dart
+lib/model/customer_shift.dart
 lib/model/diary_entry.dart
 lib/model/diary_write.dart
 lib/model/distance_bucket.dart
@@ -113,6 +121,7 @@ lib/model/invite_create.dart
 lib/model/invite_kind.dart
 lib/model/invite_preview.dart
 lib/model/locale.dart
+lib/model/mark_notifications_read_request.dart
 lib/model/me.dart
 lib/model/media.dart
 lib/model/media_kind.dart
@@ -128,6 +137,7 @@ lib/model/node_kind.dart
 lib/model/node_move.dart
 lib/model/node_patch.dart
 lib/model/node_status.dart
+lib/model/notification.dart
 lib/model/otp_request.dart
 lib/model/otp_requested.dart
 lib/model/otp_verify.dart

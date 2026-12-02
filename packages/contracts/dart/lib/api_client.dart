@@ -194,8 +194,12 @@ class ApiClient {
           return ContactRoleTypeTransformer().decode(value);
         case 'CraftShift':
           return CraftShift.fromJson(value);
+        case 'CustomerPhoto':
+          return CustomerPhoto.fromJson(value);
         case 'CustomerProject':
           return CustomerProject.fromJson(value);
+        case 'CustomerShift':
+          return CustomerShift.fromJson(value);
         case 'DiaryEntry':
           return DiaryEntry.fromJson(value);
         case 'DiaryWrite':
@@ -216,6 +220,8 @@ class ApiClient {
           return InvitePreview.fromJson(value);
         case 'Locale':
           return LocaleTypeTransformer().decode(value);
+        case 'MarkNotificationsReadRequest':
+          return MarkNotificationsReadRequest.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
         case 'Media':
@@ -246,6 +252,8 @@ class ApiClient {
           return NodePatch.fromJson(value);
         case 'NodeStatus':
           return NodeStatusTypeTransformer().decode(value);
+        case 'Notification':
+          return Notification.fromJson(value);
         case 'OtpRequest':
           return OtpRequest.fromJson(value);
         case 'OtpRequested':
