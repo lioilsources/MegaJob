@@ -951,6 +951,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/audit": {
+        parameters: {
+            query?: {
+                /** @description Only the events of one shift, job or other entity. */
+                entity_id?: string;
+                /** @description Events older than this time (paging). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /** Who changed what and why, newest first (A12) */
+        get: operations["listAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{ws}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        /**
+         * All data of the workspace in one ZIP (B7)
+         * @description JSON of every table of the workspace (jobs, sites, contacts, outline,
+         *     shifts, presence, diary, media, voice notes, audit) and the photos
+         *     and recordings themselves. Owners only.
+         */
+        get: operations["exportWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/privacy": {
         parameters: {
             query?: never;
@@ -1709,6 +1757,26 @@ export interface components {
             shifts: components["schemas"]["BoardShift"][];
             /** @description The caller's unread notifications from this workspace, newest first. */
             alerts: components["schemas"]["Notification"][];
+        };
+        AuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /**
+             * Format: uuid
+             * @description Empty for automatic steps (the freeze, late arrival alerts).
+             */
+            actor_id?: string;
+            actor_name?: string;
+            entity: string;
+            /** Format: uuid */
+            entity_id?: string;
+            action: string;
+            /** @description What changed, with the reason where one was given. */
+            diff: {
+                [key: string]: unknown;
+            };
         };
         Privacy: {
             /** @description Coordinators see "busy" (never where or for whom) at times of other work. */
@@ -3235,6 +3303,57 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAudit: {
+        parameters: {
+            query?: {
+                /** @description Only the events of one shift, job or other entity. */
+                entity_id?: string;
+                /** @description Events older than this time (paging). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 200 events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEvent"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
                 };
             };
             default: components["responses"]["Problem"];

@@ -12,7 +12,9 @@ Method | HTTP request | Description
 [**acceptInvite**](WorkspacesApi.md#acceptinvite) | **POST** /v1/invites/{token}/accept | Accept an invitation with the invited phone number
 [**createInvite**](WorkspacesApi.md#createinvite) | **POST** /v1/w/{ws}/invites | Invite a craftsman or a colleague by SMS link (owner, coordinator)
 [**createWorkspace**](WorkspacesApi.md#createworkspace) | **POST** /v1/workspaces | Create a workspace; the caller becomes its owner
+[**exportWorkspace**](WorkspacesApi.md#exportworkspace) | **GET** /v1/w/{ws}/export | All data of the workspace in one ZIP (B7)
 [**getInvite**](WorkspacesApi.md#getinvite) | **GET** /v1/invites/{token} | What the SMS link invites to (no sign-in needed)
+[**listAudit**](WorkspacesApi.md#listaudit) | **GET** /v1/w/{ws}/audit | Who changed what and why, newest first (A12)
 [**listInvites**](WorkspacesApi.md#listinvites) | **GET** /v1/w/{ws}/invites | Invitations of a workspace (owner, coordinator)
 [**listWorkspaces**](WorkspacesApi.md#listworkspaces) | **GET** /v1/workspaces | Workspaces of the caller with the caller's role
 
@@ -168,6 +170,55 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **exportWorkspace**
+> MultipartFile exportWorkspace(ws)
+
+All data of the workspace in one ZIP (B7)
+
+JSON of every table of the workspace (jobs, sites, contacts, outline, shifts, presence, diary, media, voice notes, audit) and the photos and recordings themselves. Owners only. 
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = WorkspacesApi();
+final ws = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+
+try {
+    final result = api_instance.exportWorkspace(ws);
+    print(result);
+} catch (e) {
+    print('Exception when calling WorkspacesApi->exportWorkspace: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **ws** | **String**|  | 
+
+### Return type
+
+[**MultipartFile**](MultipartFile.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/zip, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **getInvite**
 > InvitePreview getInvite(token)
 
@@ -201,6 +252,57 @@ Name | Type | Description  | Notes
 ### Authorization
 
 No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listAudit**
+> List<AuditEvent> listAudit(ws, entityId, before)
+
+Who changed what and why, newest first (A12)
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = WorkspacesApi();
+final ws = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final entityId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | Only the events of one shift, job or other entity.
+final before = 2013-10-20T19:20:30+01:00; // DateTime | Events older than this time (paging).
+
+try {
+    final result = api_instance.listAudit(ws, entityId, before);
+    print(result);
+} catch (e) {
+    print('Exception when calling WorkspacesApi->listAudit: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **ws** | **String**|  | 
+ **entityId** | **String**| Only the events of one shift, job or other entity. | [optional] 
+ **before** | **DateTime**| Events older than this time (paging). | [optional] 
+
+### Return type
+
+[**List<AuditEvent>**](AuditEvent.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
 
 ### HTTP request headers
 
