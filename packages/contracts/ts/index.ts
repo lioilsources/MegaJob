@@ -30,6 +30,8 @@ export type Privacy = Schemas['Privacy'];
 export type BusySlot = Schemas['BusySlot'];
 export type PresenceCapture = Schemas['PresenceCapture'];
 export type PresenceEvent = Schemas['PresenceEvent'];
+export type Media = Schemas['Media'];
+export type ProjectMedia = Schemas['ProjectMedia'];
 
 /** Creates a typed client for the MegaJob API. */
 export function createClient(options: ClientOptions = {}): Client<paths> {

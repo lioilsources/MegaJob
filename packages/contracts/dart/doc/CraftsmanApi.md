@@ -16,6 +16,7 @@ Method | HTTP request | Description
 [**recordPresence**](CraftsmanApi.md#recordpresence) | **POST** /v1/shifts/{shift}/presence | Record an arrival, departure or check on site
 [**releaseShift**](CraftsmanApi.md#releaseshift) | **POST** /v1/shifts/{shift}/release | Release a held or firm shift
 [**updatePrivacy**](CraftsmanApi.md#updateprivacy) | **PATCH** /v1/me/privacy | Change what coordinators see of the caller's other work
+[**uploadMedia**](CraftsmanApi.md#uploadmedia) | **POST** /v1/shifts/{shift}/media | Upload a photo taken with the app's camera during the shift
 
 
 # **acceptShift**
@@ -363,6 +364,63 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **uploadMedia**
+> Media uploadMedia(shift, idempotencyKey, file, kind, capturedAt)
+
+Upload a photo taken with the app's camera during the shift
+
+Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server computes sha256 and a perceptual hash and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = CraftsmanApi();
+final shift = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final idempotencyKey = idempotencyKey_example; // String | Client-generated key (e.g. a UUID); retries of one write reuse it.
+final file = BINARY_DATA_HERE; // MultipartFile | JPEG from the app's camera, at most 12 MB.
+final kind = ; // MediaKind | 
+final capturedAt = 2013-10-20T19:20:30+01:00; // DateTime | 
+
+try {
+    final result = api_instance.uploadMedia(shift, idempotencyKey, file, kind, capturedAt);
+    print(result);
+} catch (e) {
+    print('Exception when calling CraftsmanApi->uploadMedia: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **shift** | **String**|  | 
+ **idempotencyKey** | **String**| Client-generated key (e.g. a UUID); retries of one write reuse it. | 
+ **file** | **MultipartFile**| JPEG from the app's camera, at most 12 MB. | 
+ **kind** | [**MediaKind**](MediaKind.md)|  | 
+ **capturedAt** | **DateTime**|  | 
+
+### Return type
+
+[**Media**](Media.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: multipart/form-data
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

@@ -30,6 +30,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.
 - `services/api/internal/shifts`: šichty nabídnuté řemeslníkům (vznik `offered`, úpravy, nové nabídnutí, zrušení s důvodem).
 - `services/api/internal/craft`: strana řemeslníka (šichty napříč prostory, Beru/Nemůžu/Uvolnit, soukromí, zámek held→firm). Řemeslník není členem prostoru: dotazy běží systémově s filtrem na volajícího. `cmd/worker` (River) spouští zámek každou minutu. Přítomnost (`presence.go`): okruh místa ověří PostGIS v jednom dotazu, souřadnice nejdou do DB, logu, auditu ani odpovědi; `presence_events` nemá sloupce polohy (test A4 to hlídá).
+- `services/api/internal/media`: fotky šichet (sha256 a dHash, shoda s fotkou jiné šichty, A6). Nahrání v `craft/media.go` jen ke dni šichty (A5); objekty přes `storage` z knihovny (`S3_*`, prázdné = paměť).
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

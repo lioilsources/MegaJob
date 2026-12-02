@@ -11,6 +11,7 @@
 		SHIFT_KINDS,
 		clock,
 		contactRoleLabel,
+		mediaKindLabel,
 		nodeKindLabel,
 		nodeStatusLabel,
 		projectStatusLabel,
@@ -25,6 +26,14 @@
 	const rows = $derived(flatten(tree));
 	const crewName = (id?: string) => data.network.find((e) => e.provider_id === id)?.name ?? '';
 	const err = (name: string) => (form?.form === name ? errorText(form?.code) : '');
+	const photos = (shift: string) => data.media.filter((x) => x.shift_id === shift);
+	type Match = NonNullable<(typeof data.media)[number]['match']>;
+	const matchText = (x: Match) =>
+		x.same_workspace
+			? (x.kind === 'exact' ? m.media_same_here : m.media_similar_here)({ project: x.project_title ?? '' })
+			: x.kind === 'exact'
+				? m.media_same_elsewhere()
+				: m.media_similar_elsewhere();
 	const arrows = { up: '↑', down: '↓', indent: '→', outdent: '←' } as const;
 </script>
 
@@ -161,6 +170,19 @@
 							{s.check_in_verified ? m.presence_in({ time: clock(s.check_in_at) }) : m.presence_unverified({ time: clock(s.check_in_at) })}
 							{#if s.check_out_at}· {m.presence_out({ time: clock(s.check_out_at) })}{/if}
 						</p>
+					{/if}
+					{#if photos(s.id).length}
+						<ul class="flex flex-wrap gap-2" aria-label={m.photos()}>
+							{#each photos(s.id) as x (x.id)}
+								<li class="w-28 space-y-1 text-xs" data-testid="photo">
+									<a href="/w/{data.ws.id}/media/{x.id}" target="_blank" rel="noopener">
+										<img class="h-20 w-28 rounded object-cover" src="/w/{data.ws.id}/media/{x.id}" alt={mediaKindLabel(x.kind)} loading="lazy" />
+									</a>
+									<span>{mediaKindLabel(x.kind)} {clock(x.captured_at)}</span>
+									{#if x.match}<p class="text-warn" data-testid="photo-match">{matchText(x.match)}</p>{/if}
+								</li>
+							{/each}
+						</ul>
 					{/if}
 					{#if data.manager && s.status !== 'cancelled'}
 						<details>

@@ -50,6 +50,12 @@ const contactRole: Labels = {
 	resident: m.role_resident,
 	trusted: m.role_trusted
 };
+const mediaKind: Labels = {
+	before: m.mediakind_before,
+	after: m.mediakind_after,
+	problem: m.mediakind_problem,
+	other: m.mediakind_other
+};
 const memberRole: Labels = {
 	owner: m.role_owner,
 	coordinator: m.role_coordinator,
@@ -69,6 +75,7 @@ export const shiftStatusLabel = (v?: string) => label(shiftStatus, v);
 export const shiftKindLabel = (v?: string) => label(shiftKind, v);
 export const contactRoleLabel = (v?: string) => label(contactRole, v);
 export const memberRoleLabel = (v?: string) => label(memberRole, v);
+export const mediaKindLabel = (v?: string) => label(mediaKind, v);
 
 /** Clock time in Prague, where the jobs are (plan: times, never places). */
 export const clock = (iso: string | undefined | null) =>

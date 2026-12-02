@@ -150,5 +150,14 @@
 	"title": "Název",
 	"trade_new": "Přidat řemeslo",
 	"workspace_new": "Nový pracovní prostor",
-	"workspaces_empty": "Zatím nemáte žádný pracovní prostor."
+	"workspaces_empty": "Zatím nemáte žádný pracovní prostor.",
+	"photos": "Fotky",
+	"mediakind_before": "Před",
+	"mediakind_after": "Po",
+	"mediakind_problem": "Problém",
+	"mediakind_other": "Jiné",
+	"media_same_here": "Stejná fotka už je u zakázky {project}",
+	"media_same_elsewhere": "Stejná fotka už je v jiném pracovním prostoru",
+	"media_similar_here": "Podobná fotka už je u zakázky {project}",
+	"media_similar_elsewhere": "Podobná fotka už je v jiném pracovním prostoru"
 }

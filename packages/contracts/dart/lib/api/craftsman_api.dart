@@ -457,4 +457,101 @@ class CraftsmanApi {
     }
     return null;
   }
+
+  /// Upload a photo taken with the app's camera during the shift
+  ///
+  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server computes sha256 and a perceptual hash and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MultipartFile] file (required):
+  ///   JPEG from the app's camera, at most 12 MB.
+  ///
+  /// * [MediaKind] kind (required):
+  ///
+  /// * [DateTime] capturedAt (required):
+  Future<Response> uploadMediaWithHttpInfo(String shift, String idempotencyKey, MultipartFile file, MediaKind kind, DateTime capturedAt,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shifts/{shift}/media'
+      .replaceAll('{shift}', shift);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['multipart/form-data'];
+
+    bool hasFields = false;
+    final mp = MultipartRequest('POST', Uri.parse(path));
+    if (file != null) {
+      hasFields = true;
+      mp.fields[r'file'] = file.field;
+      mp.files.add(file);
+    }
+    if (kind != null) {
+      hasFields = true;
+      mp.fields[r'kind'] = parameterToString(kind);
+    }
+    if (capturedAt != null) {
+      hasFields = true;
+      mp.fields[r'captured_at'] = parameterToString(capturedAt);
+    }
+    if (hasFields) {
+      postBody = mp;
+    }
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Upload a photo taken with the app's camera during the shift
+  ///
+  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server computes sha256 and a perceptual hash and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] shift (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MultipartFile] file (required):
+  ///   JPEG from the app's camera, at most 12 MB.
+  ///
+  /// * [MediaKind] kind (required):
+  ///
+  /// * [DateTime] capturedAt (required):
+  Future<Media?> uploadMedia(String shift, String idempotencyKey, MultipartFile file, MediaKind kind, DateTime capturedAt,) async {
+    final response = await uploadMediaWithHttpInfo(shift, idempotencyKey, file, kind, capturedAt,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Media',) as Media;
+    
+    }
+    return null;
+  }
 }

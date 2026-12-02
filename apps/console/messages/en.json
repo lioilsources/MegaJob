@@ -150,5 +150,14 @@
 	"title": "Title",
 	"trade_new": "Add a trade",
 	"workspace_new": "New workspace",
-	"workspaces_empty": "You have no workspace yet."
+	"workspaces_empty": "You have no workspace yet.",
+	"photos": "Photos",
+	"mediakind_before": "Before",
+	"mediakind_after": "After",
+	"mediakind_problem": "Problem",
+	"mediakind_other": "Other",
+	"media_same_here": "The same photo is already in job {project}",
+	"media_same_elsewhere": "The same photo is already in another workspace",
+	"media_similar_here": "A similar photo is already in job {project}",
+	"media_similar_elsewhere": "A similar photo is already in another workspace"
 }

@@ -214,6 +214,14 @@ class ApiClient {
           return LocaleTypeTransformer().decode(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'Media':
+          return Media.fromJson(value);
+        case 'MediaKind':
+          return MediaKindTypeTransformer().decode(value);
+        case 'MediaMatch':
+          return MediaMatch.fromJson(value);
+        case 'MediaMatchKind':
+          return MediaMatchKindTypeTransformer().decode(value);
         case 'MemberRole':
           return MemberRoleTypeTransformer().decode(value);
         case 'NetworkEntry':
@@ -260,6 +268,8 @@ class ApiClient {
           return ProjectContact.fromJson(value);
         case 'ProjectCreate':
           return ProjectCreate.fromJson(value);
+        case 'ProjectMedia':
+          return ProjectMedia.fromJson(value);
         case 'ProjectPatch':
           return ProjectPatch.fromJson(value);
         case 'ProjectStatus':
