@@ -35,6 +35,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - Nástěnka (`internal/board`) a upozornění na pozdní příchod (`craft.LateDue`, worker každou minutu, A10). Konzole nástěnku sama obnovuje každých 15 s.
 - Export deníku do PDF (`internal/export`, šablona `diary.typ`, popisky v `internal/messages/pdf`, A11). Vykresluje CLI `typst` (v CI instalovaný, v obrazu API musí být).
 - Audit a export prostoru (`internal/archive`): výpis auditu pro koordinátory (A12), ZIP všech dat pro vlastníka (B7). `audit_events` je tabulka knihovny, dotazy jsou přímo v pgx.
+- Nasazení na NAS (`deploy/`, compose + Caddy + Cloudflare Tunnel, SeaweedFS): `docs/deploy.md`. Testovací čísla bez SMS (`TEST_LOGINS`) v `internal/auth/testlogins.go`.
 - `docs/ADR/`: závazná rozhodnutí.
 
 ## Tvrdá pravidla

@@ -91,3 +91,40 @@ jobs:
           git diff --exit-code -- lib/l10n/gen
       - run: flutter analyze
       - run: flutter test
+
+  # Deviation from golden: the NAS deployment (deploy/) is built and smoke
+  # tested here, because the Mac has no Docker.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Config from the examples
+        run: |
+          cp .env.example .env
+          cp s3.json.example s3.json
+          sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=+420777000001:246810|' .env
+          docker compose config --quiet
+      - name: Build
+        run: docker compose build migrate console
+      - name: Smoke test
+        run: |
+          docker compose up -d db s3 migrate api worker console
+          for i in $(seq 1 30); do
+            docker run --rm --network megajob curlimages/curl:8.11.1 -fsS http://api:8080/v1/health && break
+            sleep 2
+          done
+          docker run --rm --network megajob curlimages/curl:8.11.1 -fsS http://api:8080/v1/health
+          docker run --rm --network megajob curlimages/curl:8.11.1 -fsS -o /dev/null -w '%{http_code}\n' http://console:3000/login
+          docker compose exec -T api typst --version
+          docker run --rm --network megajob curlimages/curl:8.11.1 -fsS -X POST http://api:8080/v1/auth/otp/request \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-smoke' -d '{"phone":"+420777000001"}'
+          docker run --rm --network megajob curlimages/curl:8.11.1 -fsS -X POST http://api:8080/v1/auth/otp/verify \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-smoke-v' \
+            -d '{"phone":"+420777000001","code":"246810","client":"mobile"}' | grep -q token
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color | tail -200
