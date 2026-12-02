@@ -21,37 +21,50 @@
 </head>
 <body>
   <h1>Zásady ochrany soukromí</h1>
-  <p class="updated">Platné od 30. listopadu 2026 · <a href="#en">English below</a></p>
+  <p class="updated">Platné od 2. prosince 2026 · <a href="#en">English below</a></p>
 
   <p>Týkají se appky <strong>MegaJob</strong> (<code>com.ol1n.megajob</code>) od Oldřicha Vořechovského (ol1n).
-  MegaJob je pracovní nástroj: koordinátor rekonstrukce v něm nabízí řemeslníkům šichty a řemeslník je přijímá
-  nebo odmítá. Do appky se dostanete jen na pozvání koordinátora. Appka je ve vývoji a tyto zásady popisují,
+  MegaJob je pracovní nástroj: koordinátor rekonstrukce v něm nabízí řemeslníkům šichty, řemeslník je přijímá
+  nebo odmítá a vede deník práce. Zákazník zakázky sleduje, jak práce postupuje. Do appky se dostanete jen na pozvání koordinátora. Appka je ve vývoji a tyto zásady popisují,
   co dělá verze, kterou právě dostáváte.</p>
 
   <h2>Jaké údaje zpracováváme</h2>
   <ul>
-    <li><strong>Telefonní číslo.</strong> Je to váš účet. Přihlašujete se kódem z SMS.</li>
+    <li><strong>Telefonní číslo.</strong> Je to váš účet. Přihlašujete se jednorázovým kódem; testeři dostanou
+      pevný testovací kód od provozovatele.</li>
     <li><strong>Jméno nebo přezdívka,</strong> jak vás zadal koordinátor, a řemesla, která děláte.</li>
     <li><strong>Šichty a vaše rozhodnutí:</strong> kdy a kde má být práce, zda jste ji vzali, odmítli nebo uvolnili,
       a důvod, pokud ho napíšete.</li>
+    <li><strong>Příchod a odchod ze stavby:</strong> čas a to, zda byl příchod ověřen na místě. Viz Poloha níže.</li>
+    <li><strong>Fotky práce</strong> pořízené fotoaparátem v appce (před a po), s časem pořízení. Z každé fotky
+      se spočítá otisk, podle kterého server pozná, že stejná fotka už byla použitá u jiné šichty.</li>
+    <li><strong>Deník:</strong> co je hotovo, materiál, poznámky a hlasové poznámky nahrané mikrofonem v appce.</li>
     <li><strong>Nastavení soukromí:</strong> zda vaši koordinátoři vidí, že máte jinde obsazený čas.</li>
     <li><strong>Záznam změn:</strong> u každé změny se ukládá čas, IP adresa a označení appky, ze které přišla.
       Slouží k řešení sporů a k bezpečnosti.</li>
   </ul>
 
+  <h2>Poloha</h2>
+  <p>Appka zjistí polohu jen během vaší šichty: když stisknete Příchod nebo Odchod. Mimo šichtu ji nezjišťuje
+  a nesleduje vás na pozadí. Server ověří, že jste v okruhu stavby, a souřadnice hned zahodí.
+  Neukládají se do databáze, logů ani záznamu změn a nikdo je nevidí. Uloží se jen čas a výsledek
+  „ověřeno na místě“ nebo „neověřeno“.</p>
+
+  <h2>Fotoaparát a mikrofon</h2>
+  <p>Fotky jdou jen z fotoaparátu v appce, appka nečte vaši galerii. Mikrofon appka používá jen ve chvíli,
+  kdy nahráváte hlasovou poznámku do deníku. Fotky a nahrávky se ukládají na server provozovatele.</p>
+
   <h2>Co appka nedělá</h2>
   <ul>
-    <li>Tato verze nezjišťuje vaši polohu a nepoužívá fotoaparát ani mikrofon.</li>
     <li>Nemá reklamy, analytiku třetích stran ani sledování napříč appkami. Údaje neprodáváme.</li>
   </ul>
-  <p>Až appka začne ověřovat příchod na stavbu nebo fotit práci, tyto zásady doplníme dřív, než se to stane.
-  Souřadnice nebudeme ukládat ani v tu chvíli: server jen ověří, že jste na místě, a polohu zahodí.</p>
 
   <h2>Kdo údaje vidí</h2>
   <ul>
     <li>Koordinátor, který vás pozval, a jeho kolegové v pracovním prostoru: vaše jméno, telefon a šichty u nich.</li>
     <li>Jiný koordinátor nevidí vaši práci pro ostatní. Vidí nejvýš obsazený čas, a to jen když to dovolíte.</li>
-    <li>Poskytovatel SMS bránu dostane vaše číslo a text SMS, aby mohl poslat kód nebo pozvánku.</li>
+    <li>Zákazník zakázky (kontakt, kterého koordinátor pozval): časy příchodu a odchodu, fotky, deník
+      a souhrn dne u jeho zakázky. Polohu nevidí nikdo.</li>
   </ul>
 
   <h2>Jak dlouho a vaše práva</h2>
@@ -61,37 +74,52 @@
 
   <div class="lang" id="en">
   <h1>Privacy Policy</h1>
-  <p class="updated">Effective November 30, 2026</p>
+  <p class="updated">Effective December 2, 2026</p>
 
   <p>This policy covers <strong>MegaJob</strong> (<code>com.ol1n.megajob</code>) by Oldřich Vořechovský (ol1n).
-  MegaJob is a work tool: a renovation coordinator offers shifts to craftspeople, who take or decline them.
+  MegaJob is a work tool: a renovation coordinator offers shifts to craftspeople, who take or decline them
+  and keep a work diary. The customer follows how the work goes.
   You can only join when a coordinator invites you. The app is in development; this policy describes the
   version you are receiving now.</p>
 
   <h2>What we process</h2>
   <ul>
-    <li><strong>Phone number.</strong> It is your account. You sign in with a code sent by SMS.</li>
+    <li><strong>Phone number.</strong> It is your account. You sign in with a one-time code; testers get a
+      fixed test code from the operator.</li>
     <li><strong>Name or nickname</strong> as the coordinator entered it, and your trades.</li>
     <li><strong>Shifts and your decisions:</strong> when and where the work is, whether you took, declined or
       released it, and the reason if you give one.</li>
+    <li><strong>Arrival and departure on site:</strong> the time and whether the arrival was verified on site.
+      See Location below.</li>
+    <li><strong>Work photos</strong> taken with the in-app camera (before and after), with the time taken. Each
+      photo gets a fingerprint so the server can tell when the same photo was already used for another shift.</li>
+    <li><strong>Diary:</strong> what is done, materials, notes, and voice notes recorded with the in-app microphone.</li>
     <li><strong>Privacy setting:</strong> whether your coordinators can see that your time is taken elsewhere.</li>
     <li><strong>Change log:</strong> each change records the time, IP address and the app it came from, for
       resolving disputes and for security.</li>
   </ul>
 
+  <h2>Location</h2>
+  <p>The app reads your location only during your shift, when you tap Arrival or Departure. It does not read
+  it outside a shift and does not track you in the background. The server checks that you are within the
+  site's radius and discards the coordinates right away. They are not stored in the database, logs or change
+  log, and nobody sees them. Only the time and the result, "verified on site" or "not verified", are kept.</p>
+
+  <h2>Camera and microphone</h2>
+  <p>Photos come only from the in-app camera; the app does not read your photo library. The microphone is used
+  only while you record a voice note for the diary. Photos and recordings are stored on the operator's server.</p>
+
   <h2>What the app does not do</h2>
   <ul>
-    <li>This version does not read your location and does not use the camera or microphone.</li>
     <li>No ads, no third-party analytics, no cross-app tracking. We do not sell data.</li>
   </ul>
-  <p>Before the app starts checking arrival on site or taking photos of work, this policy will be updated.
-  Even then coordinates will not be stored: the server only checks that you are on site and discards them.</p>
 
   <h2>Who sees it</h2>
   <ul>
     <li>The coordinator who invited you and their colleagues in that workspace: your name, phone and their shifts.</li>
     <li>Other coordinators do not see your work for others; at most they see busy time, and only if you allow it.</li>
-    <li>The SMS gateway provider receives your number and the message text in order to send codes and invites.</li>
+    <li>The customer of a job (a contact the coordinator invited): arrival and departure times, photos, the diary
+      and the day summary of their job. Nobody sees your location.</li>
   </ul>
 
   <h2>Retention and your rights</h2>
