@@ -25,7 +25,9 @@ services:
       - db:/var/lib/postgresql/data
     networks: [megajob]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U megajob -d megajob"]
+      # Over TCP: during first init Postgres answers on its socket only and
+      # then restarts, so a socket check let migrate start too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U megajob -d megajob"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -46,7 +48,7 @@ services:
     build:
       context: ../services/api
     container_name: megajob-migrate
-    restart: "no"
+    restart: on-failure:5
     command: ["migrate"]
     depends_on:
       db: { condition: service_healthy }
