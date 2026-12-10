@@ -17,7 +17,8 @@ Navržené jméno je `megajob-api.ol1n.com` a `megajob.ol1n.com`, stejně jako u
    (`POSTGRES_PASSWORD` i v `DATABASE_URL`; S3 klíče stejné v `.env` i `s3.json`), adresy a `TEST_LOGINS`.
 3. Tunel: `cloudflared tunnel create megajob`, `cloudflared tunnel route dns megajob <API_HOST>`
    a totéž pro `<CONSOLE_HOST>`. Pověření `<tunnel-id>.json` dej do `deploy/cloudflared/`
-   a z `config.yml.example` udělej `config.yml`.
+   a z `config.yml.example` udělej `config.yml`. Pověření musí mít práva 644: `cloudflared` v kontejneru
+   neběží jako vlastník souboru a s 600 ho nepřečte (chyba 1033 u adresy).
 4. `docker compose up -d --build`. Služba `migrate` proběhne před API i workerem.
 5. Ověř `https://<API_HOST>/v1/health` a přihlášení do konzole.
 6. Mobilní release: `gh variable set API_URL --repo lioilsources/MegaJob --body "https://<API_HOST>"`.
