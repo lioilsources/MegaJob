@@ -36,15 +36,18 @@ Testy `Test…` jsou v `services/api/internal/api`, pokud u nich není jiný bal
 
 Co běží:
 
-- **Testovací stack na NAS:** API `https://megajob-api.ol1n.com`, konzole `https://megajob.ol1n.com`. Viz `docs/deploy.md`.
+- **Testovací stack na NAS:** API `https://megajob-api.ol1n.com`, konzole `https://megajob.ol1n.com`. Viz `docs/deploy.md`. Běží tam obrazy z 2. 12. 2026; přírůstky pro pilot (odkaz pozvánky, demo, zálohy, limity paměti) přibudou s nejbližší aktualizací.
 - **Appka** `apps/mobile` (`com.ol1n.megajob`): řemeslník, zákazník i nástěnka koordinátora v jedné appce. iOS build 0.1.0 (2) je od 10. 12. 2026 v TestFlightu. Android build testerům zatím neodešel a vydaný tag není. Viz `docs/release.md`.
+
+Postup pilotu od dema přes rozhovor k první ostré zakázce: `docs/pilot-runbook.md` (demo samo: `docs/demo.md`).
 
 Co do pilotu chybí:
 
 - **SMS brána.** Kódy jdou do logu API, testeři se přihlašují testovacími čísly (`TEST_LOGINS`). Odkaz pozvánky si koordinátor zkopíruje v konzoli a pošle sám.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
 - **Kopie záloh mimo NAS.** Noční záloha leží na stejném stroji jako data.
-- **Postup pilotu:** od dema k první ostré zakázce.
+- **Jména lidí.** Zadat je zatím nejde, konzole ukazuje telefonní čísla (demo si jména zapisuje samo).
+- **Appka pro lidi z pilotu.** Interní skupina TestFlightu je jen pro náš účet; chybí externí skupina a Android build.
 
 ## Spuštění
 
