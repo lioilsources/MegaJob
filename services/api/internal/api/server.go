@@ -254,6 +254,25 @@ func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestOb
 	return gen.CreateInvite201JSONResponse(toInvite(inv)), nil
 }
 
+// IssueInviteLink implements POST /v1/w/{ws}/invites/{invite}/link.
+func (s *Server) IssueInviteLink(ctx context.Context, req gen.IssueInviteLinkRequestObject) (gen.IssueInviteLinkResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.IssueInviteLinkResponseObject, error) {
+		return gen.IssueInviteLinkdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	p, ok := principal.From(ctx)
+	if !ok {
+		return fail(unauthenticated)
+	}
+	if pr := checkKey(req.Params.IdempotencyKey); pr != nil {
+		return fail(pr)
+	}
+	l, err := s.Workspaces.IssueInviteLink(ctx, p.UserID, req.Ws, req.Invite, req.Params.IdempotencyKey)
+	if pr := s.problem(err); pr != nil {
+		return fail(pr)
+	}
+	return gen.IssueInviteLink200JSONResponse{Link: l.Link, ExpiresAt: l.ExpiresAt}, nil
+}
+
 // GetInvite implements GET /v1/invites/{token} (no sign-in).
 func (s *Server) GetInvite(ctx context.Context, req gen.GetInviteRequestObject) (gen.GetInviteResponseObject, error) {
 	pv, err := s.Workspaces.PreviewInvite(ctx, req.Token)

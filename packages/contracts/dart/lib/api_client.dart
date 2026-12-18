@@ -222,6 +222,8 @@ class ApiClient {
           return InviteCreate.fromJson(value);
         case 'InviteKind':
           return InviteKindTypeTransformer().decode(value);
+        case 'InviteLink':
+          return InviteLink.fromJson(value);
         case 'InvitePreview':
           return InvitePreview.fromJson(value);
         case 'Locale':

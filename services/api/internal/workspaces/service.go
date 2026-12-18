@@ -242,7 +242,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 				"contact_role": contactRole}}); err != nil {
 			return fmt.Errorf("audit: %w", err)
 		}
-		smsData["Link"] = strings.TrimRight(s.Cfg.PublicURL, "/") + "/i/" + token
+		smsData["Link"] = s.link(token)
 		msg, err := s.Renderer.Render(notify.SMS, phone, messages.Locale(in.Locale), smsKey, smsData)
 		if err != nil {
 			return fmt.Errorf("render sms: %w", err)
@@ -257,6 +257,78 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusCreated, out, now)
 	})
 	return out, err
+}
+
+// InviteLink is a fresh link of an invitation. It is shown once.
+type InviteLink struct {
+	Link      string
+	ExpiresAt time.Time
+}
+
+type linkRecord struct {
+	InviteID uuid.UUID `json:"invite_id"`
+}
+
+// IssueInviteLink gives an open invitation a new link, for a coordinator
+// who hands it over without SMS. Only the hash of a link is stored, so a
+// link cannot be shown again: every call replaces it, and the links issued
+// before (the one sent by SMS too) stop working. The stored answer of the
+// Idempotency-Key holds no link; a retry issues one more, like a retried
+// sign-in issues a new session token.
+func (s *Service) IssueInviteLink(ctx context.Context, userID, orgID, inviteID uuid.UUID, key string) (InviteLink, error) {
+	scope := idem.UserScope(userID, "invite.link:"+orgID.String())
+	reqHash := auth.Hash(inviteID.String())
+	var out InviteLink
+	err := app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		if err := q.XactLock(ctx, scope); err != nil {
+			return fmt.Errorf("lock: %w", err)
+		}
+		if _, err := ManagerRole(ctx, q, orgID); err != nil {
+			return err
+		}
+		var rec linkRecord
+		replay, err := idem.Replayed(ctx, q, scope, key, reqHash, &rec)
+		if err != nil {
+			return err
+		}
+		r, err := q.InviteForLink(ctx, db.InviteForLinkParams{OrgID: orgID, ID: inviteID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound
+		} else if err != nil {
+			return fmt.Errorf("invite: %w", err)
+		}
+		now := s.Now()
+		switch {
+		case r.AcceptedAt != nil:
+			return apperr.New(http.StatusConflict, "invite_used")
+		case !now.Before(r.ExpiresAt):
+			return apperr.New(http.StatusGone, "invite_expired")
+		}
+		token, err := auth.NewToken()
+		if err != nil {
+			return err
+		}
+		if err := q.SetInviteToken(ctx, db.SetInviteTokenParams{TokenHash: auth.Hash(token), ID: r.ID}); err != nil {
+			return fmt.Errorf("invite token: %w", err)
+		}
+		out = InviteLink{Link: s.link(token), ExpiresAt: r.ExpiresAt}
+		if replay {
+			return nil
+		}
+		// The diff never holds the link or the phone.
+		if err := audit.Record(ctx, tx, audit.Event{OrgID: audit.Ptr(orgID), Entity: "invite", EntityID: audit.Ptr(r.ID),
+			Action: "invite.link", Diff: map[string]any{"kind": r.Kind, "delivery": "by_hand"}}); err != nil {
+			return fmt.Errorf("audit: %w", err)
+		}
+		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusOK, linkRecord{InviteID: r.ID}, now)
+	})
+	return out, err
+}
+
+// link is the address an invitation opens.
+func (s *Service) link(token string) string {
+	return strings.TrimRight(s.Cfg.PublicURL, "/") + "/i/" + token
 }
 
 // ListInvites returns a workspace's invitations, newest first.

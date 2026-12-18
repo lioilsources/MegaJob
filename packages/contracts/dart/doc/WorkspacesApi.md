@@ -14,6 +14,7 @@ Method | HTTP request | Description
 [**createWorkspace**](WorkspacesApi.md#createworkspace) | **POST** /v1/workspaces | Create a workspace; the caller becomes its owner
 [**exportWorkspace**](WorkspacesApi.md#exportworkspace) | **GET** /v1/w/{ws}/export | All data of the workspace in one ZIP (B7)
 [**getInvite**](WorkspacesApi.md#getinvite) | **GET** /v1/invites/{token} | What the SMS link invites to (no sign-in needed)
+[**issueInviteLink**](WorkspacesApi.md#issueinvitelink) | **POST** /v1/w/{ws}/invites/{invite}/link | A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
 [**listAudit**](WorkspacesApi.md#listaudit) | **GET** /v1/w/{ws}/audit | Who changed what and why, newest first (A12)
 [**listInvites**](WorkspacesApi.md#listinvites) | **GET** /v1/w/{ws}/invites | Invitations of a workspace (owner, coordinator)
 [**listWorkspaces**](WorkspacesApi.md#listworkspaces) | **GET** /v1/workspaces | Workspaces of the caller with the caller's role
@@ -252,6 +253,59 @@ Name | Type | Description  | Notes
 ### Authorization
 
 No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **issueInviteLink**
+> InviteLink issueInviteLink(ws, invite, idempotencyKey)
+
+A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
+
+Only the hash of a link is stored, so a link cannot be shown again: every call replaces it and the links issued before, the one sent by SMS too, stop working. The answer is shown once and stored nowhere; a retry with the same Idempotency-Key issues one more link. Audited as invite.link with its author. 
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = WorkspacesApi();
+final ws = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final invite = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final idempotencyKey = idempotencyKey_example; // String | Client-generated key (e.g. a UUID); retries of one write reuse it.
+
+try {
+    final result = api_instance.issueInviteLink(ws, invite, idempotencyKey);
+    print(result);
+} catch (e) {
+    print('Exception when calling WorkspacesApi->issueInviteLink: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **ws** | **String**|  | 
+ **invite** | **String**|  | 
+ **idempotencyKey** | **String**| Client-generated key (e.g. a UUID); retries of one write reuse it. | 
+
+### Return type
+
+[**InviteLink**](InviteLink.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
 
 ### HTTP request headers
 

@@ -209,6 +209,35 @@ func (q *Queries) InviteByToken(ctx context.Context, tokenHash []byte) (InviteBy
 	return i, err
 }
 
+const inviteForLink = `-- name: InviteForLink :one
+SELECT id, kind, expires_at, accepted_at FROM invites WHERE org_id = $1 AND id = $2 FOR UPDATE
+`
+
+type InviteForLinkParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+type InviteForLinkRow struct {
+	ID         uuid.UUID
+	Kind       string
+	ExpiresAt  time.Time
+	AcceptedAt *time.Time
+}
+
+// Under RLS: an invitation of the caller's workspace, locked for a new link.
+func (q *Queries) InviteForLink(ctx context.Context, arg InviteForLinkParams) (InviteForLinkRow, error) {
+	row := q.db.QueryRow(ctx, inviteForLink, arg.OrgID, arg.ID)
+	var i InviteForLinkRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ExpiresAt,
+		&i.AcceptedAt,
+	)
+	return i, err
+}
+
 const leadProviderOf = `-- name: LeadProviderOf :one
 SELECT provider_id FROM provider_members WHERE user_id = $1 ORDER BY is_lead DESC, created_at, id LIMIT 1
 `
@@ -340,6 +369,20 @@ func (q *Queries) ProjectTitle(ctx context.Context, arg ProjectTitleParams) (str
 	var title string
 	err := row.Scan(&title)
 	return title, err
+}
+
+const setInviteToken = `-- name: SetInviteToken :exec
+UPDATE invites SET token_hash = $1 WHERE id = $2
+`
+
+type SetInviteTokenParams struct {
+	TokenHash []byte
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetInviteToken(ctx context.Context, arg SetInviteTokenParams) error {
+	_, err := q.db.Exec(ctx, setInviteToken, arg.TokenHash, arg.ID)
+	return err
 }
 
 const workspaceByID = `-- name: WorkspaceByID :one

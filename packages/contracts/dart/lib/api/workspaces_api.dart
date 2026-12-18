@@ -316,6 +316,76 @@ class WorkspacesApi {
     return null;
   }
 
+  /// A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
+  ///
+  /// Only the hash of a link is stored, so a link cannot be shown again: every call replaces it and the links issued before, the one sent by SMS too, stop working. The answer is shown once and stored nowhere; a retry with the same Idempotency-Key issues one more link. Audited as invite.link with its author. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] invite (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<Response> issueInviteLinkWithHttpInfo(String ws, String invite, String idempotencyKey,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/w/{ws}/invites/{invite}/link'
+      .replaceAll('{ws}', ws)
+      .replaceAll('{invite}', invite);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
+  ///
+  /// Only the hash of a link is stored, so a link cannot be shown again: every call replaces it and the links issued before, the one sent by SMS too, stop working. The answer is shown once and stored nowhere; a retry with the same Idempotency-Key issues one more link. Audited as invite.link with its author. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ws (required):
+  ///
+  /// * [String] invite (required):
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<InviteLink?> issueInviteLink(String ws, String invite, String idempotencyKey,) async {
+    final response = await issueInviteLinkWithHttpInfo(ws, invite, idempotencyKey,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'InviteLink',) as InviteLink;
+    
+    }
+    return null;
+  }
+
   /// Who changed what and why, newest first (A12)
   ///
   /// Note: This method returns the HTTP [Response].

@@ -24,6 +24,12 @@ Fáze 1 je na `main` celá: přírůstky 1.0–1.11 z plánu (kap. 22.2) a nasaz
 | 1.11 | Export PDF, export dat prostoru, audit | A11, A12, B7 | `TestExport`, `TestAuditAndExport` |
 | 1.12 | Nasazení na NAS, testovací čísla bez SMS | — | `TestTestLogins`, CI job `images` |
 
+Přírůstky pro pilot (nad plán fáze 1):
+
+| Přírůstek | Test |
+|---|---|
+| Odkaz pozvánky v konzoli: koordinátor ho zkopíruje a předá sám, s auditem | `TestInviteLinkByHand` |
+
 Testy `Test…` jsou v `services/api/internal/api`, testy appky v `apps/mobile/test/app_test.dart`.
 
 Co běží:
@@ -33,9 +39,8 @@ Co běží:
 
 Co do pilotu chybí:
 
-- **SMS brána.** Kódy a pozvánky jdou do logu API, testeři se přihlašují testovacími čísly (`TEST_LOGINS`).
+- **SMS brána.** Kódy jdou do logu API, testeři se přihlašují testovacími čísly (`TEST_LOGINS`). Odkaz pozvánky si koordinátor zkopíruje v konzoli a pošle sám.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
-- **Odkaz pozvánky v konzoli.** Koordinátor ho nevidí, je jen v logu API.
 - **Zálohy** databáze a fotek.
 - **Demo data** (fiktivní rekonstrukce) a postup pilotu.
 

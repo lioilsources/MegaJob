@@ -4,6 +4,11 @@ type Labels = Record<string, () => string>;
 
 const label = (labels: Labels, v: string | undefined) => (v && labels[v] ? labels[v]() : (v ?? ''));
 
+const inviteKind: Labels = {
+	provider: m.invite_list_provider,
+	member: m.invite_list_member,
+	customer: m.invite_list_customer
+};
 const projectStatus: Labels = {
 	planned: m.status_planned,
 	active: m.status_active,
@@ -76,6 +81,7 @@ export const shiftKindLabel = (v?: string) => label(shiftKind, v);
 export const contactRoleLabel = (v?: string) => label(contactRole, v);
 export const memberRoleLabel = (v?: string) => label(memberRole, v);
 export const mediaKindLabel = (v?: string) => label(mediaKind, v);
+export const inviteKindLabel = (v?: string) => label(inviteKind, v);
 
 /** Clock time in Prague, where the jobs are (plan: times, never places). */
 export const clock = (iso: string | undefined | null) =>
@@ -103,6 +109,7 @@ const auditAction: Record<string, () => string> = {
 	'site.update': m.audit_site_update,
 	'invite.create': m.audit_invite_create,
 	'invite.accept': m.audit_invite_accept,
+	'invite.link': m.audit_invite_link,
 	'network.update': m.audit_network_update,
 	'workspace.create': m.audit_workspace_create
 };

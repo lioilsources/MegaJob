@@ -24,7 +24,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
 - `services/api/queries` → sqlc → `internal/db` (generované, needitovat).
 - `services/api/internal/auth`: přihlášení telefonem a SMS kódem, relace. `internal/idem`: `Idempotency-Key`.
-- `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem. SMS texty v `internal/messages/sms`.
+- `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem; odkaz jde vydat i v konzoli k ručnímu předání (`IssueInviteLink`, audit `invite.link`). SMS texty v `internal/messages/sms`.
 - `services/api/internal/network`: síť řemeslníků, řemesla (`trade_tags`), místa zakázek, hledání adres v RÚIAN.
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
 - `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.
