@@ -25,6 +25,8 @@ import (
 	"time"
 	_ "time/tzdata" // the image of the database may lack the zone files
 
+	"github.com/lioilsources/ol1n_platform_kit/storage"
+
 	"github.com/lioilsources/megajob/services/api/internal/backup"
 	"github.com/lioilsources/megajob/services/api/internal/config"
 )
@@ -67,7 +69,8 @@ func run(args []string) error {
 	if cfg.S3Endpoint == "" {
 		return fmt.Errorf("backup: S3_ENDPOINT is empty: there is no object store to copy")
 	}
-	if c.Blob, err = cfg.Blob(log); err != nil {
+	c.Reopen = func() (storage.Blob, error) { return cfg.Blob(log) }
+	if c.Blob, err = c.Reopen(); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

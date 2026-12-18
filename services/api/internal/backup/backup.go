@@ -31,8 +31,11 @@ type Config struct {
 	Dir         string        // db/ holds the dumps, s3/ the objects
 	Keep        time.Duration // how long a dump stays
 	Blob        storage.Blob
-	Log         *slog.Logger
-	Now         func() time.Time
+	// Reopen makes a new client of the store, for waiting on a store that
+	// is starting. Without it there is one try.
+	Reopen func() (storage.Blob, error)
+	Log    *slog.Logger
+	Now    func() time.Time
 }
 
 // Status is the last backup that went through; it is kept in the directory.
@@ -179,6 +182,15 @@ func (c Config) file(key string) (string, error) {
 // objects copies the photos and voice notes the database knows and the
 // directory does not have yet.
 func (c Config) objects(ctx context.Context, st *Status) error {
+	// A new client every night: the S3 client remembers a failure of its
+	// first use for good, and the loop must get over a store that was down.
+	if c.Reopen != nil {
+		blob, err := c.Reopen()
+		if err != nil {
+			return fmt.Errorf("backup: object store: %w", err)
+		}
+		c.Blob = blob
+	}
 	conn, err := c.connect(ctx, "")
 	if err != nil {
 		return err

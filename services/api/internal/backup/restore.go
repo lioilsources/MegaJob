@@ -179,18 +179,9 @@ func (c Config) Restore(ctx context.Context, dump string) (Restored, error) {
 	}
 	live := cfg.Database
 	// The store first: a restored database whose photos cannot follow is
-	// half a restore. A store that has just started may need a moment.
-	for try := 1; ; try++ {
-		if err = c.Blob.Ping(ctx); err == nil || try == 30 {
-			break
-		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(2 * time.Second):
-		}
-	}
-	if err != nil {
-		return out, fmt.Errorf("backup: object store: %w", err)
+	// half a restore.
+	if c.Blob, err = c.store(ctx); err != nil {
+		return out, err
 	}
 	// Renaming a database needs a connection to another one.
 	admin, err := c.connect(ctx, "postgres")
@@ -252,10 +243,37 @@ func (c Config) Restore(ctx context.Context, dump string) (Restored, error) {
 	return out, err
 }
 
+// store waits until the object store answers; one that has just started
+// may need a moment. The S3 client remembers its first failure for good,
+// so every try takes a new client.
+func (c Config) store(ctx context.Context) (storage.Blob, error) {
+	blob := c.Blob
+	for try := 1; ; try++ {
+		err := blob.Ping(ctx)
+		if err == nil {
+			return blob, nil
+		}
+		if try == 30 || c.Reopen == nil {
+			return nil, fmt.Errorf("backup: object store: %w", err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+		if blob, err = c.Reopen(); err != nil {
+			return nil, fmt.Errorf("backup: object store: %w", err)
+		}
+	}
+}
+
 // RestoreObjects puts back into the object store every photo and voice
 // note the database knows and the store lacks. Objects that are in the
 // store stay as they are.
 func (c Config) RestoreObjects(ctx context.Context) (put, missing int, err error) {
+	if c.Blob, err = c.store(ctx); err != nil {
+		return 0, 0, err
+	}
 	conn, err := c.connect(ctx, "")
 	if err != nil {
 		return 0, 0, err
