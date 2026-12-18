@@ -6,8 +6,14 @@
 #   docker compose up -d --build
 #
 # Every service has a memory limit: a guard against the neighbours on the
-# NAS, not a reservation (docs/deploy.md, Paměť).
+# NAS, not a reservation (docs/deploy.md, Paměť). Logs rotate, 30 MB a service.
 name: megajob
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 x-api: &api
   image: megajob-api:latest
@@ -15,6 +21,7 @@ x-api: &api
   env_file: .env
   networks: [megajob]
   mem_limit: 256m
+  logging: *logging
 
 services:
   db:
@@ -22,6 +29,7 @@ services:
     container_name: megajob-db
     restart: unless-stopped
     mem_limit: 512m
+    logging: *logging
     environment:
       POSTGRES_DB: megajob
       POSTGRES_USER: megajob
@@ -43,6 +51,7 @@ services:
     container_name: megajob-s3
     restart: unless-stopped
     mem_limit: 384m
+    logging: *logging
     command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
     volumes:
       - s3:/data
@@ -83,6 +92,7 @@ services:
     container_name: megajob-console
     restart: unless-stopped
     mem_limit: 256m
+    logging: *logging
     environment:
       API_URL: http://api:8080
       ORIGIN: ${CONSOLE_ORIGIN:?set CONSOLE_ORIGIN in .env}
@@ -95,6 +105,7 @@ services:
     container_name: megajob-caddy
     restart: unless-stopped
     mem_limit: 64m
+    logging: *logging
     environment:
       API_HOST: ${API_HOST:?set API_HOST in .env}
       CONSOLE_HOST: ${CONSOLE_HOST:?set CONSOLE_HOST in .env}
@@ -112,6 +123,7 @@ services:
     container_name: megajob-cloudflared
     restart: unless-stopped
     mem_limit: 64m
+    logging: *logging
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     volumes:
       - ./cloudflared:/etc/cloudflared:ro

@@ -78,3 +78,9 @@ Každá služba má v `docker-compose.yml` limit paměti (`mem_limit`): Postgres
 API, worker a konzole po 256 MB, Caddy a cloudflared po 64 MB, dohromady 1,8 GB. Limit je pojistka
 proti sousedním stackům, ne rezervace. Službu, která limit překročí, Docker ukončí a spustí znovu;
 uvidíš to jako `OOMKilled` v `docker inspect <kontejner>`.
+
+Logy služeb se točí: nejvýš tři soubory po 10 MB na službu. Přihlašovací kód nebo odkaz pozvánky
+proto v logu API nehledej po týdnech.
+
+Worker občas zapíše `timed out after 10s` u dotazu do fronty úloh (`Error fetching jobs`,
+`Queue status update`). Příčinou je pomalý disk NAS: dotaz se v dalším kole zopakuje a úlohy ve frontě zůstávají.
