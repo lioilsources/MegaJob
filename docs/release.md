@@ -1,7 +1,7 @@
 # Vydání appky řemeslníka (`apps/mobile`)
 
 Pipeline je z Distribution (golden Kiran): `.github/workflows/release-ios.yml` (TestFlight) a
-`release-android.yml` (Firebase App Distribution, skupina `Alfa`, plus GitHub Release). Spouští je tag `v*`
+`release-android.yml` (Firebase App Distribution, skupina `alfa`, plus GitHub Release). Spouští je tag `v*`
 nebo ruční spuštění. CI appky běží v `ci.yml` jako job `mobile`. Repo má vlastní `ci.yml` s Go a konzolí,
 proto golden `ci.yml` záměrně nepoužívá.
 
@@ -25,13 +25,22 @@ gh variable set API_URL --repo lioilsources/MegaJob --body "https://<adresa API>
    TestFlight: interní skupina testerů. Pro externí testery vyplň přihlašovací údaje pro recenzi (testovací
    telefon a kód), protože appka je jen na pozvání.
 3. **Android:** upload keystore do `Distribution/Android/MegaJob/upload-keystore.jks`.
-4. **Firebase:** Android appka `com.ol1n.megajob` v projektu pro distribuci, skupina testerů `Alfa`.
+4. **Firebase:** Android appka `com.ol1n.megajob` v druhém projektu pro distribuci (první je plný),
+   skupina testerů `alfa`. Jméno skupiny je malými písmeny: s `Alfa` se build nahraje, ale testerům nepřijde e-mail.
 5. **Secrets:** `Distribution/scripts/setup-gh-secrets.sh --repo lioilsources/MegaJob --app MegaJob`.
    Nastaví `IOS_*`, `APP_STORE_CONNECT_*`, `ANDROID_*` a `FIREBASE_*`.
 6. **Proměnná `API_URL`**, viz výše.
 
 ## Vydání
-Skill `release-flutter`: tag `v0.1.0` na `main` → oba workflow → TestFlight a Firebase `Alfa`.
+Build pro testery má tag s příponou: `v0.1.0-alpha.1`, další `-alpha.2`. Skill `release-flutter`: tag na `main`
+→ oba workflow → TestFlight (interní skupina `Alfa`) a Firebase (skupina `alfa`). Verzi buildu bere workflow
+z tagu (číslo před příponou); drž ji shodnou s `version` v `apps/mobile/pubspec.yaml`. Čistý tag `v0.1.0`
+je až vydání do obchodu a čeká na Olinovo „vydej do obchodu“.
+
+Před tagem: `distctl doctor megajob --path <čistý checkout main>`. Bez `--path` čte rozpracovaný strom.
+
+Stav 18. 12. 2026: iOS build 0.1.0 je v TestFlightu (ruční spuštění workflow 10. a 18. 12.). Android build
+k testerům ještě nešel: chybí Firebase appka z kroku 4 a secret `FIREBASE_ANDROID_APP_ID`. Tag zatím žádný.
 
 ## Stránky
 `docs/index.html`, `privacy.html`, `support.html` jdou na GitHub Pages z `main /docs`
