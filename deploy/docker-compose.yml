@@ -4,6 +4,9 @@
 #   cp .env.example .env                                     # fill in secrets
 #   cp cloudflared/config.yml.example cloudflared/config.yml # fill in tunnel id
 #   docker compose up -d --build
+#
+# Every service has a memory limit: a guard against the neighbours on the
+# NAS, not a reservation (docs/deploy.md, Paměť).
 name: megajob
 
 x-api: &api
@@ -11,12 +14,14 @@ x-api: &api
   restart: unless-stopped
   env_file: .env
   networks: [megajob]
+  mem_limit: 256m
 
 services:
   db:
     image: postgis/postgis:17-3.5
     container_name: megajob-db
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       POSTGRES_DB: megajob
       POSTGRES_USER: megajob
@@ -37,6 +42,7 @@ services:
     image: chrislusf/seaweedfs:latest
     container_name: megajob-s3
     restart: unless-stopped
+    mem_limit: 384m
     command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
     volumes:
       - s3:/data
@@ -76,6 +82,7 @@ services:
     image: megajob-console:latest
     container_name: megajob-console
     restart: unless-stopped
+    mem_limit: 256m
     environment:
       API_URL: http://api:8080
       ORIGIN: ${CONSOLE_ORIGIN:?set CONSOLE_ORIGIN in .env}
@@ -87,6 +94,7 @@ services:
     image: caddy:2-alpine
     container_name: megajob-caddy
     restart: unless-stopped
+    mem_limit: 64m
     environment:
       API_HOST: ${API_HOST:?set API_HOST in .env}
       CONSOLE_HOST: ${CONSOLE_HOST:?set CONSOLE_HOST in .env}
@@ -103,6 +111,7 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: megajob-cloudflared
     restart: unless-stopped
+    mem_limit: 64m
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     volumes:
       - ./cloudflared:/etc/cloudflared:ro
