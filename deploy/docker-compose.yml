@@ -3,6 +3,7 @@
 #
 #   cp .env.example .env                                     # fill in secrets
 #   cp cloudflared/config.yml.example cloudflared/config.yml # fill in tunnel id
+#   mkdir -p backups                                         # BACKUP_DIR, owned by BACKUP_UID
 #   docker compose up -d --build
 #
 # Every service has a memory limit: a guard against the neighbours on the
@@ -84,6 +85,39 @@ services:
       migrate: { condition: service_completed_successfully }
       s3: { condition: service_started }
 
+  # A dump of the database every night and a copy of every photo and voice
+  # note, in BACKUP_DIR on the host (docs/deploy.md, Zálohy). The directory
+  # must exist and belong to BACKUP_UID before the first start. The service
+  # joins the network of the stack; it needs none of its own.
+  backup:
+    build:
+      context: ../services/api
+      target: backup
+    image: megajob-backup:latest
+    container_name: megajob-backup
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    env_file: .env
+    user: "${BACKUP_UID:-1000}:${BACKUP_UID:-1000}"
+    environment:
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    networks: [megajob]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      s3: { condition: service_started }
+    healthcheck:
+      # Healthy while the last backup is younger than 26 hours.
+      test: ["CMD", "backup", "check"]
+      interval: 10m
+      timeout: 10s
+      start_period: 15m
+      retries: 1
+
   console:
     build:
       context: ..
@@ -135,7 +169,7 @@ networks:
     name: megajob
 
 volumes:
-  db:       # all data of the workspaces: back up with s3
+  db:       # all data of the workspaces; the backup service copies db and s3
   s3:       # photos and voice notes
   caddy-data:
   caddy-config:

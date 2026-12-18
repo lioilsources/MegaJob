@@ -108,9 +108,12 @@ jobs:
           cp s3.json.example s3.json
           # Seven test numbers: the cast of the demo job (docs/demo.md).
           sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=+420777000001:246810,+420777000002:246810,+420777000003:246810,+420777000004:246810,+420777000005:246810,+420777000006:246810,+420777000007:246810|' .env
+          # The backup directory belongs to who runs the backup.
+          mkdir -p backups
+          sed -i "s|^BACKUP_UID=.*|BACKUP_UID=$(id -u)|" .env
           docker compose config --quiet
       - name: Build
-        run: docker compose build migrate console
+        run: docker compose build migrate console backup
       - name: Smoke test
         run: |
           docker compose up -d db s3 migrate api worker console
@@ -143,6 +146,38 @@ jobs:
             -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-v' \
             -d '{"phone":"+420777000007","code":"246810","client":"mobile"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
           curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | grep -q 'Koupelna Vinohrady'
+      - name: Backup and restore
+        # A backup of the stack with the demo job in it, and the restore of
+        # docs/deploy.md (Obnova) the way it is written there.
+        run: |
+          docker compose run --rm -T backup once | tee backup.txt
+          grep -Eq '^backup ok: megajob-[0-9TZ]+\.dump \([0-9]+ bytes\), objects [1-9][0-9]*, new [1-9][0-9]*, lost 0$' backup.txt
+          docker compose run --rm -T backup check
+          test "$(stat -c %a backups/db/megajob-*.dump)" = 600
+          # A drill that changes nothing: the dump restores into a scratch database.
+          docker compose run --rm -T backup restore-test | tee drill.txt
+          grep -q '^restore test ok' drill.txt
+          # The worst day: both volumes are gone. This line is for CI only;
+          # on the NAS it would delete the data.
+          docker compose down -v
+          docker compose up -d --wait db
+          docker compose up -d s3
+          docker compose run --rm -T backup restore | tee restore.txt
+          grep -Eq '^objects put back: [1-9][0-9]*, in neither the store nor the copy: 0$' restore.txt
+          grep -q '^restore ok$' restore.txt
+          docker compose up -d db s3 migrate api worker console
+          curl() { docker run --rm --network megajob curlimages/curl:8.11.1 -fsS "$@"; }
+          for i in $(seq 1 30); do curl http://api:8080/v1/health && break; sleep 2; done
+          # The customer of the demo signs in again: the job is back, and so
+          # is a photo of its diary.
+          curl -X POST http://api:8080/v1/auth/otp/request \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-restore-r' -d '{"phone":"+420777000007"}'
+          TOKEN=$(curl -X POST http://api:8080/v1/auth/otp/verify \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-restore-v' \
+            -d '{"phone":"+420777000007","code":"246810","client":"mobile"}' | jq -r .token)
+          JOB=$(curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | jq -r '.[0].id')
+          PHOTO=$(curl "http://api:8080/v1/projects/$JOB/shifts" -H "Authorization: Bearer $TOKEN" | jq -r '[.[].photos[].id][0]')
+          curl "http://api:8080/v1/projects/$JOB/media/$PHOTO/content" -H "Authorization: Bearer $TOKEN" | head -c 3 | od -An -tx1 | tr -d ' \n' | grep -q '^ffd8ff$'
       - name: Logs
         if: failure()
         run: docker compose logs --no-color | tail -200

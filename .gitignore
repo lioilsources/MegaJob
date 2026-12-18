@@ -17,3 +17,6 @@ dist/
 .astro/
 .svelte-kit/
 # devconv:end
+
+# Backups of a stack run from this checkout (docs/deploy.md).
+deploy/backups/

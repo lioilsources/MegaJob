@@ -6,3 +6,4 @@ services
 docs
 Prompts
 **/.env
+deploy
