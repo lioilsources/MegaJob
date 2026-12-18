@@ -25,6 +25,20 @@ export const actions: Actions = {
 		if (error) return failed(response, error, { form: 'invite' });
 		return { invited: true };
 	},
+	/**
+	 * A fresh link of an open invitation for the coordinator to hand over
+	 * (no SMS gateway, or the SMS did not arrive). It goes to the page once
+	 * and is kept nowhere; the api audits it.
+	 */
+	link: async ({ request, locals, params }) => {
+		const f = await request.formData();
+		const invite = text(f, 'invite');
+		const { data, error, response } = await locals.api.POST('/v1/w/{ws}/invites/{invite}/link', {
+			params: { path: { ws: params.ws, invite }, header: { 'Idempotency-Key': key(f) } }
+		});
+		if (!data) return failed(response, error, { form: 'link' });
+		return { link: { invite, url: data.link, expires_at: data.expires_at } };
+	},
 	tag: async ({ request, locals, params }) => {
 		const f = await request.formData();
 		const { error, response } = await locals.api.POST('/v1/trade-tags', {

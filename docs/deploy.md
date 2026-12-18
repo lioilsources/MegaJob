@@ -41,8 +41,14 @@ s počtem čísel. Když chybí, je `TEST_LOGINS` prázdné a přihlásit se jde
 Kdo není v `TEST_LOGINS`, bez SMS brány kód nedostane. Jeho kód musí někdo přečíst v logu API
 a předat mu ho.
 
-Pozvánky: koordinátor pozve řemeslníka nebo zákazníka v konzoli, odkaz pozvánky pak přečteš v logu
-API a pošleš ho testerovi sám.
+Pozvánky: koordinátor pozve řemeslníka nebo zákazníka v konzoli a odkaz si vezme tamtéž: Síť řemeslníků
+→ Pozvánky → **Odkaz** → Kopírovat. Pošle ho sám, třeba zprávou. Do logu kvůli tomu nikdo nemusí.
+
+- Odkaz platí jen pro pozvané číslo a do konce platnosti pozvánky (14 dní).
+- V databázi je jen otisk odkazu, proto ho nejde ukázat znovu. Každé stisknutí vydá nový a dřívější
+  odkazy téže pozvánky (i ten z SMS) přestanou platit.
+- Vydání odkazu je v auditu prostoru: kdo a kdy. Odkaz ani číslo v auditu nejsou.
+- Vypršelá pozvánka odkaz nedostane, koordinátor pozve znovu.
 
 ## Aktualizace
 Na NAS není git, kód se kopíruje z Macu. Soubory, které žijí jen na NAS (`deploy/.env`,

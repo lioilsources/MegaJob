@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.15.0
+  version: 0.16.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -178,6 +178,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Invite"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/w/{ws}/invites/{invite}/link:
+    parameters:
+      - $ref: "#/components/parameters/Workspace"
+      - $ref: "#/components/parameters/InviteId"
+    post:
+      operationId: issueInviteLink
+      summary: A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
+      description: |
+        Only the hash of a link is stored, so a link cannot be shown again:
+        every call replaces it and the links issued before, the one sent by
+        SMS too, stop working. The answer is shown once and stored nowhere;
+        a retry with the same Idempotency-Key issues one more link. Audited
+        as invite.link with its author.
+      tags: [workspaces]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The link. An accepted invitation answers 409 invite_used, an expired one 410 invite_expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteLink"
         default:
           $ref: "#/components/responses/Problem"
   /v1/invites/{token}:
@@ -1496,6 +1523,13 @@ components:
       schema:
         type: string
         format: uuid
+    InviteId:
+      name: invite
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     InviteToken:
       name: token
       in: path
@@ -1676,6 +1710,16 @@ components:
           type: string
           format: date-time
         accepted_at:
+          type: string
+          format: date-time
+    InviteLink:
+      type: object
+      required: [link, expires_at]
+      properties:
+        link:
+          type: string
+          description: Opens the invitation in the console; works only with the invited phone number.
+        expires_at:
           type: string
           format: date-time
     InvitePreview:

@@ -60,6 +60,7 @@ part 'model/invite.dart';
 part 'model/invite_accepted.dart';
 part 'model/invite_create.dart';
 part 'model/invite_kind.dart';
+part 'model/invite_link.dart';
 part 'model/invite_preview.dart';
 part 'model/locale.dart';
 part 'model/mark_notifications_read_request.dart';

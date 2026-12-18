@@ -39,6 +39,13 @@ WHERE i.token_hash = @token_hash;
 -- name: LockInvite :exec
 SELECT id FROM invites WHERE id = @id FOR UPDATE;
 
+-- name: InviteForLink :one
+-- Under RLS: an invitation of the caller's workspace, locked for a new link.
+SELECT id, kind, expires_at, accepted_at FROM invites WHERE org_id = @org_id AND id = @id FOR UPDATE;
+
+-- name: SetInviteToken :exec
+UPDATE invites SET token_hash = @token_hash WHERE id = @id;
+
 -- name: MarkInviteAccepted :exec
 UPDATE invites SET accepted_at = @now::timestamptz, accepted_by = @user_id::uuid WHERE id = @id;
 

@@ -121,6 +121,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{ws}/invites/{invite}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ws: components["parameters"]["Workspace"];
+                invite: components["parameters"]["InviteId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A fresh link of an open invitation, to hand over without SMS (owner, coordinator)
+         * @description Only the hash of a link is stored, so a link cannot be shown again:
+         *     every call replaces it and the links issued before, the one sent by
+         *     SMS too, stop working. The answer is shown once and stored nowhere;
+         *     a retry with the same Idempotency-Key issues one more link. Audited
+         *     as invite.link with its author.
+         */
+        post: operations["issueInviteLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invites/{token}": {
         parameters: {
             query?: never;
@@ -1137,6 +1164,12 @@ export interface components {
             /** Format: date-time */
             accepted_at?: string;
         };
+        InviteLink: {
+            /** @description Opens the invitation in the console; works only with the invited phone number. */
+            link: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         InvitePreview: {
             workspace_name: string;
             kind: components["schemas"]["InviteKind"];
@@ -1840,6 +1873,7 @@ export interface components {
         /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
         IdempotencyKey: string;
         Workspace: string;
+        InviteId: string;
         InviteToken: string;
         ProjectId: string;
         NodeId: string;
@@ -2053,6 +2087,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invite"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueInviteLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                ws: components["parameters"]["Workspace"];
+                invite: components["parameters"]["InviteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. An accepted invitation answers 409 invite_used, an expired one 410 invite_expired. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteLink"];
                 };
             };
             default: components["responses"]["Problem"];

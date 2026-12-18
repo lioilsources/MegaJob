@@ -298,7 +298,9 @@
 				</select>
 				<p class="text-xs text-muted">{m.contact_roles_hint()}</p>
 				<button class="btn-primary">{m.send()}</button>
-				{#if form?.invited}<p class="text-ok text-sm">{m.invite_sent()}</p>{/if}
+				{#if form?.invited}
+					<p class="text-ok text-sm">{m.invite_sent()} <a class="underline" href="/w/{data.ws.id}/network#invites">{m.invites()}</a></p>
+				{/if}
 				{#if err('contacts')}<p class="error">{err('contacts')}</p>{/if}
 			</form>
 		{/if}

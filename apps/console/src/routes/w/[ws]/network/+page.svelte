@@ -2,10 +2,23 @@
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import { errorText } from '#lib/errors.js';
+	import { inviteKindLabel } from '#lib/labels.js';
 
 	let { data, form } = $props();
 	const k = $derived(form?.key ?? data.key);
 	let kind = $state('provider');
+	let copied = $state(false);
+
+	const day = (iso: string) =>
+		new Intl.DateTimeFormat('cs', { dateStyle: 'medium', timeZone: 'Europe/Prague' }).format(new Date(iso));
+	const open = (i: { accepted_at?: string; expires_at: string }) => !i.accepted_at && new Date(i.expires_at) > new Date();
+	const stateLabel = (i: { accepted_at?: string; expires_at: string }) =>
+		i.accepted_at ? m.invite_state_accepted() : open(i) ? m.invite_state_open() : m.invite_state_expired();
+
+	async function copy(url: string) {
+		await navigator.clipboard.writeText(url);
+		copied = true;
+	}
 </script>
 
 <section class="mb-6 space-y-2">
@@ -79,11 +92,36 @@
 		</form>
 	</div>
 	{#if data.invites.length}
-		<h2 class="mt-6 mb-2 font-semibold">{m.invites()}</h2>
+		<h2 id="invites" class="mt-6 mb-2 font-semibold">{m.invites()}</h2>
 		<ul class="space-y-1 text-sm">
 			{#each data.invites as i (i.id)}
-				<li>{i.phone} · {i.kind} · {i.accepted_at ? m.invite_state_accepted() : m.invite_state_open()}</li>
+				<li data-testid="invite">
+					<div class="flex items-center gap-2">
+						<span class="flex-1">{i.phone} · {inviteKindLabel(i.kind)} · {stateLabel(i)}</span>
+						{#if open(i)}
+							<form method="POST" action="?/link" use:enhance={() => { copied = false; }}>
+								<input type="hidden" name="key" value={k} />
+								<input type="hidden" name="invite" value={i.id} />
+								<button class="btn text-xs">{m.invite_link()}</button>
+							</form>
+						{/if}
+					</div>
+					{#if form?.link?.invite === i.id}
+						{@const link = form.link}
+						<div class="card mt-1 space-y-2">
+							<label class="block">
+								<span class="label">{m.invite_link_for({ phone: i.phone })}</span>
+								<input class="input w-full font-mono text-xs" readonly value={link.url} onfocus={(e) => e.currentTarget.select()} />
+							</label>
+							<button type="button" class="btn-primary text-xs" onclick={() => copy(link.url)}>
+								{copied ? m.copied() : m.copy()}
+							</button>
+							<p class="text-xs text-muted">{m.invite_link_hint({ date: day(link.expires_at) })}</p>
+						</div>
+					{/if}
+				</li>
 			{/each}
 		</ul>
+		{#if form?.form === 'link' && form?.code}<p class="error">{errorText(form.code)}</p>{/if}
 	{/if}
 {/if}
