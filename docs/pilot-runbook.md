@@ -15,7 +15,7 @@ Pilot má odpovědět na tři otázky:
 
 | Co chybí | Co s tím v pilotu |
 |---|---|
-| SMS brána | Přihlásí se jen čísla, která Olin zapsal do `TEST_LOGINS`. Každé má pevný kód. Pozvánku předá koordinátor odkazem z konzole. |
+| SMS brána | Zprávy se nedoručují a kód ani odkaz není ani v logu serveru. Přihlásí se jen čísla, která Olin zapsal do `TEST_LOGINS`: koordinátor, řemeslníci i zákazník. Každé má pevný kód. Pozvánku předá koordinátor odkazem z konzole. |
 | Push notifikace | Oznámení jsou jen v appce (Oznámení) a na nástěnce v konzoli. Telefon sám neupozorní. |
 | Jména lidí | Jméno zatím zadat nejde, konzole ukazuje telefonní číslo. Koordinátor si jméno napíše do soukromé poznámky u řemeslníka v síti. |
 | Android | Build testerům zatím neodešel (`docs/release.md`). Pilot jen s iPhony, dokud nebude. |

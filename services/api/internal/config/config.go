@@ -17,7 +17,8 @@ type Config struct {
 	HTTPAddr           string
 	Version            string
 	// SMTPAddr (host:port, e.g. Mailpit) receives SMS as e-mail until a real
-	// SMS gateway is chosen; empty means SMS only go to the log.
+	// SMS gateway is chosen; empty means SMS are not delivered: the log
+	// names the recipient and the template, never the text.
 	SMTPAddr string
 	SMTPFrom string
 	// PublicURL is the base of links sent by SMS (invitations).
