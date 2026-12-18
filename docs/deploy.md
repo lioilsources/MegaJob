@@ -7,9 +7,10 @@ CI job `images` obrazy postaví a spustí smoke test (health, konzole, `typst`, 
 číslem), založí demo zakázku, zálohuje ji a obnoví.
 
 ## Stav (18. 12. 2026)
-Stack `megajob` běží: sedm kontejnerů (`megajob-db`, `-s3`, `-api`, `-worker`, `-console`, `-caddy`,
-`-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 2. 12. 2026. Osmý kontejner
-`megajob-backup` a limity paměti přibudou s nejbližší aktualizací (viz Aktualizace).
+Stack `megajob` běží: osm kontejnerů (`megajob-db`, `-s3`, `-api`, `-worker`, `-console`, `-backup`,
+`-caddy`, `-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 18. 12. 2026 (`main`
+po přírůstcích pro pilot). Limity paměti a rotace logů platí, první záloha a zkouška obnovy proběhly
+tentýž den. Databáze je prázdná: `TEST_LOGINS` není vyplněné a nikdo se ještě nepřihlásil.
 
 Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status: ok` a verze schématu;
 `https://megajob.ol1n.com/login` je přihlášení do konzole. Na NAS: `docker compose ls` a
@@ -33,22 +34,29 @@ Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status
 6. Mobilní release: `gh variable set API_URL --repo lioilsources/MegaJob --body "https://<API_HOST>"`.
 
 ## Přihlášení bez SMS brány
-SMS brána zatím není. Zprávy (kódy a odkazy pozvánek) jdou do logu API: `docker logs megajob-api`.
-Testeři se přihlašují **testovacími čísly**: `TEST_LOGINS=+420…:123456,+420…:654321`. Číslo
-z tohoto seznamu dostane pevný kód, nic se neposílá a kód se neloguje. Kódy jsou tajné a žijí jen v `.env`
-na NAS. Testovací číslo s kódem patří i do App Store Connect (přihlášení pro recenzi).
+SMS brána zatím není a zprávy se nikam nedoručují: přihlašovací kód ani odkaz pozvánky. V logu API po
+nich zůstane jen řádek `message (not delivered)` s číslem příjemce a názvem šablony. Text zprávy, tedy
+kód nebo odkaz, v logu není.
+
+Přihlásí se proto **jen testovací čísla**: `TEST_LOGINS=+420…:123456,+420…:654321`. Číslo z tohoto
+seznamu má pevný kód, nic se mu neposílá a kód se neloguje. Kódy jsou tajné a žijí jen v `.env` na NAS.
+Testovací číslo s kódem patří i do App Store Connect (přihlášení pro recenzi).
+
+Kdo v `TEST_LOGINS` není, o kód požádat může, ale nedozví se ho. Každého nového člověka (koordinátora,
+řemeslníka, zákazníka) proto nejdřív zapiš do `TEST_LOGINS` a pusť `docker compose up -d api worker`.
+Pevný kód je do příchodu SMS brány heslem toho čísla.
 
 Jestli jsou testovací čísla zapnutá, poznáš po startu API: v logu je řádek `test logins enabled`
-s počtem čísel. Když chybí, je `TEST_LOGINS` prázdné a přihlásit se jde jen kódem z logu.
+s počtem čísel. Když chybí, je `TEST_LOGINS` prázdné a nepřihlásí se nikdo.
 
-Kdo není v `TEST_LOGINS`, bez SMS brány kód nedostane. Jeho kód musí někdo přečíst v logu API
-a předat mu ho.
+Při vývoji jde nastavit `SMTP_ADDR`: SMS pak chodí jako e-maily do vývojové schránky (například
+Mailpit) a kód i odkaz jsou čitelné tam. Na NAS nastavené není.
 
 Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích čísel a zakládá ji
 `docker compose run --rm api demo`. Postup a scénář na 30 minut: `docs/demo.md`.
 
 Pozvánky: koordinátor pozve řemeslníka nebo zákazníka v konzoli a odkaz si vezme tamtéž: Síť řemeslníků
-→ Pozvánky → **Odkaz** → Kopírovat. Pošle ho sám, třeba zprávou. Do logu kvůli tomu nikdo nemusí.
+→ Pozvánky → **Odkaz** → Kopírovat. Pošle ho sám, třeba zprávou. Jiná cesta k odkazu bez SMS brány není.
 
 - Odkaz platí jen pro pozvané číslo a do konce platnosti pozvánky (14 dní).
 - V databázi je jen otisk odkazu, proto ho nejde ukázat znovu. Každé stisknutí vydá nový a dřívější
@@ -70,6 +78,11 @@ ssh <nas> 'cd ~/deploy/megajob/deploy && mkdir -p backups && docker compose up -
 ```
 
 Nasazuj jen commit, na kterém prošlo CI. Nasazenou migraci nikdy neměň, přidej novou.
+
+Opatrnější postup, kterým šla aktualizace 18. 12.: po `rsync` nejdřív `docker compose build` (staré
+kontejnery běží dál), staré obrazy označit (`docker tag megajob-api:latest megajob-api:prev-<datum>`,
+stejně `megajob-console`) a teprve potom `docker compose up -d`. Návrat: označení vrátit zpět na `latest`
+a znovu `up -d`. Nikdy `down -v`: smazalo by svazky s daty.
 
 ## Zálohy
 Služba `backup` (kontejner `megajob-backup`) každou noc ve 2:30 uloží do `deploy/backups/` na NAS:
@@ -131,16 +144,15 @@ provozovatele.
 ## Paměť
 NAS má 16 GB RAM a dvě jádra, která sdílí všechny stacky. MegaJob si v klidu bere asi 0,3 GB
 (18. 12. 2026, `docker stats`: SeaweedFS 170 MB, Postgres 50 MB, konzole 40 MB, ostatní služby do 20 MB).
-Paměť úzké hrdlo není, procesor a disk ano: build obrazů na NAS trvá minuty a zatíží obě jádra,
-proto ne během dema nebo pilotu.
+Paměť úzké hrdlo není, procesor a disk ano: build obrazů na NAS trvá kolem 20 minut a zatíží obě jádra
+tak, že to poznají i sousední stacky. Proto ne během dema nebo pilotu.
 
 Každá služba má v `docker-compose.yml` limit paměti (`mem_limit`): Postgres 512 MB, SeaweedFS 384 MB,
 API, worker a konzole po 256 MB, zálohy 128 MB, Caddy a cloudflared po 64 MB, dohromady 1,9 GB. Limit je pojistka
 proti sousedním stackům, ne rezervace. Službu, která limit překročí, Docker ukončí a spustí znovu;
 uvidíš to jako `OOMKilled` v `docker inspect <kontejner>`.
 
-Logy služeb se točí: nejvýš tři soubory po 10 MB na službu. Přihlašovací kód nebo odkaz pozvánky
-proto v logu API nehledej po týdnech.
+Logy služeb se točí: nejvýš tři soubory po 10 MB na službu.
 
 Worker občas zapíše `timed out after 10s` u dotazu do fronty úloh (`Error fetching jobs`,
 `Queue status update`). Příčinou je pomalý disk NAS: dotaz se v dalším kole zopakuje a úlohy ve frontě zůstávají.

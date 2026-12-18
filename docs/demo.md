@@ -108,6 +108,8 @@ neukládá ani v demu: zůstává jen čas a to, jestli příchod vyšel v okruh
 - **Audit**: kdo co změnil a proč. U minulých dnů dema je časem zápisu den založení dema, čas události je v záznamu.
 - Vlastník prostoru → **Exportovat všechna data**: všechno jde kdykoli odnést.
 
+Co po demu: rozhovor a první ostrá zakázka jsou v `docs/pilot-runbook.md`.
+
 ## Co demo neumí a na co si dát pozor
 
 - **SMS brána není.** Přihlášení jen čísly z `TEST_LOGINS`, pozvánky předává koordinátor odkazem z konzole.

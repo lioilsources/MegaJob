@@ -36,7 +36,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - Export deníku do PDF (`internal/export`, šablona `diary.typ`, popisky v `internal/messages/pdf`, A11). Vykresluje CLI `typst` (v CI instalovaný, v obrazu API musí být).
 - Audit a export prostoru (`internal/archive`): výpis auditu pro koordinátory (A12), ZIP všech dat pro vlastníka (B7). `audit_events` je tabulka knihovny, dotazy jsou přímo v pgx.
 - Nasazení na NAS (`deploy/`, compose + Caddy + Cloudflare Tunnel, SeaweedFS): `docs/deploy.md`. Testovací čísla bez SMS (`TEST_LOGINS`) v `internal/auth/testlogins.go`.
-- Demo zakázka (`internal/demo`, `cmd/demo`, scénář `koupelna.json`, postup `docs/demo.md`): zapisuje přes služby jako konzole a appka, jen přidává. Jména lidí zapisuje sama (`queries/demo.sql`), produkt to zatím neumí.
+- Demo zakázka (`internal/demo`, `cmd/demo`, scénář `koupelna.json`, postup `docs/demo.md`, navazující pilot `docs/pilot-runbook.md`): zapisuje přes služby jako konzole a appka, jen přidává. Jména lidí zapisuje sama (`queries/demo.sql`), produkt to zatím neumí.
 - Zálohy (`internal/backup`, `cmd/backup`, služba `backup` v compose, obraz s `pg_dump` serveru): noční dump a kopie objektů S3, `restore-test`, `restore` (výměna jmen databází, nic nemaže). Postup: `docs/deploy.md`, Zálohy.
 - `docs/ADR/`: závazná rozhodnutí.
 
