@@ -13,8 +13,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/w
 # database has them. Keep the tag in step with the db service.
 FROM postgis/postgis:17-3.5 AS backup
 COPY --from=build /out-backup/backup /usr/local/bin/backup
-ENTRYPOINT []
-CMD ["backup"]
+# "docker compose run backup restore-test" runs a command of the tool.
+ENTRYPOINT ["backup"]
+CMD ["loop"]
 
 # typst renders the diary PDF (A11); same version as CI.
 FROM debian:bookworm-slim AS typst
