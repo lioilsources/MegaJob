@@ -179,4 +179,3 @@ lib/model/voice_note.dart
 lib/model/workspace_create.dart
 lib/model/workspace_role.dart
 pubspec.yaml
-test/invite_link_test.dart
