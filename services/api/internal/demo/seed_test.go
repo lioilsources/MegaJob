@@ -179,6 +179,11 @@ func TestKoupelnaVinohrady(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE users SET name = 'Petr N.' WHERE phone = $1", phones[1]); err != nil {
 		t.Fatal(err)
 	}
+	// A craftsman who joined before he had a name has a crew without one.
+	if _, err := pool.Exec(ctx, `UPDATE provider_members SET display_name = ''
+		WHERE user_id = (SELECT id FROM users WHERE phone = $1)`, phones[2]); err != nil {
+		t.Fatal(err)
+	}
 	second := run("B")
 	if second.Existing || second.WorkspaceID == org || second.Workspace != "Koupelna Vinohrady (demo 18. 11.) B" {
 		t.Fatalf("labelled run: %+v", second)
@@ -193,8 +198,15 @@ func TestKoupelnaVinohrady(t *testing.T) {
 	if n := count("SELECT count(*) FROM users WHERE name = 'Petr N.'"); n != 1 {
 		t.Error("the demo overwrote a name")
 	}
-	// What the demo wrote by hand is in the audit with its reason.
-	if n := count("SELECT count(*) FROM audit_events WHERE action IN ('user.name', 'crew.name') AND diff->>'reason' = 'demo data'"); n != People+Craftsmen {
-		t.Errorf("%d audit records of names", n)
+	if n := count("SELECT count(*) FROM provider_members WHERE display_name = ''"); n != 0 {
+		t.Errorf("%d crew members without a name", n)
+	}
+	// What the demo wrote by hand is in the audit with its reason: a name
+	// for each person once (a new crew takes its name from the person), and
+	// the name of the one crew that had none.
+	for action, want := range map[string]int{"user.name": People, "crew.name": 1} {
+		if n := count("SELECT count(*) FROM audit_events WHERE action = $1 AND diff->>'reason' = 'demo data'", action); n != want {
+			t.Errorf("%d audit records %s, want %d", n, action, want)
+		}
 	}
 }
