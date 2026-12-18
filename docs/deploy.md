@@ -41,6 +41,9 @@ s počtem čísel. Když chybí, je `TEST_LOGINS` prázdné a přihlásit se jde
 Kdo není v `TEST_LOGINS`, bez SMS brány kód nedostane. Jeho kód musí někdo přečíst v logu API
 a předat mu ho.
 
+Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích čísel a zakládá ji
+`docker compose run --rm api demo`. Postup a scénář na 30 minut: `docs/demo.md`.
+
 Pozvánky: koordinátor pozve řemeslníka nebo zákazníka v konzoli a odkaz si vezme tamtéž: Síť řemeslníků
 → Pozvánky → **Odkaz** → Kopírovat. Pošle ho sám, třeba zprávou. Do logu kvůli tomu nikdo nemusí.
 

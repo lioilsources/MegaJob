@@ -1,10 +1,10 @@
-# MegaJob API, worker and migrate in one image; the command picks the binary.
+# MegaJob API, worker, migrate and demo in one image; the command picks the binary.
 FROM golang:1.26 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate ./cmd/demo
 
 # typst renders the diary PDF (A11); same version as CI.
 FROM debian:bookworm-slim AS typst

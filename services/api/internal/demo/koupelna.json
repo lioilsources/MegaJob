@@ -1,0 +1,653 @@
+{
+  "workspace": "Koupelna Vinohrady (demo %s)",
+  "site": {
+    "address": "Ukázková 12, Praha 2 – Vinohrady",
+    "lat": 50.0753,
+    "lon": 14.4378,
+    "radius_m": 150,
+    "access_note": "Klíče jsou ve schránce, kód pošle koordinátorka po příjezdu. Zvonek Svobodová.",
+    "building_note": "3. patro bez výtahu. Suť se nosí jen do 16 hodin, v domě je klid od 20 hodin."
+  },
+  "project": {
+    "title": "Koupelna Vinohrady",
+    "starts": -8,
+    "ends": 12
+  },
+  "coordinator": {
+    "name": "Klára Dvořáková",
+    "locale": "cs"
+  },
+  "customer": {
+    "name": "Jana Svobodová",
+    "locale": "cs",
+    "role": "resident"
+  },
+  "craftsmen": [
+    {
+      "key": "petr",
+      "name": "Petr Novák",
+      "locale": "cs",
+      "trades": [
+        "obkladac"
+      ],
+      "rating": 5,
+      "note": "Čistá práce, umí velké formáty a hydroizolace. Bere jen celé dny nebo dopoledne."
+    },
+    {
+      "key": "mykola",
+      "name": "Mykola Kovalenko",
+      "locale": "uk",
+      "trades": [
+        "instalater",
+        "topenar"
+      ],
+      "rating": 4,
+      "note": "Spolehlivý, materiál si vozí sám. Fakturuje jednou za měsíc."
+    },
+    {
+      "key": "tomas",
+      "name": "Tomáš Marek",
+      "locale": "cs",
+      "trades": [
+        "elektrikar"
+      ],
+      "rating": 4,
+      "note": "Má i revize. Bývá vytížený, zvát s předstihem."
+    },
+    {
+      "key": "jiri",
+      "name": "Jiří Bureš",
+      "locale": "cs",
+      "trades": [
+        "zednik",
+        "bouraci-prace",
+        "odvoz-sute"
+      ],
+      "rating": 3,
+      "note": "Práci odvede, ale občas přijde později. Hlídat příchody."
+    },
+    {
+      "key": "lenka",
+      "name": "Lenka Horáková",
+      "locale": "cs",
+      "trades": [
+        "malir",
+        "sadrokarton"
+      ],
+      "rating": 5,
+      "note": "Strop a malby v jednom dni, uklízí po sobě."
+    }
+  ],
+  "outline": [
+    {
+      "key": "priprava",
+      "kind": "layer",
+      "title": "Příprava",
+      "status": "done",
+      "start": -8,
+      "end": -7,
+      "children": [
+        {
+          "key": "prohlidka",
+          "kind": "inspection",
+          "title": "Prohlídka a upřesnění rozsahu",
+          "status": "done",
+          "start": -8,
+          "end": -8
+        },
+        {
+          "key": "schvaleni",
+          "kind": "approval",
+          "title": "Zákazník schválil rozsah a cenu",
+          "status": "done",
+          "start": -7,
+          "end": -7
+        }
+      ]
+    },
+    {
+      "key": "hrube",
+      "kind": "layer",
+      "title": "Bourání a hrubé práce",
+      "status": "done",
+      "start": -6,
+      "end": -2,
+      "children": [
+        {
+          "key": "bourani",
+          "kind": "package",
+          "title": "Demontáž, bourání, odvoz suti",
+          "trades": [
+            "bouraci-prace",
+            "odvoz-sute"
+          ],
+          "status": "done",
+          "start": -6,
+          "end": -6
+        },
+        {
+          "key": "voda",
+          "kind": "package",
+          "title": "Hrubé rozvody vody a odpadu",
+          "trades": [
+            "instalater"
+          ],
+          "status": "done",
+          "start": -5,
+          "end": -5
+        },
+        {
+          "key": "tlak",
+          "kind": "gate",
+          "title": "Tlaková zkouška a fotky rozvodů před zakrytím",
+          "status": "done",
+          "start": -5,
+          "end": -5
+        },
+        {
+          "key": "elektro",
+          "kind": "package",
+          "title": "Hrubá elektroinstalace",
+          "trades": [
+            "elektrikar"
+          ],
+          "status": "done",
+          "start": -4,
+          "end": -4
+        },
+        {
+          "key": "jadro",
+          "kind": "package",
+          "title": "Jádro, omítky, vyrovnání podlahy",
+          "trades": [
+            "zednik"
+          ],
+          "status": "done",
+          "start": -3,
+          "end": -2
+        },
+        {
+          "key": "schnuti",
+          "kind": "wait",
+          "title": "Vysychání omítek a stěrky",
+          "status": "done",
+          "start": -2,
+          "end": -1
+        }
+      ]
+    },
+    {
+      "key": "obklady-vrstva",
+      "kind": "layer",
+      "title": "Hydroizolace a obklady",
+      "status": "in_progress",
+      "start": -1,
+      "end": 5,
+      "children": [
+        {
+          "key": "hydroizolace",
+          "kind": "package",
+          "title": "Hydroizolace",
+          "trades": [
+            "obkladac"
+          ],
+          "status": "in_progress",
+          "start": -1,
+          "end": 1
+        },
+        {
+          "key": "zrani",
+          "kind": "wait",
+          "title": "Zrání hydroizolace 24 hodin",
+          "status": "planned",
+          "start": 1,
+          "end": 2
+        },
+        {
+          "key": "obklady",
+          "kind": "package",
+          "title": "Obklady, dlažba, spárování",
+          "trades": [
+            "obkladac"
+          ],
+          "status": "planned",
+          "start": 3,
+          "end": 5
+        }
+      ]
+    },
+    {
+      "key": "dokonceni",
+      "kind": "layer",
+      "title": "Dokončení",
+      "status": "planned",
+      "start": 4,
+      "end": 12,
+      "children": [
+        {
+          "key": "strop",
+          "kind": "package",
+          "title": "Strop: sádrokarton a malba",
+          "trades": [
+            "sadrokarton",
+            "malir"
+          ],
+          "status": "planned",
+          "start": 6,
+          "end": 6
+        },
+        {
+          "key": "zastena",
+          "kind": "delivery",
+          "title": "Dodávka sprchové zástěny na míru",
+          "status": "planned",
+          "start": 7,
+          "end": 7
+        },
+        {
+          "key": "sanita",
+          "kind": "package",
+          "title": "Kompletace sanity",
+          "trades": [
+            "instalater"
+          ],
+          "status": "planned",
+          "start": 7,
+          "end": 7
+        },
+        {
+          "key": "elektro-kompletace",
+          "kind": "package",
+          "title": "Kompletace elektro a revize",
+          "trades": [
+            "elektrikar"
+          ],
+          "status": "planned",
+          "start": 8,
+          "end": 8
+        },
+        {
+          "key": "uklid",
+          "kind": "package",
+          "title": "Silikony, úklid a předání",
+          "trades": [
+            "uklid"
+          ],
+          "status": "planned",
+          "start": 10,
+          "end": 10
+        },
+        {
+          "key": "protokol",
+          "kind": "gate",
+          "title": "Předávací protokol se zákazníkem",
+          "status": "planned",
+          "start": 12,
+          "end": 12
+        }
+      ]
+    }
+  ],
+  "shifts": [
+    {
+      "key": "bourani",
+      "node": "bourani",
+      "craftsman": "jiri",
+      "day": -6,
+      "from": "07:30",
+      "to": "15:30",
+      "kind": "day",
+      "summary": "Vybourat staré obklady a jádro, odvézt suť",
+      "tasks": [
+        "Zakrýt podlahu na chodbě",
+        "Vybourat obklady a dlažbu",
+        "Rozebrat umakartové jádro",
+        "Odvézt suť kontejnerem"
+      ],
+      "state": "worked",
+      "arrive": "07:28",
+      "leave": "15:10",
+      "photos_before": 2,
+      "photos_after": 2,
+      "diary": {
+        "percent": 100,
+        "tasks_done": [
+          "Zakrýt podlahu na chodbě",
+          "Vybourat obklady a dlažbu",
+          "Rozebrat umakartové jádro",
+          "Odvézt suť kontejnerem"
+        ],
+        "note": "Vybouráno až na zdivo. Za vanou byla mokrá příčka, nechal jsem ji odkrytou, ať do zítřka vyschne.",
+        "material": "Kontejner 3 m³, 12 pytlů na suť, zakrývací karton 20 m²."
+      }
+    },
+    {
+      "key": "voda",
+      "node": "voda",
+      "craftsman": "mykola",
+      "day": -5,
+      "from": "08:00",
+      "to": "14:00",
+      "kind": "day",
+      "summary": "Nové rozvody vody a odpadu pro sprchu, umyvadlo a WC",
+      "tasks": [
+        "Vysekat drážky",
+        "Rozvod PPR studená a teplá",
+        "Odpad HT ke sprchovému žlabu",
+        "Tlaková zkouška"
+      ],
+      "state": "worked",
+      "arrive": "08:05",
+      "leave": "13:40",
+      "leave_sent_after_min": 40,
+      "photos_before": 2,
+      "photos_after": 3,
+      "diary": {
+        "percent": 100,
+        "tasks_done": [
+          "Vysekat drážky",
+          "Rozvod PPR studená a teplá",
+          "Odpad HT ke sprchovému žlabu",
+          "Tlaková zkouška"
+        ],
+        "note": "Tlaková zkouška 10 barů drží 30 minut. Rozvody jsou nafocené před zakrytím. Odchod se odeslal až po výjezdu ze sklepa, dole není signál.",
+        "material": "PPR 20 mm 14 m, HT 50 3 m, 8 kolen, 4 nástěnky, sprchový žlab 80 cm."
+      }
+    },
+    {
+      "key": "elektro",
+      "node": "elektro",
+      "craftsman": "tomas",
+      "day": -4,
+      "from": "08:00",
+      "to": "12:00",
+      "kind": "half",
+      "summary": "Trasy pro zrcadlo, zásuvku u umyvadla a ventilátor",
+      "tasks": [
+        "Drážky a krabice",
+        "Kabely k zrcadlu a zásuvce",
+        "Přívod k ventilátoru",
+        "Nafotit trasy před zakrytím"
+      ],
+      "state": "worked",
+      "arrive": "08:20",
+      "arrive_off_site": true,
+      "leave": "11:45",
+      "photos_before": 2,
+      "photos_after": 2,
+      "diary": {
+        "percent": 100,
+        "tasks_done": [
+          "Drážky a krabice",
+          "Kabely k zrcadlu a zásuvce",
+          "Přívod k ventilátoru",
+          "Nafotit trasy před zakrytím"
+        ],
+        "note": "Hotovo. Příchod jsem omylem potvrdil už ve velkoobchodě, kde jsem bral krabice. Na stavbě jsem byl v 8:35.",
+        "material": "CYKY 3×2,5 12 m, CYKY 3×1,5 8 m, 5 krabic, sádra."
+      }
+    },
+    {
+      "key": "jadro-1",
+      "node": "jadro",
+      "craftsman": "jiri",
+      "day": -3,
+      "from": "07:30",
+      "to": "15:30",
+      "kind": "block_day",
+      "summary": "Nové příčky jádra a hrubé omítky",
+      "tasks": [
+        "Vyzdít příčku z Ytongu",
+        "Zaházet drážky",
+        "Hrubá omítka stěn"
+      ],
+      "state": "worked",
+      "arrive": "07:55",
+      "leave": "15:20",
+      "photos_before": 2,
+      "photos_after": 2,
+      "diary": {
+        "percent": 60,
+        "tasks_done": [
+          "Vyzdít příčku z Ytongu",
+          "Zaházet drážky"
+        ],
+        "note": "Příčka stojí, drážky jsou zaházené. Omítky dodělám zítra, došel mi štuk.",
+        "material": "Ytong 100 mm 4 m², lepidlo 2 pytle, jádrová omítka 5 pytlů."
+      }
+    },
+    {
+      "key": "jadro-2",
+      "node": "jadro",
+      "craftsman": "jiri",
+      "day": -2,
+      "from": "07:30",
+      "to": "15:30",
+      "kind": "block_day",
+      "summary": "Dokončit omítky a vyrovnat podlahu",
+      "tasks": [
+        "Hrubá omítka stěn",
+        "Štuk",
+        "Samonivelační stěrka na podlahu"
+      ],
+      "state": "worked",
+      "arrive": "07:35",
+      "leave": "14:50",
+      "photos_before": 2,
+      "photos_after": 2,
+      "repeat_photo_from": "jadro-1",
+      "diary": {
+        "percent": 100,
+        "tasks_done": [
+          "Hrubá omítka stěn",
+          "Štuk",
+          "Samonivelační stěrka na podlahu"
+        ],
+        "note": "Omítky i stěrka hotové. Podlaha je pochozí zítra ráno, obklady nejdřív pozítří.",
+        "material": "Štuk 3 pytle, samonivelační stěrka 4 pytle, penetrace 5 l."
+      }
+    },
+    {
+      "key": "hydro-1",
+      "node": "hydroizolace",
+      "craftsman": "petr",
+      "day": -1,
+      "from": "07:30",
+      "to": "11:30",
+      "kind": "half",
+      "summary": "Penetrace a první vrstva hydroizolace",
+      "tasks": [
+        "Penetrace",
+        "Páska do rohů a kolem prostupů",
+        "Stěrka, první vrstva"
+      ],
+      "state": "worked",
+      "arrive": "07:40",
+      "leave": "11:15",
+      "photos_before": 2,
+      "photos_after": 3,
+      "diary": {
+        "percent": 50,
+        "tasks_done": [
+          "Penetrace",
+          "Páska do rohů a kolem prostupů",
+          "Stěrka, první vrstva"
+        ],
+        "note": "První vrstva je na celé ploše sprchy a 30 cm kolem. Druhou vrstvu dávám zítra ráno, musí to proschnout.",
+        "material": "Penetrace 2 l, hydroizolační stěrka 7 kg, těsnicí páska 12 m, 2 manžety."
+      }
+    },
+    {
+      "key": "hydro-2",
+      "node": "hydroizolace",
+      "craftsman": "petr",
+      "day": 0,
+      "from": "07:30",
+      "to": "11:30",
+      "kind": "half",
+      "summary": "Druhá vrstva hydroizolace a fotky celé plochy",
+      "tasks": [
+        "Zkontrolovat první vrstvu",
+        "Stěrka, druhá vrstva",
+        "Nafotit celou plochu"
+      ],
+      "state": "worked",
+      "arrive": "07:42",
+      "leave": "11:15",
+      "photos_before": 2,
+      "photos_after": 3,
+      "diary": {
+        "percent": 100,
+        "tasks_done": [
+          "Zkontrolovat první vrstvu",
+          "Stěrka, druhá vrstva",
+          "Nafotit celou plochu"
+        ],
+        "note": "Druhá vrstva je hotová a nafocená. Zraje 24 hodin, do zítřka do sprchy nikdo nesmí. Obklady můžou začít pozítří.",
+        "material": "Hydroizolační stěrka 6 kg, těsnicí páska 3 m."
+      }
+    },
+    {
+      "key": "sut",
+      "node": "bourani",
+      "craftsman": "jiri",
+      "day": 0,
+      "from": "07:30",
+      "to": "09:30",
+      "kind": "micro",
+      "summary": "Odvézt poslední pytle suti ze sklepa",
+      "tasks": [
+        "Odnést pytle ze sklepa",
+        "Zamést chodbu a schody"
+      ],
+      "state": "taken"
+    },
+    {
+      "key": "zamereni",
+      "node": "sanita",
+      "craftsman": "mykola",
+      "day": 1,
+      "from": "12:15",
+      "to": "13:30",
+      "kind": "micro",
+      "summary": "Zaměřit vývody před obklady",
+      "tasks": [
+        "Zkontrolovat výšky nástěnek",
+        "Zaměřit osu baterie a žlabu"
+      ],
+      "state": "taken"
+    },
+    {
+      "key": "obklady-1",
+      "node": "obklady",
+      "craftsman": "petr",
+      "day": 3,
+      "from": "07:30",
+      "to": "15:30",
+      "kind": "block_day",
+      "summary": "Obklad stěn sprchy, formát 60×120",
+      "tasks": [
+        "Rozměřit spárořez",
+        "Lepit obklad od sprchy",
+        "Výřezy pro baterii a niku"
+      ],
+      "state": "taken"
+    },
+    {
+      "key": "obklady-2",
+      "node": "obklady",
+      "craftsman": "petr",
+      "day": 4,
+      "from": "07:30",
+      "to": "15:30",
+      "kind": "block_day",
+      "summary": "Dlažba a zbytek obkladu",
+      "tasks": [
+        "Dlažba se spádem ke žlabu",
+        "Obklad za umyvadlem a WC"
+      ],
+      "state": "offered"
+    },
+    {
+      "key": "sparovani",
+      "node": "obklady",
+      "craftsman": "petr",
+      "day": 5,
+      "from": "07:30",
+      "to": "11:30",
+      "kind": "half",
+      "summary": "Spárování a silikony v koutech",
+      "tasks": [
+        "Spárovat obklad a dlažbu",
+        "Umýt povlak"
+      ],
+      "state": "offered"
+    },
+    {
+      "key": "strop",
+      "node": "strop",
+      "craftsman": "lenka",
+      "day": 6,
+      "from": "08:00",
+      "to": "16:00",
+      "kind": "day",
+      "summary": "Podhled ze sádrokartonu a malba stropu",
+      "tasks": [
+        "Rošt a zelené desky",
+        "Tmelit a brousit",
+        "Malba 2×"
+      ],
+      "state": "declined"
+    },
+    {
+      "key": "sanita",
+      "node": "sanita",
+      "craftsman": "mykola",
+      "day": 7,
+      "from": "08:00",
+      "to": "15:00",
+      "kind": "day",
+      "summary": "Osadit WC, umyvadlo, baterie a sprchovou zástěnu",
+      "tasks": [
+        "Závěsné WC a tlačítko",
+        "Umyvadlo se skříňkou",
+        "Sprchová baterie a hlavice",
+        "Zkouška těsnosti"
+      ],
+      "state": "offered"
+    },
+    {
+      "key": "zastena-montaz",
+      "node": "zastena",
+      "craftsman": "mykola",
+      "day": 7,
+      "from": "15:00",
+      "to": "17:00",
+      "kind": "micro",
+      "summary": "Převzít a vynést sprchovou zástěnu",
+      "tasks": [
+        "Převzít dodávku",
+        "Vynést do bytu"
+      ],
+      "state": "cancelled",
+      "reason": "Sklenář posunul dodání zástěny o týden, termín upřesníme."
+    },
+    {
+      "key": "elektro-kompletace",
+      "node": "elektro-kompletace",
+      "craftsman": "tomas",
+      "day": 8,
+      "from": "08:00",
+      "to": "12:00",
+      "kind": "half",
+      "summary": "Zásuvky, vypínače, zrcadlo, ventilátor a revize",
+      "tasks": [
+        "Osadit zásuvky a vypínače",
+        "Zapojit zrcadlo a ventilátor",
+        "Revizní zpráva"
+      ],
+      "state": "released",
+      "reason": "Ten den mám revizi na jiné stavbě. Můžu o den později."
+    }
+  ]
+}
