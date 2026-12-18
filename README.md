@@ -29,8 +29,9 @@ Přírůstky pro pilot (nad plán fáze 1):
 | Přírůstek | Test |
 |---|---|
 | Odkaz pozvánky v konzoli: koordinátor ho zkopíruje a předá sám, s auditem | `TestInviteLinkByHand` |
+| Demo zakázka „Koupelna Vinohrady“: příkaz `demo` založí prostor s lidmi, osnovou, šichtami a deníkem (`docs/demo.md`) | `TestKoupelnaVinohrady` (`internal/demo`), CI job `images`, krok Demo job |
 
-Testy `Test…` jsou v `services/api/internal/api`, testy appky v `apps/mobile/test/app_test.dart`.
+Testy `Test…` jsou v `services/api/internal/api`, pokud u nich není jiný balík; testy appky v `apps/mobile/test/app_test.dart`.
 
 Co běží:
 
@@ -42,7 +43,7 @@ Co do pilotu chybí:
 - **SMS brána.** Kódy jdou do logu API, testeři se přihlašují testovacími čísly (`TEST_LOGINS`). Odkaz pozvánky si koordinátor zkopíruje v konzoli a pošle sám.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
 - **Zálohy** databáze a fotek.
-- **Demo data** (fiktivní rekonstrukce) a postup pilotu.
+- **Postup pilotu:** od dema k první ostré zakázce.
 
 ## Spuštění
 
@@ -55,6 +56,7 @@ make migrate
 make api                  # GET http://localhost:8080/v1/health
 make worker               # zámek šicht, pozdní příchody, přepis hlasu
 make console              # konzole na http://localhost:5173 (API_URL)
+make demo                 # demo zakázka „Koupelna Vinohrady“ (docs/demo.md)
 ```
 
 ## Vývoj

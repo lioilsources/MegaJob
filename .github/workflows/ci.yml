@@ -106,7 +106,8 @@ jobs:
         run: |
           cp .env.example .env
           cp s3.json.example s3.json
-          sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=+420777000001:246810|' .env
+          # Seven test numbers: the cast of the demo job (docs/demo.md).
+          sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=+420777000001:246810,+420777000002:246810,+420777000003:246810,+420777000004:246810,+420777000005:246810,+420777000006:246810,+420777000007:246810|' .env
           docker compose config --quiet
       - name: Build
         run: docker compose build migrate console
@@ -125,6 +126,23 @@ jobs:
           docker run --rm --network megajob curlimages/curl:8.11.1 -fsS -X POST http://api:8080/v1/auth/otp/verify \
             -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-smoke-v' \
             -d '{"phone":"+420777000001","code":"246810","client":"mobile"}' | grep -q token
+      - name: Demo job
+        # The demo command against the real database and object store: it
+        # creates the job, a second run changes nothing, and the customer of
+        # the demo signs in with a test number and finds the job.
+        run: |
+          docker compose run --rm -T api demo | tee demo.txt
+          grep -q '^workspace: Koupelna Vinohrady (demo .*) (created)$' demo.txt
+          # Six finished days; today's shift is finished too once its time has passed.
+          grep -Eq '^shifts: .*checked_out [67]' demo.txt
+          docker compose run --rm -T api demo | grep -q 'already there, nothing changed'
+          curl() { docker run --rm --network megajob curlimages/curl:8.11.1 -fsS "$@"; }
+          curl -X POST http://api:8080/v1/auth/otp/request \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-r' -d '{"phone":"+420777000007"}'
+          TOKEN=$(curl -X POST http://api:8080/v1/auth/otp/verify \
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-v' \
+            -d '{"phone":"+420777000007","code":"246810","client":"mobile"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+          curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | grep -q 'Koupelna Vinohrady'
       - name: Logs
         if: failure()
         run: docker compose logs --no-color | tail -200
