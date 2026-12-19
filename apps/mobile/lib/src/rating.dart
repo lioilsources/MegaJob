@@ -5,9 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// App version, kept equal to pubspec.yaml by a test.
 const kAppVersion = '0.1.0';
 
-/// Numeric App Store id for the "Rate the app" row. Not in StoreMetrics
-/// apps.yaml yet; without it iOS opens nothing and Android uses the package.
-const String? kAppStoreId = null;
+/// Numeric App Store id for the "Rate the app" row; Android uses the package.
+const kAppStoreId = '6841290543';
 
 /// The main success of the craftsman app: a saved departure ends the shift.
 const kCoreAction = 'shift_checked_out';
