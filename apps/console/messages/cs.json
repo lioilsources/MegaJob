@@ -229,5 +229,10 @@
 	"nav_profile": "Můj profil",
 	"profile_name": "Vaše jméno",
 	"profile_name_hint": "Uvidí ho koordinátoři, řemeslníci a zákazníci zakázek, na kterých pracujete, místo telefonního čísla.",
-	"err_invalid_name": "Jméno je prázdné nebo delší než 100 znaků."
+	"err_invalid_name": "Jméno je prázdné nebo delší než 100 znaků.",
+	"login_phone_or_email": "E-mail nebo telefon",
+	"err_invalid_email": "Neplatná e-mailová adresa.",
+	"err_email_unavailable": "E-mail teď nejde odeslat. Zkuste to za chvíli.",
+	"err_phone_or_email": "Zadejte e-mail nebo telefon.",
+	"login_code_hint": "Kód přijde jen na adresu, kterou někdo pozval. Nepřišel? Podívejte se do spamu."
 }

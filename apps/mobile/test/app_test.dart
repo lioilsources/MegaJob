@@ -415,6 +415,20 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
+  testWidgets('R01: sign in with an e-mail address and the code from the message', (tester) async {
+    final repo = await pumpApp(tester);
+    expect(find.text('E-mail nebo telefon'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('phone')), 'jana@example.test');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kód jsme poslali na jana@example.test.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('code')), '123456');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['code jana@example.test cs', 'verify jana@example.test']);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('B2: shifts of two coordinators in one list, offers first', (tester) async {
     await pumpApp(tester, token: 't', shifts: [
       shift('a', 'Studio A', api.ShiftStatus.firm),

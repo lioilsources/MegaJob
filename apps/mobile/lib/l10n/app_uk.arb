@@ -1,13 +1,13 @@
 {
   "@@locale": "uk",
   "appName": "MegaJob",
-  "loginIntro": "Увійдіть за номером телефону, на який прийшло запрошення.",
+  "loginIntro": "Увійдіть за e-mail або номером телефону, на який прийшло запрошення.",
   "phone": "Телефон",
   "sendCode": "Надіслати код",
   "codeSent": "Код надіслано на {phone}.",
-  "code": "Код з SMS",
+  "code": "Код із повідомлення",
   "signIn": "Увійти",
-  "otherNumber": "Інший номер",
+  "otherNumber": "Інший e-mail або номер",
   "tabToday": "Сьогодні",
   "tabCalendar": "Календар",
   "tabMe": "Я",
@@ -151,5 +151,9 @@
   "myName": "Ваше ім'я",
   "myNameNote": "Його бачать координатор і замовник замість вашого номера.",
   "nameSaved": "Ім'я збережено.",
-  "errInvalidName": "Ім'я порожнє або задовге."
+  "errInvalidName": "Ім'я порожнє або задовге.",
+  "phoneOrEmail": "E-mail або телефон",
+  "errInvalidEmail": "Недійсна адреса e-mail.",
+  "errEmail": "E-mail зараз не вдається надіслати. Спробуйте пізніше.",
+  "errPhoneOrEmail": "Введіть e-mail або номер телефону."
 }

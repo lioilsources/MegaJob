@@ -38,8 +38,9 @@ String _day(DateTime d) =>
 
 /// The calls the craftsman app makes. Tests use a fake.
 abstract class CraftRepository {
-  Future<void> requestCode(String phone, String locale);
-  Future<String> verify(String phone, String code, String locale);
+  /// [login] is an e-mail address (it has an @) or a phone number.
+  Future<void> requestCode(String login, String locale);
+  Future<String> verify(String login, String code, String locale);
   Future<List<api.CraftShift>> shifts({DateTime? from, DateTime? to});
   Future<api.CraftShift> accept(String id);
   Future<api.CraftShift> decline(String id);
@@ -87,13 +88,23 @@ class ApiCraftRepository implements CraftRepository {
   api.Locale? _locale(String l) => api.Locale.fromJson(l);
 
   @override
-  Future<void> requestCode(String phone, String locale) =>
-      _call(() => api.AuthApi(client).requestOtp(_key, api.OtpRequest(phone: phone, locale: _locale(locale))));
+  Future<void> requestCode(String login, String locale) {
+    final email = login.contains('@');
+    return _call(() => api.AuthApi(client).requestOtp(_key,
+        api.OtpRequest(phone: email ? null : login, email: email ? login : null, locale: _locale(locale))));
+  }
 
   @override
-  Future<String> verify(String phone, String code, String locale) async {
+  Future<String> verify(String login, String code, String locale) async {
+    final email = login.contains('@');
     final s = await _call(() => api.AuthApi(client).verifyOtp(
-        _key, api.OtpVerify(phone: phone, code: code, client: api.OtpVerifyClientEnum.mobile, locale: _locale(locale))));
+        _key,
+        api.OtpVerify(
+            phone: email ? null : login,
+            email: email ? login : null,
+            code: code,
+            client: api.OtpVerifyClientEnum.mobile,
+            locale: _locale(locale))));
     return s.token;
   }
 

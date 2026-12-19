@@ -84,8 +84,8 @@ func run() error {
 	for _, p := range res.People {
 		// Numbers are personal data: the output shows only their ends.
 		note := ""
-		if n, err := auth.NormalizePhone(p.Phone); err == nil && cfg.SMTPAddr == "" && logins[n] == "" {
-			note = "  not in TEST_LOGINS: cannot sign in without an SMS gateway"
+		if n, err := auth.NormalizePhone(p.Phone); err == nil && !cfg.SMSViaSMTP && logins[n] == "" {
+			note = "  not in TEST_LOGINS: cannot sign in, SMS are not delivered"
 		}
 		fmt.Printf("  %-12s %-20s %s%s\n", p.Role, p.Name, workspaces.PhoneHint(p.Phone), note)
 	}

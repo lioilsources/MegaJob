@@ -60,9 +60,9 @@ class AuthApi {
     return null;
   }
 
-  /// Send a one-time sign-in code by SMS
+  /// Send a one-time sign-in code to a phone (SMS) or to an e-mail address
   ///
-  /// Does not reveal whether the phone number has an account; the account is created on the first successful verification. A repeated request with the same Idempotency-Key returns the first answer and sends no second SMS. 
+  /// Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -99,9 +99,9 @@ class AuthApi {
     );
   }
 
-  /// Send a one-time sign-in code by SMS
+  /// Send a one-time sign-in code to a phone (SMS) or to an e-mail address
   ///
-  /// Does not reveal whether the phone number has an account; the account is created on the first successful verification. A repeated request with the same Idempotency-Key returns the first answer and sends no second SMS. 
+  /// Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 
   ///
   /// Parameters:
   ///

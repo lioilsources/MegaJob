@@ -55,23 +55,35 @@ func (q *Queries) BumpLoginCodeAttempts(ctx context.Context, id uuid.UUID) error
 }
 
 const countLoginCodesSince = `-- name: CountLoginCodesSince :one
-SELECT count(*)::int FROM login_codes WHERE phone = $1 AND created_at > $2
+SELECT count(*)::int FROM login_codes WHERE address = $1 AND created_at > $2
 `
 
 type CountLoginCodesSinceParams struct {
-	Phone string
-	Since time.Time
+	Address string
+	Since   time.Time
 }
 
 func (q *Queries) CountLoginCodesSince(ctx context.Context, arg CountLoginCodesSinceParams) (int32, error) {
-	row := q.db.QueryRow(ctx, countLoginCodesSince, arg.Phone, arg.Since)
+	row := q.db.QueryRow(ctx, countLoginCodesSince, arg.Address, arg.Since)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
 }
 
+const emailKnown = `-- name: EmailKnown :one
+SELECT EXISTS (SELECT 1 FROM users WHERE email = $1::text)
+`
+
+// May a sign-in code go to this address? Only to a user's own.
+func (q *Queries) EmailKnown(ctx context.Context, email string) (bool, error) {
+	row := q.db.QueryRow(ctx, emailKnown, email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const ensureUser = `-- name: EnsureUser :exec
-INSERT INTO users (phone, locale) VALUES ($1, $2) ON CONFLICT (phone) DO NOTHING
+INSERT INTO users (phone, locale) VALUES ($1::text, $2) ON CONFLICT (phone) DO NOTHING
 `
 
 type EnsureUserParams struct {
@@ -84,18 +96,32 @@ func (q *Queries) EnsureUser(ctx context.Context, arg EnsureUserParams) error {
 	return err
 }
 
+const ensureUserByEmail = `-- name: EnsureUserByEmail :exec
+INSERT INTO users (email, locale) VALUES ($1::text, $2) ON CONFLICT (email) DO NOTHING
+`
+
+type EnsureUserByEmailParams struct {
+	Email  string
+	Locale string
+}
+
+func (q *Queries) EnsureUserByEmail(ctx context.Context, arg EnsureUserByEmailParams) error {
+	_, err := q.db.Exec(ctx, ensureUserByEmail, arg.Email, arg.Locale)
+	return err
+}
+
 const expireOpenLoginCodes = `-- name: ExpireOpenLoginCodes :exec
 UPDATE login_codes SET expires_at = $1
-WHERE phone = $2 AND used_at IS NULL AND expires_at > $1
+WHERE address = $2 AND used_at IS NULL AND expires_at > $1
 `
 
 type ExpireOpenLoginCodesParams struct {
-	Now   time.Time
-	Phone string
+	Now     time.Time
+	Address string
 }
 
 func (q *Queries) ExpireOpenLoginCodes(ctx context.Context, arg ExpireOpenLoginCodesParams) error {
-	_, err := q.db.Exec(ctx, expireOpenLoginCodes, arg.Now, arg.Phone)
+	_, err := q.db.Exec(ctx, expireOpenLoginCodes, arg.Now, arg.Address)
 	return err
 }
 
@@ -122,12 +148,12 @@ func (q *Queries) GetIdempotency(ctx context.Context, arg GetIdempotencyParams) 
 }
 
 const insertLoginCode = `-- name: InsertLoginCode :exec
-INSERT INTO login_codes (phone, code_hash, created_at, expires_at)
+INSERT INTO login_codes (address, code_hash, created_at, expires_at)
 VALUES ($1, $2, $3, $4)
 `
 
 type InsertLoginCodeParams struct {
-	Phone     string
+	Address   string
 	CodeHash  []byte
 	CreatedAt time.Time
 	ExpiresAt time.Time
@@ -135,7 +161,7 @@ type InsertLoginCodeParams struct {
 
 func (q *Queries) InsertLoginCode(ctx context.Context, arg InsertLoginCodeParams) error {
 	_, err := q.db.Exec(ctx, insertLoginCode,
-		arg.Phone,
+		arg.Address,
 		arg.CodeHash,
 		arg.CreatedAt,
 		arg.ExpiresAt,
@@ -171,11 +197,11 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (u
 }
 
 const lastLoginCodeAt = `-- name: LastLoginCodeAt :one
-SELECT created_at FROM login_codes WHERE phone = $1 ORDER BY created_at DESC LIMIT 1
+SELECT created_at FROM login_codes WHERE address = $1 ORDER BY created_at DESC LIMIT 1
 `
 
-func (q *Queries) LastLoginCodeAt(ctx context.Context, phone string) (time.Time, error) {
-	row := q.db.QueryRow(ctx, lastLoginCodeAt, phone)
+func (q *Queries) LastLoginCodeAt(ctx context.Context, address string) (time.Time, error) {
+	row := q.db.QueryRow(ctx, lastLoginCodeAt, address)
 	var created_at time.Time
 	err := row.Scan(&created_at)
 	return created_at, err
@@ -217,14 +243,14 @@ func (q *Queries) MyWorkspaces(ctx context.Context) ([]MyWorkspacesRow, error) {
 
 const openLoginCode = `-- name: OpenLoginCode :one
 SELECT id, code_hash, attempts FROM login_codes
-WHERE phone = $1 AND used_at IS NULL AND expires_at > $2
+WHERE address = $1 AND used_at IS NULL AND expires_at > $2
 ORDER BY created_at DESC LIMIT 1
 FOR UPDATE
 `
 
 type OpenLoginCodeParams struct {
-	Phone string
-	Now   time.Time
+	Address string
+	Now     time.Time
 }
 
 type OpenLoginCodeRow struct {
@@ -234,7 +260,7 @@ type OpenLoginCodeRow struct {
 }
 
 func (q *Queries) OpenLoginCode(ctx context.Context, arg OpenLoginCodeParams) (OpenLoginCodeRow, error) {
-	row := q.db.QueryRow(ctx, openLoginCode, arg.Phone, arg.Now)
+	row := q.db.QueryRow(ctx, openLoginCode, arg.Address, arg.Now)
 	var i OpenLoginCodeRow
 	err := row.Scan(&i.ID, &i.CodeHash, &i.Attempts)
 	return i, err
@@ -383,13 +409,41 @@ func (q *Queries) UseLoginCode(ctx context.Context, arg UseLoginCodeParams) erro
 	return err
 }
 
+const userByEmail = `-- name: UserByEmail :one
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE email = $1::text
+`
+
+type UserByEmailRow struct {
+	ID     uuid.UUID
+	Phone  string
+	Email  string
+	Name   string
+	Locale string
+}
+
+func (q *Queries) UserByEmail(ctx context.Context, email string) (UserByEmailRow, error) {
+	row := q.db.QueryRow(ctx, userByEmail, email)
+	var i UserByEmailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Phone,
+		&i.Email,
+		&i.Name,
+		&i.Locale,
+	)
+	return i, err
+}
+
 const userByID = `-- name: UserByID :one
-SELECT id, phone, name, locale FROM users WHERE id = $1
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE id = $1
 `
 
 type UserByIDRow struct {
 	ID     uuid.UUID
 	Phone  string
+	Email  string
 	Name   string
 	Locale string
 }
@@ -400,6 +454,7 @@ func (q *Queries) UserByID(ctx context.Context, id uuid.UUID) (UserByIDRow, erro
 	err := row.Scan(
 		&i.ID,
 		&i.Phone,
+		&i.Email,
 		&i.Name,
 		&i.Locale,
 	)
@@ -407,12 +462,14 @@ func (q *Queries) UserByID(ctx context.Context, id uuid.UUID) (UserByIDRow, erro
 }
 
 const userByPhone = `-- name: UserByPhone :one
-SELECT id, phone, name, locale FROM users WHERE phone = $1
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE phone = $1::text
 `
 
 type UserByPhoneRow struct {
 	ID     uuid.UUID
 	Phone  string
+	Email  string
 	Name   string
 	Locale string
 }
@@ -423,6 +480,7 @@ func (q *Queries) UserByPhone(ctx context.Context, phone string) (UserByPhoneRow
 	err := row.Scan(
 		&i.ID,
 		&i.Phone,
+		&i.Email,
 		&i.Name,
 		&i.Locale,
 	)

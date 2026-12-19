@@ -10,5 +10,9 @@
  "invite_customer": {
   "Subject": "Job invitation",
   "Text": "MegaJob: {{.Workspace}} invites you to follow the job {{.Project}}. Open the link: {{.Link}}"
+ },
+ "login_code_email": {
+  "Subject": "Sign-in code {{.Code}}",
+  "Text": "Hello,\n\nyour MegaJob sign-in code is {{.Code}}. It is valid for {{.Minutes}} minutes.\n\nDo not share it. If you did not try to sign in, delete this message; nobody gets into your account without the code."
  }
 }

@@ -80,7 +80,7 @@ Když některá podmínka neplatí, pilot nezačínej a domluv se, kdy se ozveš
 ### Olin
 1. **Čísla.** Koordinátor pošle telefonní čísla a e-maily (Apple ID): své, řemeslníků a zákazníka.
    Čísla přidej do `TEST_LOGINS` v `deploy/.env` na NAS, každému jiný šestimístný kód, a `docker compose up -d api worker`
-   (`docs/deploy.md`, Přihlášení bez SMS brány). Kód je do příchodu SMS brány heslem toho čísla: předej ho
+   (`docs/deploy.md`, Testovací čísla). Kód je do příchodu SMS brány heslem toho čísla: předej ho
    každému zvlášť a nikam ho nepiš.
 2. **Appka.** Pozvi koordinátora, řemeslníky a zákazníka do testování appky (`docs/release.md`).
    Interní skupina TestFlightu je jen pro lidi z našeho vývojářského účtu. Lidé zvenku potřebují externí

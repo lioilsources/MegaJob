@@ -10,7 +10,7 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**getMe**](AuthApi.md#getme) | **GET** /v1/me | The signed-in user, global roles and workspace roles
-[**requestOtp**](AuthApi.md#requestotp) | **POST** /v1/auth/otp/request | Send a one-time sign-in code by SMS
+[**requestOtp**](AuthApi.md#requestotp) | **POST** /v1/auth/otp/request | Send a one-time sign-in code to a phone (SMS) or to an e-mail address
 [**updateMe**](AuthApi.md#updateme) | **PATCH** /v1/me | Change the caller's own name
 [**verifyOtp**](AuthApi.md#verifyotp) | **POST** /v1/auth/otp/verify | Exchange the code for a session
 
@@ -61,9 +61,9 @@ This endpoint does not need any parameter.
 # **requestOtp**
 > OtpRequested requestOtp(idempotencyKey, otpRequest)
 
-Send a one-time sign-in code by SMS
+Send a one-time sign-in code to a phone (SMS) or to an e-mail address
 
-Does not reveal whether the phone number has an account; the account is created on the first successful verification. A repeated request with the same Idempotency-Key returns the first answer and sends no second SMS. 
+Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 
 
 ### Example
 ```dart

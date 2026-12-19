@@ -37,6 +37,9 @@ type Config struct {
 	// TestLogins maps phones (E.164) to a fixed code that is never sent:
 	// testers and the store review sign in without an SMS gateway.
 	TestLogins map[string]string
+	// SignupEmails may sign in by e-mail without an invitation (the first
+	// coordinators). Any other address gets a code only if it is a user's.
+	SignupEmails map[string]bool
 }
 
 // DefaultConfig is used by the API.
@@ -46,8 +49,9 @@ var DefaultConfig = Config{
 	TouchEvery: time.Hour,
 }
 
-// Service implements phone sign-in. Codes go out through Sender right away;
-// the outbox worker takes over with increment 1.5.
+// Service implements sign-in with a one-time code sent to a phone or to an
+// e-mail address. Codes go out through Sender right away (a notify.Router:
+// e-mail and SMS have their own senders).
 type Service struct {
 	Pool     *pgxpool.Pool
 	Sender   notify.Sender
@@ -60,23 +64,23 @@ type Service struct {
 
 // Requested is the answer to a code request.
 type Requested struct {
-	Phone       string `json:"phone"`
+	Phone       string `json:"phone,omitempty"`
+	Email       string `json:"email,omitempty"`
 	ExpiresIn   int    `json:"expires_in"`
 	ResendAfter int    `json:"resend_after"`
 }
 
-// RequestCode sends a sign-in code to phone. It does not reveal whether the
-// number has an account.
-func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) (Requested, error) {
-	phone, err := NormalizePhone(phoneIn)
-	if err != nil {
-		return Requested{}, &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
-	}
+// RequestCode sends a sign-in code to a phone or an e-mail address. It does
+// not reveal whether the address has an account: an e-mail address nobody
+// may sign in with gets the same answer and no message, so the service
+// cannot be used to send mail to strangers.
+func (s *Service) RequestCode(ctx context.Context, key string, to Address, locale string) (Requested, error) {
+	addr := to.String()
 	locale = messages.Locale(locale)
-	scope := "otp.request:" + phone
-	reqHash := Hash(phone + "\x00" + locale)
+	scope := "otp.request:" + addr
+	reqHash := Hash(addr + "\x00" + locale)
 	var out Requested
-	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if err := q.XactLock(ctx, scope); err != nil {
 			return fmt.Errorf("lock: %w", err)
@@ -85,46 +89,73 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 			return err
 		}
 		now := s.Now()
-		last, err := q.LastLoginCodeAt(ctx, phone)
+		out = Requested{Phone: to.Phone, Email: to.Email, ExpiresIn: seconds(s.Cfg.CodeTTL), ResendAfter: seconds(s.Cfg.ResendAfter)}
+		// An unknown e-mail address goes the same way with the same limits,
+		// but its code is never sent and matches nothing.
+		allowed := true
+		if to.Email != "" && !s.Cfg.SignupEmails[to.Email] {
+			var err error
+			if allowed, err = q.EmailKnown(ctx, to.Email); err != nil {
+				return fmt.Errorf("known e-mail: %w", err)
+			}
+		}
+		last, err := q.LastLoginCodeAt(ctx, addr)
 		switch {
 		case err == nil && now.Sub(last) < s.Cfg.ResendAfter:
 			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "resend_too_soon", RetryAfter: seconds(s.Cfg.ResendAfter - now.Sub(last))}
 		case err != nil && !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("last code: %w", err)
 		}
-		n, err := q.CountLoginCodesSince(ctx, db.CountLoginCodesSinceParams{Phone: phone, Since: now.Add(-time.Hour)})
+		n, err := q.CountLoginCodesSince(ctx, db.CountLoginCodesSinceParams{Address: addr, Since: now.Add(-time.Hour)})
 		if err != nil {
 			return fmt.Errorf("count codes: %w", err)
 		}
 		if int(n) >= s.Cfg.MaxCodesPerHour {
 			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_codes", RetryAfter: 3600}
 		}
-		code, test := s.Cfg.TestLogins[phone]
+		code, test := s.Cfg.TestLogins[addr]
 		if !test {
 			if code, err = s.NewCode(); err != nil {
 				return err
 			}
 		}
-		if err := q.ExpireOpenLoginCodes(ctx, db.ExpireOpenLoginCodesParams{Now: now, Phone: phone}); err != nil {
+		if err := q.ExpireOpenLoginCodes(ctx, db.ExpireOpenLoginCodesParams{Now: now, Address: addr}); err != nil {
 			return fmt.Errorf("expire codes: %w", err)
 		}
-		if err := q.InsertLoginCode(ctx, db.InsertLoginCodeParams{Phone: phone, CodeHash: codeHash(phone, code),
+		hash := codeHash(addr, code)
+		if !allowed {
+			never, err := NewToken()
+			if err != nil {
+				return err
+			}
+			hash = Hash(never)
+		}
+		if err := q.InsertLoginCode(ctx, db.InsertLoginCodeParams{Address: addr, CodeHash: hash,
 			CreatedAt: now, ExpiresAt: now.Add(s.Cfg.CodeTTL)}); err != nil {
 			return fmt.Errorf("insert code: %w", err)
 		}
-		msg, err := s.Renderer.Render(notify.SMS, phone, locale, "login_code",
+		channel, tmpl, unavailable := notify.SMS, "login_code", "sms_unavailable"
+		if to.Email != "" {
+			channel, tmpl, unavailable = notify.Email, "login_code_email", "email_unavailable"
+		}
+		msg, err := s.Renderer.Render(channel, addr, locale, tmpl,
 			map[string]any{"Code": code, "Minutes": int(s.Cfg.CodeTTL.Minutes())})
 		if err != nil {
-			return fmt.Errorf("render sms: %w", err)
+			return fmt.Errorf("render code: %w", err)
 		}
-		// Sent before commit: if the SMS fails, no code is left behind.
-		if test {
+		// Sent before commit: if the message fails, no code is left behind.
+		switch {
+		case test:
 			s.log().Info("test login: code not sent")
-		} else if err := s.Sender.Send(ctx, msg); err != nil {
-			s.log().Error("send login code", "err", err)
-			return &apperr.Error{Status: http.StatusServiceUnavailable, Code: "sms_unavailable"}
+		case !allowed:
+			s.log().Info("sign-in code not sent: nobody signs in with this e-mail address")
+		default:
+			err = s.Sender.Send(ctx, msg)
 		}
-		out = Requested{Phone: phone, ExpiresIn: seconds(s.Cfg.CodeTTL), ResendAfter: seconds(s.Cfg.ResendAfter)}
+		if err != nil {
+			s.log().Error("send login code", "channel", channel, "err", err)
+			return &apperr.Error{Status: http.StatusServiceUnavailable, Code: unavailable}
+		}
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusAccepted, out, now)
 	})
 	return out, err
@@ -132,7 +163,8 @@ func (s *Service) RequestCode(ctx context.Context, key, phoneIn, locale string) 
 
 // VerifyInput is a code verification.
 type VerifyInput struct {
-	Phone, Code, Client, Locale string
+	To                   Address
+	Code, Client, Locale string
 }
 
 // Session is a signed-in session with its token.
@@ -149,16 +181,13 @@ type verifyRecord struct {
 // Verify exchanges a code for a session. A replay of the same
 // Idempotency-Key re-issues the token of the session it created.
 func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Session, error) {
-	phone, err := NormalizePhone(in.Phone)
-	if err != nil {
-		return Session{}, &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_phone"}
-	}
+	addr := in.To.String()
 	ttl := s.ttl(in.Client)
-	scope := "otp.verify:" + phone
-	reqHash := Hash(phone + "\x00" + in.Code + "\x00" + in.Client)
+	scope := "otp.verify:" + addr
+	reqHash := Hash(addr + "\x00" + in.Code + "\x00" + in.Client)
 	var out Session
 	var fail *apperr.Error // committed failures (a wrong guess is counted)
-	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if err := q.XactLock(ctx, scope); err != nil {
 			return fmt.Errorf("lock: %w", err)
@@ -182,7 +211,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 			out = Session{Token: token, ExpiresAt: r.ExpiresAt, UserID: r.UserID}
 			return nil
 		}
-		c, err := q.OpenLoginCode(ctx, db.OpenLoginCodeParams{Phone: phone, Now: now})
+		c, err := q.OpenLoginCode(ctx, db.OpenLoginCodeParams{Address: addr, Now: now})
 		if errors.Is(err, pgx.ErrNoRows) {
 			fail = &apperr.Error{Status: http.StatusBadRequest, Code: "code_expired"}
 			return nil
@@ -193,7 +222,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 			fail = &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_attempts"}
 			return nil
 		}
-		if subtle.ConstantTimeCompare(c.CodeHash, codeHash(phone, in.Code)) != 1 {
+		if subtle.ConstantTimeCompare(c.CodeHash, codeHash(addr, in.Code)) != 1 {
 			fail = &apperr.Error{Status: http.StatusBadRequest, Code: "invalid_code"}
 			if err := q.BumpLoginCodeAttempts(ctx, c.ID); err != nil {
 				return fmt.Errorf("bump attempts: %w", err)
@@ -203,27 +232,24 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		if err := q.UseLoginCode(ctx, db.UseLoginCodeParams{Now: now, ID: c.ID}); err != nil {
 			return fmt.Errorf("use code: %w", err)
 		}
-		if err := q.EnsureUser(ctx, db.EnsureUserParams{Phone: phone, Locale: messages.Locale(in.Locale)}); err != nil {
-			return fmt.Errorf("ensure user: %w", err)
-		}
-		u, err := q.UserByPhone(ctx, phone)
+		userID, err := ensureUser(ctx, q, in.To, messages.Locale(in.Locale))
 		if err != nil {
-			return fmt.Errorf("user: %w", err)
+			return err
 		}
 		token, err := NewToken()
 		if err != nil {
 			return err
 		}
-		sid, err := q.InsertSession(ctx, db.InsertSessionParams{UserID: u.ID, TokenHash: Hash(token), Client: in.Client,
+		sid, err := q.InsertSession(ctx, db.InsertSessionParams{UserID: userID, TokenHash: Hash(token), Client: in.Client,
 			Now: now, ExpiresAt: now.Add(ttl)})
 		if err != nil {
 			return fmt.Errorf("insert session: %w", err)
 		}
 		if err := audit.Record(ctx, tx, audit.Event{Entity: "session", EntityID: audit.Ptr(sid), Action: "auth.login",
-			Diff: map[string]any{"client": in.Client}, ActorID: audit.Ptr(u.ID)}); err != nil {
+			Diff: map[string]any{"client": in.Client, "by": in.To.kind()}, ActorID: audit.Ptr(userID)}); err != nil {
 			return fmt.Errorf("audit: %w", err)
 		}
-		out = Session{Token: token, ExpiresAt: now.Add(ttl), UserID: u.ID}
+		out = Session{Token: token, ExpiresAt: now.Add(ttl), UserID: userID}
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusOK, verifyRecord{SessionID: sid}, now)
 	})
 	if err != nil {
@@ -233,6 +259,28 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		return Session{}, fail
 	}
 	return out, nil
+}
+
+// ensureUser returns the user of the address; the first sign-in creates it.
+func ensureUser(ctx context.Context, q *db.Queries, to Address, locale string) (uuid.UUID, error) {
+	if to.Email != "" {
+		if err := q.EnsureUserByEmail(ctx, db.EnsureUserByEmailParams{Email: to.Email, Locale: locale}); err != nil {
+			return uuid.Nil, fmt.Errorf("ensure user: %w", err)
+		}
+		u, err := q.UserByEmail(ctx, to.Email)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("user: %w", err)
+		}
+		return u.ID, nil
+	}
+	if err := q.EnsureUser(ctx, db.EnsureUserParams{Phone: to.Phone, Locale: locale}); err != nil {
+		return uuid.Nil, fmt.Errorf("ensure user: %w", err)
+	}
+	u, err := q.UserByPhone(ctx, to.Phone)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("user: %w", err)
+	}
+	return u.ID, nil
 }
 
 // Authenticate resolves a bearer token. ok is false for unknown, expired,
@@ -267,6 +315,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (p principal.P
 type Me struct {
 	ID         uuid.UUID
 	Phone      string
+	Email      string // empty when the user signs in by phone only
 	Name       string
 	Locale     string
 	Roles      []string
@@ -284,7 +333,7 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (Me, error) {
 	if err != nil {
 		return Me{}, fmt.Errorf("roles: %w", err)
 	}
-	m := Me{ID: u.ID, Phone: u.Phone, Name: u.Name, Locale: u.Locale, Roles: roles}
+	m := Me{ID: u.ID, Phone: u.Phone, Email: u.Email, Name: u.Name, Locale: u.Locale, Roles: roles}
 	err = app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		m.Workspaces, err = db.New(tx).MyWorkspaces(ctx)
 		return err

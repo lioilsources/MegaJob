@@ -23,7 +23,7 @@
 			>
 		{/each}
 		{#if data.me}
-			<a href="/me" class="text-sm text-muted" title={m.nav_profile()}>{data.me.name || data.me.phone}</a>
+			<a href="/me" class="text-sm text-muted" title={m.nav_profile()}>{data.me.name || data.me.phone || data.me.email}</a>
 			<form method="POST" action="/logout"><button class="btn">{m.logout()}</button></form>
 		{/if}
 	</header>

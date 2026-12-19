@@ -33,4 +33,4 @@ func Hash(s string) []byte {
 }
 
 // codeHash binds a code to its phone number.
-func codeHash(phone, code string) []byte { return Hash(phone + "\x00" + code) }
+func codeHash(address, code string) []byte { return Hash(address + "\x00" + code) }

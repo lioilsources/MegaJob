@@ -31,7 +31,7 @@ UPDATE projects SET site_id = @site_id, title = @title, status = @status, starts
 WHERE org_id = @org_id AND id = @id;
 
 -- name: ListContacts :many
-SELECT c.user_id, u.name, u.phone, c.role, c.notify, c.added_at
+SELECT c.user_id, u.name, coalesce(u.phone, '')::text AS phone, coalesce(u.email, '')::text AS email, c.role, c.notify, c.added_at
 FROM project_contacts c JOIN users u ON u.id = c.user_id
 WHERE c.project_id = @project_id
 ORDER BY CASE c.role WHEN 'manager' THEN 0 WHEN 'trusted' THEN 1 ELSE 2 END, c.added_at, c.user_id;
