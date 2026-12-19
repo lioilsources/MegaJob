@@ -39,6 +39,7 @@ String errorText(AppLocalizations t, Object e) => codeText(
 String codeText(AppLocalizations t, String code) => switch (code) {
       'offline' => t.errOffline,
       'invalid_phone' => t.errInvalidPhone,
+      'invalid_name' => t.errInvalidName,
       'invalid_code' => t.errInvalidCode,
       'code_expired' => t.errCodeExpired,
       'too_many_attempts' || 'too_many_codes' || 'resend_too_soon' => t.errTooMany,

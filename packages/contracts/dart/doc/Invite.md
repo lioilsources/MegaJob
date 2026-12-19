@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **kind** | [**InviteKind**](InviteKind.md) |  | 
 **memberRole** | [**MemberRole**](MemberRole.md) |  | [optional] 
 **phone** | **String** |  | 
+**name** | **String** | Name the coordinator gave the invited person; missing when none. | [optional] 
 **projectId** | **String** |  | [optional] 
 **contactRole** | [**ContactRole**](ContactRole.md) |  | [optional] 
 **createdAt** | [**DateTime**](DateTime.md) |  | 

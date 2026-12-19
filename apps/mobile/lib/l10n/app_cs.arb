@@ -317,5 +317,9 @@
       }
     }
   },
-  "markRead": "Označit jako přečtené"
+  "markRead": "Označit jako přečtené",
+  "myName": "Vaše jméno",
+  "myNameNote": "Uvidí ho koordinátor a zákazník místo vašeho čísla.",
+  "nameSaved": "Jméno je uložené.",
+  "errInvalidName": "Jméno je prázdné nebo moc dlouhé."
 }

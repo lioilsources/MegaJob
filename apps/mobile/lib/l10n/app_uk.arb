@@ -147,5 +147,9 @@
   "alertMediaMatch": "{member}: фото збігається з фото іншої зміни",
   "alertShiftReleased": "{member} звільнив зміну",
   "alertShiftDeclined": "{member} відмовився від зміни",
-  "markRead": "Позначити як прочитане"
+  "markRead": "Позначити як прочитане",
+  "myName": "Ваше ім'я",
+  "myNameNote": "Його бачать координатор і замовник замість вашого номера.",
+  "nameSaved": "Ім'я збережено.",
+  "errInvalidName": "Ім'я порожнє або задовге."
 }

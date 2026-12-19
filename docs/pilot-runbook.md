@@ -17,7 +17,6 @@ Pilot má odpovědět na tři otázky:
 |---|---|
 | SMS brána | Zprávy se nedoručují a kód ani odkaz není ani v logu serveru. Přihlásí se jen čísla, která Olin zapsal do `TEST_LOGINS`: koordinátor, řemeslníci i zákazník. Každé má pevný kód. Pozvánku předá koordinátor odkazem z konzole. |
 | Push notifikace | Oznámení jsou jen v appce (Oznámení) a na nástěnce v konzoli. Telefon sám neupozorní. |
-| Jména lidí | Jméno zatím zadat nejde, konzole ukazuje telefonní číslo. Koordinátor si jméno napíše do soukromé poznámky u řemeslníka v síti. |
 | Android | Build testerům zatím neodešel (`docs/release.md`). Pilot jen s iPhony, dokud nebude. |
 | Přepis hlasu | Na NAS vypnutý. Hlasová poznámka zůstane jako nahrávka. |
 | Import řemeslníků z tabulky | Není. Koordinátor zve po jednom. |
@@ -92,14 +91,15 @@ Když některá podmínka neplatí, pilot nezačínej a domluv se, kdy se ozveš
 4. Demo prostory nech být. Koordinátor je nevidí, patří demo číslům.
 
 ### Koordinátor (v konzoli `https://<CONSOLE_HOST>`, napoprvé s Olinem)
-1. Přihlásí se svým číslem a kódem. **Pracovní prostory** → **Nový pracovní prostor**: název firmy.
+1. Přihlásí se svým číslem a kódem. Vpravo nahoře klepne na své číslo a vyplní **Vaše jméno**. **Pracovní prostory** → **Nový pracovní prostor**: název firmy.
 2. **Místa** → **Nové místo**: adresu vyhledá, okruh pro ověření příchodu nechá 150 m (ve dvoře nebo
    u velkého domu víc). Do pole Přístup napíše, jak se dostat dovnitř; řemeslník to uvidí u šichty.
 3. **Zakázky** → **Nová zakázka** na tomto místě. Stav **Běží**, až bude připravená.
 4. Na zakázce **osnova**: vrstvy (Příprava, Bourání, …) a v nich práce. Stačí hrubě, jde ji měnit za chodu.
-5. **Síť řemeslníků** → pozvat každého řemeslníka číslem, vybrat řemesla. Potom **Pozvánky** → **Odkaz** →
-   **Kopírovat** a poslat zprávou. Do soukromé poznámky u řemeslníka napsat jméno.
-6. Na zakázce **Pozvat kontakt**: číslo zákazníka a role (Obyvatel dostává příchody a odchody). Odkaz
+5. **Síť řemeslníků** → pozvat každého řemeslníka číslem a jménem, vybrat řemesla. Potom **Pozvánky** →
+   **Odkaz** → **Kopírovat** a poslat zprávou. Jméno z pozvánky uvidí všichni místo čísla, jakmile ji
+   řemeslník přijme; změnit si ho může sám v appce (Já → Vaše jméno).
+6. Na zakázce **Pozvat kontakt**: číslo zákazníka, jméno a role (Obyvatel dostává příchody a odchody). Odkaz
    pozvánky je zase v Síti řemeslníků → Pozvánky.
 7. **Nabídnout šichtu** na první týden. Řemeslník ji uvidí v appce a potvrdí **Beru**.
 

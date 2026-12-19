@@ -36,6 +36,23 @@ SELECT id, phone, name, locale FROM users WHERE phone = @phone;
 -- name: UserByID :one
 SELECT id, phone, name, locale FROM users WHERE id = @id;
 
+-- name: SetUserName :exec
+-- System code only: megajob_app cannot change users.
+UPDATE users SET name = @name WHERE id = @id;
+
+-- name: RenameCrewMember :execrows
+-- The person's entry in their crews follows their name, unless the crew
+-- calls them otherwise.
+UPDATE provider_members SET display_name = @name
+WHERE user_id = @user_id AND (display_name = '' OR display_name = @old::text);
+
+-- name: RenameCrew :execrows
+-- A crew led by the person and named after them (or not at all) follows too;
+-- a firm with its own name keeps it.
+UPDATE providers p SET legal_name = @name
+WHERE (p.legal_name = '' OR p.legal_name = @old::text)
+  AND p.id IN (SELECT pm.provider_id FROM provider_members pm WHERE pm.user_id = @user_id AND pm.is_lead);
+
 -- name: UserRoles :many
 SELECT role FROM user_roles WHERE user_id = @user_id ORDER BY role;
 

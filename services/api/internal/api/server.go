@@ -170,6 +170,25 @@ func (s *Server) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMe
 
 var unauthenticated = problem(http.StatusUnauthorized, "unauthenticated", "")
 
+// UpdateMe implements PATCH /v1/me.
+func (s *Server) UpdateMe(ctx context.Context, req gen.UpdateMeRequestObject) (gen.UpdateMeResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.UpdateMeResponseObject, error) {
+		return gen.UpdateMedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	uid, pr := writer(ctx, req.Params.IdempotencyKey)
+	if pr != nil {
+		return fail(pr)
+	}
+	if pr := s.problem(s.Auth.SetName(ctx, uid, req.Params.IdempotencyKey, req.Body.Name)); pr != nil {
+		return fail(pr)
+	}
+	me, err := s.Auth.Me(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	return gen.UpdateMe200JSONResponse(toMe(me)), nil
+}
+
 // ListWorkspaces implements GET /v1/workspaces.
 func (s *Server) ListWorkspaces(ctx context.Context, _ gen.ListWorkspacesRequestObject) (gen.ListWorkspacesResponseObject, error) {
 	p, ok := principal.From(ctx)
@@ -240,6 +259,9 @@ func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestOb
 	}
 	b := req.Body
 	in := workspaces.InviteInput{Kind: string(b.Kind), Phone: b.Phone, Locale: locale(b.Locale)}
+	if b.Name != nil {
+		in.Name = *b.Name
+	}
 	if b.MemberRole != nil {
 		in.MemberRole = string(*b.MemberRole)
 	}
@@ -314,6 +336,9 @@ func toWorkspace(w workspaces.Workspace) gen.WorkspaceRole {
 func toInvite(i workspaces.Invite) gen.Invite {
 	out := gen.Invite{Id: i.ID, Kind: gen.InviteKind(i.Kind), Phone: i.Phone, CreatedAt: i.CreatedAt,
 		ExpiresAt: i.ExpiresAt, AcceptedAt: i.AcceptedAt, ProjectId: i.ProjectID}
+	if i.Name != "" {
+		out.Name = &i.Name
+	}
 	if i.MemberRole != nil {
 		r := gen.MemberRole(*i.MemberRole)
 		out.MemberRole = &r

@@ -223,5 +223,11 @@
 	"audit_empty": "Žádné záznamy.",
 	"audit_more": "Starší",
 	"audit_history": "Historie",
-	"export_workspace": "Exportovat všechna data"
+	"export_workspace": "Exportovat všechna data",
+	"person_name": "Jméno",
+	"invite_name_hint": "Nepovinné. Ostatní ho uvidí místo čísla; pozvaný si ho může změnit.",
+	"nav_profile": "Můj profil",
+	"profile_name": "Vaše jméno",
+	"profile_name_hint": "Uvidí ho koordinátoři, řemeslníci a zákazníci zakázek, na kterých pracujete, místo telefonního čísla.",
+	"err_invalid_name": "Jméno je prázdné nebo delší než 100 znaků."
 }

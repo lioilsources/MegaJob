@@ -57,8 +57,9 @@ type NameUserParams struct {
 	ID   uuid.UUID
 }
 
-// Demo data (cmd/demo, docs/demo.md). Nobody can enter a name in the product
-// yet; the demo writes the names of its people, and only where none is set.
+// Demo data (cmd/demo, docs/demo.md). The demo writes the names of its
+// people itself, and only where none is set (in the product a name comes
+// from the invitation or from PATCH /v1/me).
 func (q *Queries) NameUser(ctx context.Context, arg NameUserParams) (int64, error) {
 	result, err := q.db.Exec(ctx, nameUser, arg.Name, arg.ID)
 	if err != nil {

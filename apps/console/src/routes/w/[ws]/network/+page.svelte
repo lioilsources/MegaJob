@@ -68,6 +68,8 @@
 			<input type="hidden" name="key" value={k} />
 			<h2 class="font-semibold">{m.invite_sms()}</h2>
 			<label class="block"><span class="label">{m.phone()}</span><input class="input w-full" name="phone" inputmode="tel" required /></label>
+			<label class="block"><span class="label">{m.person_name()}</span><input class="input w-full" name="name" maxlength="100" autocomplete="off" /></label>
+			<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 			<label><span class="label">{m.invite_kind()}</span>
 				<select class="input" name="kind" bind:value={kind}>
 					<option value="provider">{m.invite_kind_provider()}</option>
@@ -97,7 +99,7 @@
 			{#each data.invites as i (i.id)}
 				<li data-testid="invite">
 					<div class="flex items-center gap-2">
-						<span class="flex-1">{i.phone} · {inviteKindLabel(i.kind)} · {stateLabel(i)}</span>
+						<span class="flex-1">{#if i.name}{i.name} · {/if}{i.phone} · {inviteKindLabel(i.kind)} · {stateLabel(i)}</span>
 						{#if open(i)}
 							<form method="POST" action="?/link" use:enhance={() => { copied = false; }}>
 								<input type="hidden" name="key" value={k} />

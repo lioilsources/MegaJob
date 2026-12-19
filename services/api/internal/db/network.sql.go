@@ -124,7 +124,8 @@ SELECT wp.provider_id, p.legal_name, p.ico, p.kind, wp.status, wp.private_note, 
 FROM workspace_providers wp
 JOIN providers p ON p.id = wp.provider_id
 LEFT JOIN LATERAL (
-  SELECT pm.display_name, u.phone FROM provider_members pm JOIN users u ON u.id = pm.user_id
+  SELECT coalesce(nullif(pm.display_name, ''), u.name) AS display_name, u.phone
+  FROM provider_members pm JOIN users u ON u.id = pm.user_id
   WHERE pm.provider_id = wp.provider_id ORDER BY pm.is_lead DESC, pm.created_at LIMIT 1
 ) lead ON true
 WHERE wp.org_id = $1

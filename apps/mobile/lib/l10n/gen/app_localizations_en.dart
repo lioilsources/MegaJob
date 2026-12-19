@@ -479,4 +479,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markRead => 'Mark as read';
+
+  @override
+  String get myName => 'Your name';
+
+  @override
+  String get myNameNote =>
+      'Coordinators and customers see it instead of your number.';
+
+  @override
+  String get nameSaved => 'Name saved.';
+
+  @override
+  String get errInvalidName => 'The name is empty or too long.';
 }

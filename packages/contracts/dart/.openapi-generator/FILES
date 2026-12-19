@@ -31,6 +31,7 @@ doc/Locale.md
 doc/MarkNotificationsReadRequest.md
 doc/Me.md
 doc/MeApi.md
+doc/MePatch.md
 doc/Media.md
 doc/MediaApi.md
 doc/MediaKind.md
@@ -131,6 +132,7 @@ lib/model/invite_preview.dart
 lib/model/locale.dart
 lib/model/mark_notifications_read_request.dart
 lib/model/me.dart
+lib/model/me_patch.dart
 lib/model/media.dart
 lib/model/media_kind.dart
 lib/model/media_match.dart

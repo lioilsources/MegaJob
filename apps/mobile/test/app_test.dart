@@ -191,6 +191,21 @@ class FakeRepo implements CraftRepository {
     calls.add('busy $visible');
     return privacy();
   }
+
+  /// The person's name as the server has it; empty until somebody gives one.
+  String name = '';
+
+  @override
+  Future<api.Me> me() async =>
+      api.Me(id: 'u1', phone: '+420777123456', name: name, locale: api.Locale.cs, roles: [], workspaces: []);
+
+  @override
+  Future<api.Me> setName(String name) async {
+    if (name.isEmpty) throw AppError(400, 'invalid_name');
+    this.name = name;
+    calls.add('name $name');
+    return me();
+  }
 }
 
 class FakeLocator implements Locator {
@@ -453,6 +468,23 @@ void main() {
     await tester.tap(find.byKey(const Key('busy-visible')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['busy false']);
+  });
+
+  testWidgets('A person enters their name; an empty one is refused and said why', (tester) async {
+    final repo = await pumpApp(tester, token: 't');
+    await tester.tap(find.text('Já'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vaše jméno'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Jméno je prázdné nebo moc dlouhé.'), findsOneWidget);
+    expect(repo.calls, isEmpty);
+    await tester.enterText(find.byKey(const Key('my-name')), ' Petr Novák ');
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['name Petr Novák']);
+    expect(find.text('Jméno je uložené.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('my-name'))).controller!.text, 'Petr Novák');
   });
 
   testWidgets('A3: arrival and departure without signal are sent later, in order, once each', (tester) async {
