@@ -128,8 +128,9 @@ func TestPersonName(t *testing.T) {
 	if st != http.StatusCreated || inv["name"] != "Marie Svobodová" {
 		t.Fatalf("contact invite: %d %v", st, inv)
 	}
+	link = hs.lastInviteToken()
 	cust := hs.signIn(custPhone)
-	if st, body := hs.do("POST", "/v1/invites/"+hs.lastInviteToken()+"/accept", "n-acc-c", cust, nil); st != http.StatusOK {
+	if st, body := hs.do("POST", "/v1/invites/"+link+"/accept", "n-acc-c", cust, nil); st != http.StatusOK {
 		t.Fatalf("contact accept: %d %v", st, body)
 	}
 	if cs := hs.list(coord, job+"/contacts"); len(cs) != 1 || cs[0].(map[string]any)["name"] != "Marie Svobodová" {
@@ -140,8 +141,9 @@ func TestPersonName(t *testing.T) {
 	if st, inv := hs.do("POST", "/v1/w/"+wsB+"/invites", "n-inv-p", coordB, map[string]any{"kind": "member", "phone": plainPhone}); st != http.StatusCreated || inv["name"] != nil {
 		t.Fatalf("plain invite: %d %v", st, inv)
 	}
+	link = hs.lastInviteToken()
 	plain := hs.signIn(plainPhone)
-	if st, body := hs.do("POST", "/v1/invites/"+hs.lastInviteToken()+"/accept", "n-acc-p", plain, nil); st != http.StatusOK {
+	if st, body := hs.do("POST", "/v1/invites/"+link+"/accept", "n-acc-p", plain, nil); st != http.StatusOK {
 		t.Fatalf("plain accept: %d %v", st, body)
 	}
 	if got := hs.name(plain); got != "" {
