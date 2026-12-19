@@ -55,7 +55,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const { error: err, response } = await locals.api.POST('/v1/w/{ws}/projects/{project}/contacts', {
 			params: { path: { ws: params.ws, project: params.project }, header: header(f) },
-			body: { phone: text(f, 'phone'), role: text(f, 'role') as ContactRole, locale: getLocale() }
+			body: { phone: text(f, 'phone'), name: opt(f, 'name'), role: text(f, 'role') as ContactRole, locale: getLocale() }
 		});
 		if (err) return failed(response, err, { form: 'contacts' });
 		return { invited: true };

@@ -121,8 +121,12 @@ func (s *Server) InviteContact(ctx context.Context, req gen.InviteContactRequest
 	}
 	b := req.Body
 	project := req.Project
-	inv, err := s.Workspaces.CreateInvite(ctx, uid, req.Ws, req.Params.IdempotencyKey, workspaces.InviteInput{
-		Kind: workspaces.KindCustomer, Phone: b.Phone, Locale: locale(b.Locale), ProjectID: &project, ContactRole: string(b.Role)})
+	in := workspaces.InviteInput{Kind: workspaces.KindCustomer, Phone: b.Phone, Locale: locale(b.Locale),
+		ProjectID: &project, ContactRole: string(b.Role)}
+	if b.Name != nil {
+		in.Name = *b.Name
+	}
+	inv, err := s.Workspaces.CreateInvite(ctx, uid, req.Ws, req.Params.IdempotencyKey, in)
 	if pr := s.problem(err); pr != nil {
 		return fail(pr)
 	}

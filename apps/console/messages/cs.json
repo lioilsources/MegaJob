@@ -223,5 +223,16 @@
 	"audit_empty": "Žádné záznamy.",
 	"audit_more": "Starší",
 	"audit_history": "Historie",
-	"export_workspace": "Exportovat všechna data"
+	"export_workspace": "Exportovat všechna data",
+	"person_name": "Jméno",
+	"invite_name_hint": "Nepovinné. Ostatní ho uvidí místo čísla; pozvaný si ho může změnit.",
+	"nav_profile": "Můj profil",
+	"profile_name": "Vaše jméno",
+	"profile_name_hint": "Uvidí ho koordinátoři, řemeslníci a zákazníci zakázek, na kterých pracujete, místo telefonního čísla.",
+	"err_invalid_name": "Jméno je prázdné nebo delší než 100 znaků.",
+	"login_phone_or_email": "E-mail nebo telefon",
+	"err_invalid_email": "Neplatná e-mailová adresa.",
+	"err_email_unavailable": "E-mail teď nejde odeslat. Zkuste to za chvíli.",
+	"err_phone_or_email": "Zadejte e-mail nebo telefon.",
+	"login_code_hint": "Kód přijde jen na adresu, kterou někdo pozval. Nepřišel? Podívejte se do spamu."
 }

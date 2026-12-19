@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Sign in with the phone number your invitation came to.';
+      'Sign in with the e-mail or phone number your invitation came to.';
 
   @override
   String get phone => 'Phone';
@@ -27,13 +27,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get code => 'Code from the SMS';
+  String get code => 'Code from the message';
 
   @override
   String get signIn => 'Sign in';
 
   @override
-  String get otherNumber => 'Another number';
+  String get otherNumber => 'Another e-mail or number';
 
   @override
   String get tabToday => 'Today';
@@ -482,4 +482,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markRead => 'Mark as read';
+
+  @override
+  String get myName => 'Your name';
+
+  @override
+  String get myNameNote =>
+      'Coordinators and customers see it instead of your number.';
+
+  @override
+  String get nameSaved => 'Name saved.';
+
+  @override
+  String get errInvalidName => 'The name is empty or too long.';
+
+  @override
+  String get phoneOrEmail => 'E-mail or phone';
+
+  @override
+  String get errInvalidEmail => 'Invalid e-mail address.';
+
+  @override
+  String get errEmail => 'E-mail cannot be sent right now. Try again shortly.';
+
+  @override
+  String get errPhoneOrEmail => 'Enter your e-mail or phone number.';
 }

@@ -192,6 +192,21 @@ class FakeRepo implements CraftRepository {
     calls.add('busy $visible');
     return privacy();
   }
+
+  /// The person's name as the server has it; empty until somebody gives one.
+  String name = '';
+
+  @override
+  Future<api.Me> me() async =>
+      api.Me(id: 'u1', phone: '+420777123456', name: name, locale: api.Locale.cs, roles: [], workspaces: []);
+
+  @override
+  Future<api.Me> setName(String name) async {
+    if (name.isEmpty) throw AppError(400, 'invalid_name');
+    this.name = name;
+    calls.add('name $name');
+    return me();
+  }
 }
 
 class FakeLocator implements Locator {
@@ -414,6 +429,20 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
+  testWidgets('R01: sign in with an e-mail address and the code from the message', (tester) async {
+    final repo = await pumpApp(tester);
+    expect(find.text('E-mail nebo telefon'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('phone')), 'jana@example.test');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kód jsme poslali na jana@example.test.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('code')), '123456');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['code jana@example.test cs', 'verify jana@example.test']);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('B2: shifts of two coordinators in one list, offers first', (tester) async {
     await pumpApp(tester, token: 't', shifts: [
       shift('a', 'Studio A', api.ShiftStatus.firm),
@@ -467,6 +496,23 @@ void main() {
     await tester.tap(find.byKey(const Key('busy-visible')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['busy false']);
+  });
+
+  testWidgets('A person enters their name; an empty one is refused and said why', (tester) async {
+    final repo = await pumpApp(tester, token: 't');
+    await tester.tap(find.text('Já'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vaše jméno'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Jméno je prázdné nebo moc dlouhé.'), findsOneWidget);
+    expect(repo.calls, isEmpty);
+    await tester.enterText(find.byKey(const Key('my-name')), ' Petr Novák ');
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['name Petr Novák']);
+    expect(find.text('Jméno je uložené.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('my-name'))).controller!.text, 'Petr Novák');
   });
 
   testWidgets('A3: arrival and departure without signal are sent later, in order, once each', (tester) async {

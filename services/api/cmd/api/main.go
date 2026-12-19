@@ -11,7 +11,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lioilsources/ol1n_platform_kit/notify"
 	"github.com/lioilsources/ol1n_platform_kit/tenancy"
 
 	"github.com/lioilsources/megajob/services/api/internal/api"
@@ -56,13 +55,16 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	var sms notify.Sender = notify.Log{L: log}
-	if cfg.SMTPAddr != "" {
-		sms = notify.SMSViaEmail{Email: &notify.SMTP{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom}}
-	}
+	sms := cfg.Sender(log)
 	authCfg := auth.DefaultConfig
 	if authCfg.TestLogins, err = auth.ParseTestLogins(cfg.TestLogins); err != nil {
 		return err
+	}
+	if authCfg.SignupEmails, err = auth.ParseEmails(cfg.SignupEmails); err != nil {
+		return err
+	}
+	if len(authCfg.SignupEmails) > 0 {
+		log.Info("sign-up by e-mail enabled", "count", len(authCfg.SignupEmails))
 	}
 	if len(authCfg.TestLogins) > 0 {
 		log.Info("test logins enabled", "count", len(authCfg.TestLogins))

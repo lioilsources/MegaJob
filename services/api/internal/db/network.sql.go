@@ -120,11 +120,14 @@ func (q *Queries) InsertTradeTag(ctx context.Context, arg InsertTradeTagParams) 
 const listNetwork = `-- name: ListNetwork :many
 SELECT wp.provider_id, p.legal_name, p.ico, p.kind, wp.status, wp.private_note, wp.private_rating,
        wp.trade_tags, wp.added_at,
-       coalesce(lead.display_name, '')::text AS lead_name, coalesce(lead.phone, '')::text AS lead_phone
+       coalesce(lead.display_name, '')::text AS lead_name, coalesce(lead.phone, '')::text AS lead_phone,
+       coalesce(lead.email, '')::text AS lead_email
 FROM workspace_providers wp
 JOIN providers p ON p.id = wp.provider_id
 LEFT JOIN LATERAL (
-  SELECT pm.display_name, u.phone FROM provider_members pm JOIN users u ON u.id = pm.user_id
+  SELECT coalesce(nullif(pm.display_name, ''), u.name) AS display_name, coalesce(u.phone, '') AS phone,
+         coalesce(u.email, '') AS email
+  FROM provider_members pm JOIN users u ON u.id = pm.user_id
   WHERE pm.provider_id = wp.provider_id ORDER BY pm.is_lead DESC, pm.created_at LIMIT 1
 ) lead ON true
 WHERE wp.org_id = $1
@@ -143,6 +146,7 @@ type ListNetworkRow struct {
 	AddedAt       time.Time
 	LeadName      string
 	LeadPhone     string
+	LeadEmail     string
 }
 
 // Runs under app.RLS.AsUser.
@@ -167,6 +171,7 @@ func (q *Queries) ListNetwork(ctx context.Context, orgID uuid.UUID) ([]ListNetwo
 			&i.AddedAt,
 			&i.LeadName,
 			&i.LeadPhone,
+			&i.LeadEmail,
 		); err != nil {
 			return nil, err
 		}

@@ -13,7 +13,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Přihlaste se telefonním číslem, na které vám přišla pozvánka.';
+      'Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.';
 
   @override
   String get phone => 'Telefon';
@@ -27,13 +27,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get code => 'Kód z SMS';
+  String get code => 'Kód ze zprávy';
 
   @override
   String get signIn => 'Přihlásit';
 
   @override
-  String get otherNumber => 'Jiné číslo';
+  String get otherNumber => 'Jiný e-mail nebo číslo';
 
   @override
   String get tabToday => 'Dnes';
@@ -481,4 +481,29 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get markRead => 'Označit jako přečtené';
+
+  @override
+  String get myName => 'Vaše jméno';
+
+  @override
+  String get myNameNote =>
+      'Uvidí ho koordinátor a zákazník místo vašeho čísla.';
+
+  @override
+  String get nameSaved => 'Jméno je uložené.';
+
+  @override
+  String get errInvalidName => 'Jméno je prázdné nebo moc dlouhé.';
+
+  @override
+  String get phoneOrEmail => 'E-mail nebo telefon';
+
+  @override
+  String get errInvalidEmail => 'Neplatná e-mailová adresa.';
+
+  @override
+  String get errEmail => 'E-mail teď nejde odeslat. Zkuste to za chvíli.';
+
+  @override
+  String get errPhoneOrEmail => 'Zadejte e-mail nebo telefon.';
 }

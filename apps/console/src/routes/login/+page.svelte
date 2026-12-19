@@ -14,13 +14,14 @@
 		<form method="POST" action="?/request" use:enhance class="space-y-3">
 			<input type="hidden" name="key" value={k} />
 			<label class="block">
-				<span class="label">{m.phone()}</span>
-				<input class="input w-full" name="phone" inputmode="tel" autocomplete="tel" required value={form?.phone ?? ''} />
+				<span class="label">{m.login_phone_or_email()}</span>
+				<input class="input w-full" name="phone" inputmode="email" autocomplete="username" autocapitalize="none" required value={form?.phone ?? ''} />
 			</label>
 			<button class="btn-primary">{m.login_send_code()}</button>
 		</form>
 	{:else}
 		<p class="text-sm">{m.login_code_sent({ phone: String(form.phone ?? '') })}</p>
+		{#if String(form.phone ?? '').includes('@')}<p class="text-xs text-muted">{m.login_code_hint()}</p>{/if}
 		<form method="POST" action="?/verify" use:enhance class="space-y-3">
 			<input type="hidden" name="key" value={form?.code ? form.key : verifyKey} />
 			<input type="hidden" name="phone" value={form.phone} />

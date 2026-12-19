@@ -20,7 +20,13 @@ export const actions: Actions = {
 		const role = text(f, 'member_role') === 'viewer' ? 'viewer' : 'coordinator';
 		const { error, response } = await locals.api.POST('/v1/w/{ws}/invites', {
 			params: { path: { ws: params.ws }, header: { 'Idempotency-Key': key(f) } },
-			body: { kind, phone: text(f, 'phone'), member_role: kind === 'member' ? role : undefined, locale: getLocale() }
+			body: {
+				kind,
+				phone: text(f, 'phone'),
+				name: opt(f, 'name'),
+				member_role: kind === 'member' ? role : undefined,
+				locale: getLocale()
+			}
 		});
 		if (error) return failed(response, error, { form: 'invite' });
 		return { invited: true };

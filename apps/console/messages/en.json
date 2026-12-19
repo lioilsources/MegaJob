@@ -223,5 +223,16 @@
 	"audit_empty": "No records.",
 	"audit_more": "Older",
 	"audit_history": "History",
-	"export_workspace": "Export all data"
+	"export_workspace": "Export all data",
+	"person_name": "Name",
+	"invite_name_hint": "Optional. Others see it instead of the number; the invited person can change it.",
+	"nav_profile": "My profile",
+	"profile_name": "Your name",
+	"profile_name_hint": "Coordinators, craftsmen and customers of the jobs you work on see it instead of your phone number.",
+	"err_invalid_name": "The name is empty or longer than 100 characters.",
+	"login_phone_or_email": "E-mail or phone",
+	"err_invalid_email": "Invalid e-mail address.",
+	"err_email_unavailable": "E-mail cannot be sent right now. Try again shortly.",
+	"err_phone_or_email": "Enter your e-mail or phone number.",
+	"login_code_hint": "The code comes only to an address somebody invited. Nothing arrived? Check your spam folder."
 }

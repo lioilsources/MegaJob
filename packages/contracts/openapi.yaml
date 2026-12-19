@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.16.0
+  version: 0.18.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -30,12 +30,15 @@ paths:
   /v1/auth/otp/request:
     post:
       operationId: requestOtp
-      summary: Send a one-time sign-in code by SMS
+      summary: Send a one-time sign-in code to a phone (SMS) or to an e-mail address
       description: |
-        Does not reveal whether the phone number has an account; the account
-        is created on the first successful verification. A repeated request
-        with the same Idempotency-Key returns the first answer and sends no
-        second SMS.
+        Give exactly one of phone and email. The answer does not reveal
+        whether the address has an account. A phone's account is created on
+        the first successful verification. An e-mail address gets a code
+        only if it already belongs to a user, was invited, or the server
+        lists it for sign-up; any other address gets the same answer and no
+        message. A repeated request with the same Idempotency-Key returns
+        the first answer and sends no second message.
       tags: [auth]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -90,6 +93,34 @@ paths:
       responses:
         "200":
           description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateMe
+      summary: Change the caller's own name
+      description: |
+        The name is what coordinators, crews and customers see instead of
+        the phone number. A craftsman's own entry in the networks follows
+        it (a crew named otherwise keeps its name). Audited as user.name;
+        the audit holds no name.
+      tags: [auth]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MePatch"
+      responses:
+        "200":
+          description: The caller with the new name.
           content:
             application/json:
               schema:
@@ -1562,22 +1593,30 @@ components:
   schemas:
     OtpRequest:
       type: object
-      required: [phone]
+      description: Exactly one of phone and email.
       properties:
         phone:
           type: string
           maxLength: 32
           description: Phone number; national Czech numbers (9 digits) get +420.
           example: "+420 777 123 456"
+        email:
+          type: string
+          maxLength: 254
+          description: E-mail address; case and surrounding spaces do not matter.
+          example: jana@example.test
         locale:
           $ref: "#/components/schemas/Locale"
     OtpRequested:
       type: object
-      required: [phone, expires_in, resend_after]
+      required: [expires_in, resend_after]
       properties:
         phone:
           type: string
           description: The number in E.164 the code was sent to.
+        email:
+          type: string
+          description: The normalized e-mail address, when the code was asked for by e-mail.
         expires_in:
           type: integer
           description: Seconds the code stays valid.
@@ -1586,11 +1625,15 @@ components:
           description: Seconds before another code can be requested.
     OtpVerify:
       type: object
-      required: [phone, code, client]
+      description: The same phone or email the code was requested for.
+      required: [code, client]
       properties:
         phone:
           type: string
           maxLength: 32
+        email:
+          type: string
+          maxLength: 254
         code:
           type: string
           pattern: "^[0-9]{6}$"
@@ -1621,6 +1664,10 @@ components:
           format: uuid
         phone:
           type: string
+          description: Empty for a user who signs in by e-mail only.
+        email:
+          type: string
+          description: Missing for a user who signs in by phone only.
         name:
           type: string
         locale:
@@ -1635,6 +1682,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WorkspaceRole"
+    MePatch:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/PersonName"
+    PersonName:
+      type: string
+      description: A person's name as others see it. Surrounding spaces are dropped.
+      minLength: 1
+      maxLength: 100
+      example: Petr Novák
     WorkspaceRole:
       type: object
       required: [id, name, role]
@@ -1671,6 +1730,13 @@ components:
         phone:
           type: string
           maxLength: 32
+        name:
+          type: string
+          maxLength: 100
+          description: |
+            Name of the invited person. On accepting it becomes the
+            person's name unless they already have one; they can change it
+            (PATCH /v1/me).
         member_role:
           $ref: "#/components/schemas/MemberRole"
         project_id:
@@ -1698,6 +1764,9 @@ components:
           $ref: "#/components/schemas/MemberRole"
         phone:
           type: string
+        name:
+          type: string
+          description: Name the coordinator gave the invited person; missing when none.
         project_id:
           type: string
           format: uuid
@@ -2018,6 +2087,10 @@ components:
         phone:
           type: string
           maxLength: 32
+        name:
+          type: string
+          maxLength: 100
+          description: Name of the invited contact, see InviteCreate.
         role:
           $ref: "#/components/schemas/ContactRole"
         locale:

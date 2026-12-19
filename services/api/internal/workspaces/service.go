@@ -116,6 +116,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, key, name string
 // InviteInput is a new invitation.
 type InviteInput struct {
 	Kind, Phone, MemberRole, Locale string
+	Name                            string     // of the invited person; may be empty
 	ProjectID                       *uuid.UUID // kind customer only
 	ContactRole                     string     // kind customer only
 }
@@ -126,6 +127,7 @@ type Invite struct {
 	Kind        string     `json:"kind"`
 	MemberRole  *string    `json:"member_role,omitempty"`
 	Phone       string     `json:"phone"`
+	Name        string     `json:"name,omitempty"`
 	ProjectID   *uuid.UUID `json:"project_id,omitempty"`
 	ContactRole *string    `json:"contact_role,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
@@ -161,6 +163,10 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 	if err != nil {
 		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_phone")
 	}
+	name, ok := auth.CleanName(in.Name)
+	if !ok {
+		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_name")
+	}
 	var role, contactRole *string
 	if in.Kind != KindCustomer && (in.ProjectID != nil || in.ContactRole != "") {
 		return Invite{}, apperr.New(http.StatusBadRequest, "project_not_allowed")
@@ -195,7 +201,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_kind")
 	}
 	scope := idem.UserScope(userID, "invite.create:"+orgID.String())
-	reqHash := auth.Hash(in.Kind + "\x00" + phone + "\x00" + in.MemberRole + "\x00" + in.ContactRole + "\x00" + fmt.Sprint(in.ProjectID))
+	reqHash := auth.Hash(in.Kind + "\x00" + phone + "\x00" + in.MemberRole + "\x00" + in.ContactRole + "\x00" + fmt.Sprint(in.ProjectID) + "\x00" + name)
 	var out Invite
 	err = app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -232,7 +238,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 			return err
 		}
 		r, err := q.InsertInvite(ctx, db.InsertInviteParams{OrgID: orgID, Kind: in.Kind, MemberRole: role, Phone: phone,
-			ProjectID: in.ProjectID, ContactRole: contactRole, TokenHash: auth.Hash(token), InvitedBy: userID,
+			Name: name, ProjectID: in.ProjectID, ContactRole: contactRole, TokenHash: auth.Hash(token), InvitedBy: userID,
 			CreatedAt: now, ExpiresAt: now.Add(s.Cfg.InviteTTL)})
 		if err != nil {
 			return fmt.Errorf("insert invite: %w", err)
@@ -252,8 +258,9 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 			s.log().Error("send invite", "err", err)
 			return apperr.New(http.StatusServiceUnavailable, "sms_unavailable")
 		}
-		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, ProjectID: r.ProjectID,
-			ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt}
+		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Name: r.Name,
+			ProjectID: r.ProjectID, ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
+			AcceptedAt: r.AcceptedAt}
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusCreated, out, now)
 	})
 	return out, err
@@ -341,8 +348,9 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 		}
 		rows, err := q.ListInvites(ctx, orgID)
 		for _, r := range rows {
-			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, ProjectID: r.ProjectID,
-				ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, AcceptedAt: r.AcceptedAt})
+			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Name: r.Name,
+				ProjectID: r.ProjectID, ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
+				AcceptedAt: r.AcceptedAt})
 		}
 		return err
 	})
@@ -389,7 +397,8 @@ type Accepted struct {
 // AcceptInvite joins the caller to the workspace: a colleague becomes a
 // member, a craftsman joins the workspace's network with one provider per
 // person across workspaces (B2), without IČO (B5), a customer becomes a
-// contact of the job with the invited role (C4). It runs as system code
+// contact of the job with the invited role (C4). A person without a name
+// takes the one the invitation gives them. It runs as system code
 // (the caller is not a member yet) and authorises by token and phone.
 // Accepting again answers the same.
 func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token string) (Accepted, error) {
@@ -427,6 +436,15 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 			return apperr.New(http.StatusForbidden, "invite_phone_mismatch")
 		}
 		diff := map[string]any{"kind": r.Kind}
+		// The coordinator's name for the person holds until they have their
+		// own. The audit says so without the name.
+		if u.Name == "" && r.Name != "" {
+			if err := auth.ApplyName(ctx, q, userID, "", r.Name); err != nil {
+				return err
+			}
+			u.Name = r.Name
+			diff["name"] = "from_invite"
+		}
 		switch r.Kind {
 		case KindMember:
 			if err := q.InsertMembership(ctx, db.InsertMembershipParams{OrgID: r.OrgID, UserID: userID, Role: *r.MemberRole}); err != nil {

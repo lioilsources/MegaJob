@@ -13,12 +13,28 @@ part of openapi.api;
 class OtpRequest {
   /// Returns a new [OtpRequest] instance.
   OtpRequest({
-    required this.phone,
+    this.phone,
+    this.email,
     this.locale,
   });
 
   /// Phone number; national Czech numbers (9 digits) get +420.
-  String phone;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? phone;
+
+  /// E-mail address; case and surrounding spaces do not matter.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -31,20 +47,31 @@ class OtpRequest {
   @override
   bool operator ==(Object other) => identical(this, other) || other is OtpRequest &&
     other.phone == phone &&
+    other.email == email &&
     other.locale == locale;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (phone.hashCode) +
+    (phone == null ? 0 : phone!.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'OtpRequest[phone=$phone, locale=$locale]';
+  String toString() => 'OtpRequest[phone=$phone, email=$email, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.phone != null) {
       json[r'phone'] = this.phone;
+    } else {
+      json[r'phone'] = null;
+    }
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
     if (this.locale != null) {
       json[r'locale'] = this.locale;
     } else {
@@ -72,7 +99,8 @@ class OtpRequest {
       }());
 
       return OtpRequest(
-        phone: mapValueOfType<String>(json, r'phone')!,
+        phone: mapValueOfType<String>(json, r'phone'),
+        email: mapValueOfType<String>(json, r'email'),
         locale: Locale.fromJson(json[r'locale']),
       );
     }
@@ -121,7 +149,6 @@ class OtpRequest {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'phone',
   };
 }
 

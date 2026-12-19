@@ -15,6 +15,7 @@ class InviteCreate {
   InviteCreate({
     required this.kind,
     required this.phone,
+    this.name,
     this.memberRole,
     this.projectId,
     this.contactRole,
@@ -24,6 +25,15 @@ class InviteCreate {
   InviteKind kind;
 
   String phone;
+
+  /// Name of the invited person. On accepting it becomes the person's name unless they already have one; they can change it (PATCH /v1/me). 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? name;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -62,6 +72,7 @@ class InviteCreate {
   bool operator ==(Object other) => identical(this, other) || other is InviteCreate &&
     other.kind == kind &&
     other.phone == phone &&
+    other.name == name &&
     other.memberRole == memberRole &&
     other.projectId == projectId &&
     other.contactRole == contactRole &&
@@ -72,18 +83,24 @@ class InviteCreate {
     // ignore: unnecessary_parenthesis
     (kind.hashCode) +
     (phone.hashCode) +
+    (name == null ? 0 : name!.hashCode) +
     (memberRole == null ? 0 : memberRole!.hashCode) +
     (projectId == null ? 0 : projectId!.hashCode) +
     (contactRole == null ? 0 : contactRole!.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'InviteCreate[kind=$kind, phone=$phone, memberRole=$memberRole, projectId=$projectId, contactRole=$contactRole, locale=$locale]';
+  String toString() => 'InviteCreate[kind=$kind, phone=$phone, name=$name, memberRole=$memberRole, projectId=$projectId, contactRole=$contactRole, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'kind'] = this.kind;
       json[r'phone'] = this.phone;
+    if (this.name != null) {
+      json[r'name'] = this.name;
+    } else {
+      json[r'name'] = null;
+    }
     if (this.memberRole != null) {
       json[r'member_role'] = this.memberRole;
     } else {
@@ -128,6 +145,7 @@ class InviteCreate {
       return InviteCreate(
         kind: InviteKind.fromJson(json[r'kind'])!,
         phone: mapValueOfType<String>(json, r'phone')!,
+        name: mapValueOfType<String>(json, r'name'),
         memberRole: MemberRole.fromJson(json[r'member_role']),
         projectId: mapValueOfType<String>(json, r'project_id'),
         contactRole: ContactRole.fromJson(json[r'contact_role']),

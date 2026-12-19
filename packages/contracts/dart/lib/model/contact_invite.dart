@@ -14,11 +14,21 @@ class ContactInvite {
   /// Returns a new [ContactInvite] instance.
   ContactInvite({
     required this.phone,
+    this.name,
     required this.role,
     this.locale,
   });
 
   String phone;
+
+  /// Name of the invited contact, see InviteCreate.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? name;
 
   ContactRole role;
 
@@ -33,6 +43,7 @@ class ContactInvite {
   @override
   bool operator ==(Object other) => identical(this, other) || other is ContactInvite &&
     other.phone == phone &&
+    other.name == name &&
     other.role == role &&
     other.locale == locale;
 
@@ -40,15 +51,21 @@ class ContactInvite {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (phone.hashCode) +
+    (name == null ? 0 : name!.hashCode) +
     (role.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'ContactInvite[phone=$phone, role=$role, locale=$locale]';
+  String toString() => 'ContactInvite[phone=$phone, name=$name, role=$role, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'phone'] = this.phone;
+    if (this.name != null) {
+      json[r'name'] = this.name;
+    } else {
+      json[r'name'] = null;
+    }
       json[r'role'] = this.role;
     if (this.locale != null) {
       json[r'locale'] = this.locale;
@@ -78,6 +95,7 @@ class ContactInvite {
 
       return ContactInvite(
         phone: mapValueOfType<String>(json, r'phone')!,
+        name: mapValueOfType<String>(json, r'name'),
         role: ContactRole.fromJson(json[r'role'])!,
         locale: Locale.fromJson(json[r'locale']),
       );

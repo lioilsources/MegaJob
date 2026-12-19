@@ -60,9 +60,9 @@ class AuthApi {
     return null;
   }
 
-  /// Send a one-time sign-in code by SMS
+  /// Send a one-time sign-in code to a phone (SMS) or to an e-mail address
   ///
-  /// Does not reveal whether the phone number has an account; the account is created on the first successful verification. A repeated request with the same Idempotency-Key returns the first answer and sends no second SMS. 
+  /// Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -99,9 +99,9 @@ class AuthApi {
     );
   }
 
-  /// Send a one-time sign-in code by SMS
+  /// Send a one-time sign-in code to a phone (SMS) or to an e-mail address
   ///
-  /// Does not reveal whether the phone number has an account; the account is created on the first successful verification. A repeated request with the same Idempotency-Key returns the first answer and sends no second SMS. 
+  /// Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 
   ///
   /// Parameters:
   ///
@@ -119,6 +119,70 @@ class AuthApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'OtpRequested',) as OtpRequested;
+    
+    }
+    return null;
+  }
+
+  /// Change the caller's own name
+  ///
+  /// The name is what coordinators, crews and customers see instead of the phone number. A craftsman's own entry in the networks follows it (a crew named otherwise keeps its name). Audited as user.name; the audit holds no name. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MePatch] mePatch (required):
+  Future<Response> updateMeWithHttpInfo(String idempotencyKey, MePatch mePatch,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/me';
+
+    // ignore: prefer_final_locals
+    Object? postBody = mePatch;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Change the caller's own name
+  ///
+  /// The name is what coordinators, crews and customers see instead of the phone number. A craftsman's own entry in the networks follows it (a crew named otherwise keeps its name). Audited as user.name; the audit holds no name. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  ///
+  /// * [MePatch] mePatch (required):
+  Future<Me?> updateMe(String idempotencyKey, MePatch mePatch,) async {
+    final response = await updateMeWithHttpInfo(idempotencyKey, mePatch,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Me',) as Me;
     
     }
     return null;

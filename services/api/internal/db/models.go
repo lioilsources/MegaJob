@@ -50,11 +50,12 @@ type Invite struct {
 	ExpiresAt   time.Time
 	AcceptedAt  *time.Time
 	AcceptedBy  *uuid.UUID
+	Name        string
 }
 
 type LoginCode struct {
 	ID        uuid.UUID
-	Phone     string
+	Address   string
 	CodeHash  []byte
 	Attempts  int32
 	CreatedAt time.Time
@@ -256,11 +257,12 @@ type TradeTag struct {
 
 type User struct {
 	ID        uuid.UUID
-	Phone     string
+	Phone     *string
 	Name      string
 	Locale    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Email     *string
 }
 
 type UserRole struct {

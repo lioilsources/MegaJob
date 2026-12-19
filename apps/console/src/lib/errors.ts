@@ -3,6 +3,10 @@ import { m } from '#lib/paraglide/messages.js';
 /** Api problem codes the console explains; anything else is a generic error. */
 const known: Record<string, () => string> = {
 	invalid_phone: m.err_invalid_phone,
+	invalid_name: m.err_invalid_name,
+	invalid_email: m.err_invalid_email,
+	phone_or_email: m.err_phone_or_email,
+	email_unavailable: m.err_email_unavailable,
 	invalid_code: m.err_invalid_code,
 	code_expired: m.err_code_expired,
 	too_many_attempts: m.err_too_many_attempts,

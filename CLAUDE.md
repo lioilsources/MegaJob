@@ -23,7 +23,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
 - `services/api/queries` → sqlc → `internal/db` (generované, needitovat).
-- `services/api/internal/auth`: přihlášení telefonem a SMS kódem, relace. `internal/idem`: `Idempotency-Key`.
+- `services/api/internal/auth`: přihlášení kódem na e-mail nebo telefon (`Address`; SMS brána není, telefon jen přes `TEST_LOGINS`), relace. E-mail dostane kód, jen když patří uživateli nebo je v `SIGNUP_EMAILS`; odesílání `config.Sender` (`SMTP_*`), šablony e-mailů mají klíč s `_email`. Jméno člověka (`name.go`): z pozvánky při přijetí, když žádné nemá, nebo vlastní změnou `PATCH /v1/me`; audit `user.name` jméno neobsahuje. `internal/idem`: `Idempotency-Key`.
 - `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem; odkaz jde vydat i v konzoli k ručnímu předání (`IssueInviteLink`, audit `invite.link`). SMS texty v `internal/messages/sms`.
 - `services/api/internal/network`: síť řemeslníků, řemesla (`trade_tags`), místa zakázek, hledání adres v RÚIAN.
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
@@ -36,7 +36,7 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - Export deníku do PDF (`internal/export`, šablona `diary.typ`, popisky v `internal/messages/pdf`, A11). Vykresluje CLI `typst` (v CI instalovaný, v obrazu API musí být).
 - Audit a export prostoru (`internal/archive`): výpis auditu pro koordinátory (A12), ZIP všech dat pro vlastníka (B7). `audit_events` je tabulka knihovny, dotazy jsou přímo v pgx.
 - Nasazení na NAS (`deploy/`, compose + Caddy + Cloudflare Tunnel, SeaweedFS): `docs/deploy.md`. Testovací čísla bez SMS (`TEST_LOGINS`) v `internal/auth/testlogins.go`.
-- Demo zakázka (`internal/demo`, `cmd/demo`, scénář `koupelna.json`, postup `docs/demo.md`, navazující pilot `docs/pilot-runbook.md`): zapisuje přes služby jako konzole a appka, jen přidává. Jména lidí zapisuje sama (`queries/demo.sql`), produkt to zatím neumí.
+- Demo zakázka (`internal/demo`, `cmd/demo`, scénář `koupelna.json`, postup `docs/demo.md`, navazující pilot `docs/pilot-runbook.md`): zapisuje přes služby jako konzole a appka, jen přidává. Jména lidí zapisuje sama (`queries/demo.sql`).
 - Zálohy (`internal/backup`, `cmd/backup`, služba `backup` v compose, obraz s `pg_dump` serveru): noční dump a kopie objektů S3, `restore-test`, `restore` (výměna jmen databází, nic nemaže). Postup: `docs/deploy.md`, Zálohy.
 - `docs/ADR/`: závazná rozhodnutí.
 

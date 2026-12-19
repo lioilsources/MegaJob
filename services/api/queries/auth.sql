@@ -2,22 +2,22 @@
 SELECT pg_advisory_xact_lock(hashtextextended(@name::text, 0));
 
 -- name: CountLoginCodesSince :one
-SELECT count(*)::int FROM login_codes WHERE phone = @phone AND created_at > @since;
+SELECT count(*)::int FROM login_codes WHERE address = @address AND created_at > @since;
 
 -- name: LastLoginCodeAt :one
-SELECT created_at FROM login_codes WHERE phone = @phone ORDER BY created_at DESC LIMIT 1;
+SELECT created_at FROM login_codes WHERE address = @address ORDER BY created_at DESC LIMIT 1;
 
 -- name: ExpireOpenLoginCodes :exec
 UPDATE login_codes SET expires_at = @now
-WHERE phone = @phone AND used_at IS NULL AND expires_at > @now;
+WHERE address = @address AND used_at IS NULL AND expires_at > @now;
 
 -- name: InsertLoginCode :exec
-INSERT INTO login_codes (phone, code_hash, created_at, expires_at)
-VALUES (@phone, @code_hash, @created_at, @expires_at);
+INSERT INTO login_codes (address, code_hash, created_at, expires_at)
+VALUES (@address, @code_hash, @created_at, @expires_at);
 
 -- name: OpenLoginCode :one
 SELECT id, code_hash, attempts FROM login_codes
-WHERE phone = @phone AND used_at IS NULL AND expires_at > @now
+WHERE address = @address AND used_at IS NULL AND expires_at > @now
 ORDER BY created_at DESC LIMIT 1
 FOR UPDATE;
 
@@ -28,13 +28,43 @@ UPDATE login_codes SET attempts = attempts + 1 WHERE id = @id;
 UPDATE login_codes SET used_at = @now::timestamptz WHERE id = @id;
 
 -- name: EnsureUser :exec
-INSERT INTO users (phone, locale) VALUES (@phone, @locale) ON CONFLICT (phone) DO NOTHING;
+INSERT INTO users (phone, locale) VALUES (@phone::text, @locale) ON CONFLICT (phone) DO NOTHING;
+
+-- name: EnsureUserByEmail :exec
+INSERT INTO users (email, locale) VALUES (@email::text, @locale) ON CONFLICT (email) DO NOTHING;
 
 -- name: UserByPhone :one
-SELECT id, phone, name, locale FROM users WHERE phone = @phone;
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE phone = @phone::text;
+
+-- name: UserByEmail :one
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE email = @email::text;
+
+-- name: EmailKnown :one
+-- May a sign-in code go to this address? Only to a user's own.
+SELECT EXISTS (SELECT 1 FROM users WHERE email = @email::text);
 
 -- name: UserByID :one
-SELECT id, phone, name, locale FROM users WHERE id = @id;
+SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale
+FROM users WHERE id = @id;
+
+-- name: SetUserName :exec
+-- System code only: megajob_app cannot change users.
+UPDATE users SET name = @name WHERE id = @id;
+
+-- name: RenameCrewMember :execrows
+-- The person's entry in their crews follows their name, unless the crew
+-- calls them otherwise.
+UPDATE provider_members SET display_name = @name
+WHERE user_id = @user_id AND (display_name = '' OR display_name = @old::text);
+
+-- name: RenameCrew :execrows
+-- A crew led by the person and named after them (or not at all) follows too;
+-- a firm with its own name keeps it.
+UPDATE providers p SET legal_name = @name
+WHERE (p.legal_name = '' OR p.legal_name = @old::text)
+  AND p.id IN (SELECT pm.provider_id FROM provider_members pm WHERE pm.user_id = @user_id AND pm.is_lead);
 
 -- name: UserRoles :many
 SELECT role FROM user_roles WHERE user_id = @user_id ORDER BY role;

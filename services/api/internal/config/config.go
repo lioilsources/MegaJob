@@ -5,8 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/smtp"
 	"os"
+	"strings"
+	"time"
 
+	"github.com/lioilsources/ol1n_platform_kit/notify"
 	"github.com/lioilsources/ol1n_platform_kit/storage"
 )
 
@@ -16,11 +21,22 @@ type Config struct {
 	MigrateDatabaseURL string // schema owner; defaults to DatabaseURL
 	HTTPAddr           string
 	Version            string
-	// SMTPAddr (host:port, e.g. Mailpit) receives SMS as e-mail until a real
-	// SMS gateway is chosen; empty means SMS are not delivered: the log
-	// names the recipient and the template, never the text.
+	// SMTPAddr (host:port) is the relay of sign-in codes and invitations
+	// sent by e-mail. Empty means nothing is delivered: the log names the
+	// masked recipient and the template, never the text.
 	SMTPAddr string
 	SMTPFrom string
+	// SMTPUser and SMTPPassword sign in to the relay (PLAIN, only over
+	// TLS). SMTPTLS is "starttls" (required), "implicit" (SMTPS, port 465)
+	// or "none" (Mailpit in development); empty means starttls when a user
+	// is set, none otherwise.
+	SMTPUser, SMTPPassword, SMTPTLS string
+	// SMSViaSMTP sends SMS as e-mail to the relay (Mailpit in development
+	// shows them). There is no SMS gateway: without it SMS are only logged.
+	SMSViaSMTP bool
+	// SignupEmails ("a@x,b@y") may sign in by e-mail without an invitation:
+	// the first coordinators.
+	SignupEmails string
 	// PublicURL is the base of links sent by SMS (invitations).
 	PublicURL string
 	// S3 keeps the photos (SeaweedFS on the NAS, any S3 compatible store).
@@ -44,6 +60,11 @@ func Load() (Config, error) {
 		Version:            os.Getenv("VERSION"),
 		SMTPAddr:           os.Getenv("SMTP_ADDR"),
 		SMTPFrom:           os.Getenv("SMTP_FROM"),
+		SMTPUser:           os.Getenv("SMTP_USER"),
+		SMTPPassword:       os.Getenv("SMTP_PASSWORD"),
+		SMTPTLS:            os.Getenv("SMTP_TLS"),
+		SMSViaSMTP:         os.Getenv("SMS_VIA_SMTP") == "true",
+		SignupEmails:       os.Getenv("SIGNUP_EMAILS"),
 		PublicURL:          os.Getenv("PUBLIC_URL"),
 		S3Endpoint:         os.Getenv("S3_ENDPOINT"),
 		S3AccessKey:        os.Getenv("S3_ACCESS_KEY"),
@@ -81,7 +102,58 @@ func Load() (Config, error) {
 	if c.Version == "" {
 		c.Version = "dev"
 	}
+	if c.SMTPTLS == "" {
+		c.SMTPTLS = "none"
+		if c.SMTPUser != "" {
+			c.SMTPTLS = "starttls"
+		}
+	}
+	switch c.SMTPTLS {
+	case "starttls", "implicit":
+	case "none":
+		if c.SMTPUser != "" {
+			return c, errors.New("SMTP_TLS=none with SMTP_USER: the password would travel unencrypted")
+		}
+	default:
+		return c, errors.New("SMTP_TLS must be starttls, implicit or none")
+	}
 	return c, nil
+}
+
+// Sender delivers messages: e-mail through the SMTP relay, SMS nowhere
+// (there is no gateway) unless development asks for them as e-mail. What
+// is not delivered is logged without its text.
+func (c Config) Sender(log *slog.Logger) notify.Sender {
+	undelivered := notify.Log{L: log}
+	r := notify.Router{Email: undelivered, SMS: undelivered}
+	if c.SMTPAddr == "" {
+		log.Warn("SMTP_ADDR is empty: sign-in codes and invitations by e-mail are not delivered")
+		return r
+	}
+	relay := &notify.SMTP{Addr: c.SMTPAddr, From: c.SMTPFrom, IDDomain: mailDomain(c.SMTPFrom),
+		RequireTLS: c.SMTPTLS == "starttls", ImplicitTLS: c.SMTPTLS == "implicit",
+		// Sent inside the request: short and tried twice.
+		Timeout: 5 * time.Second, Attempts: 2}
+	if c.SMTPUser != "" {
+		host, _, _ := net.SplitHostPort(c.SMTPAddr)
+		relay.Auth = smtp.PlainAuth("", c.SMTPUser, c.SMTPPassword, host)
+	}
+	r.Email = relay
+	if c.SMSViaSMTP {
+		r.SMS = notify.SMSViaEmail{Email: relay}
+	}
+	log.Info("e-mail relay configured", "tls", c.SMTPTLS, "auth", c.SMTPUser != "", "sms_as_email", c.SMSViaSMTP)
+	return r
+}
+
+// mailDomain is the domain of the sender, for Message-ID; empty for an
+// address without one.
+func mailDomain(from string) string {
+	from = strings.Trim(from[strings.LastIndex(from, "<")+1:], "<> ")
+	if i := strings.LastIndex(from, "@"); i >= 0 {
+		return from[i+1:]
+	}
+	return ""
 }
 
 // Blob opens the object store of photos and voice notes; without

@@ -35,7 +35,7 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 		}
 	}
 	const path = event.url.pathname;
-	const isPrivate = path === '/' || path.startsWith('/w') || path.startsWith('/projects');
+	const isPrivate = path === '/' || path === '/me' || path.startsWith('/w') || path.startsWith('/projects');
 	if (isPrivate && !event.locals.me) {
 		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
 	}

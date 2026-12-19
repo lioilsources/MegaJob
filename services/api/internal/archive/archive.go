@@ -61,7 +61,7 @@ func (s *Service) Audit(ctx context.Context, userID, orgID uuid.UUID, entityID *
 		if !managers(r.Role) {
 			return apperr.New(http.StatusForbidden, "forbidden")
 		}
-		rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, a.actor_id, coalesce(nullif(u.name, ''), u.phone, ''),
+		rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, a.actor_id, coalesce(nullif(u.name, ''), u.phone, u.email, ''),
 				a.entity, a.entity_id, a.action, a.diff
 			FROM audit_events a LEFT JOIN users u ON u.id = a.actor_id
 			WHERE a.org_id = $1 AND ($2::uuid IS NULL OR a.entity_id = $2)
@@ -91,13 +91,13 @@ func (s *Service) Audit(ctx context.Context, userID, orgID uuid.UUID, entityID *
 // workspace ($1). Invite tokens stay out.
 var tables = []struct{ name, sql string }{
 	{"workspace", `SELECT to_jsonb(o) FROM organizations o WHERE o.id = $1`},
-	{"members", `SELECT jsonb_build_object('user_id', m.user_id, 'role', m.role, 'name', u.name, 'phone', u.phone)
+	{"members", `SELECT jsonb_build_object('user_id', m.user_id, 'role', m.role, 'name', u.name, 'phone', u.phone, 'email', u.email)
 		FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 ORDER BY m.user_id`},
 	{"network", `SELECT to_jsonb(wp) FROM workspace_providers wp WHERE wp.org_id = $1 ORDER BY wp.provider_id`},
 	{"invites", `SELECT to_jsonb(i) - 'token_hash' FROM invites i WHERE i.org_id = $1 ORDER BY i.created_at, i.id`},
 	{"sites", `SELECT to_jsonb(t) FROM sites t WHERE t.org_id = $1 ORDER BY t.id`},
 	{"projects", `SELECT to_jsonb(t) FROM projects t WHERE t.org_id = $1 ORDER BY t.id`},
-	{"contacts", `SELECT to_jsonb(c) || jsonb_build_object('name', u.name, 'phone', u.phone)
+	{"contacts", `SELECT to_jsonb(c) || jsonb_build_object('name', u.name, 'phone', u.phone, 'email', u.email)
 		FROM project_contacts c JOIN projects p ON p.id = c.project_id JOIN users u ON u.id = c.user_id
 		WHERE p.org_id = $1 ORDER BY c.project_id, c.user_id`},
 	{"outline", `SELECT to_jsonb(t) FROM project_nodes t WHERE t.org_id = $1 ORDER BY t.project_id, t.id`},

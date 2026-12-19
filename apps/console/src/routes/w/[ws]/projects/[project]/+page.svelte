@@ -293,6 +293,8 @@
 				<input type="hidden" name="key" value={k} />
 				<h4 class="font-semibold">{m.contact_invite()}</h4>
 				<input class="input w-full" name="phone" inputmode="tel" required placeholder={m.phone()} />
+				<input class="input w-full" name="name" maxlength="100" autocomplete="off" placeholder={m.person_name()} />
+				<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 				<select class="input w-full" name="role">
 					{#each CONTACT_ROLES as r (r)}<option value={r}>{contactRoleLabel(r)}</option>{/each}
 				</select>

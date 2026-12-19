@@ -22,8 +22,8 @@ gh variable set API_URL --repo lioilsources/MegaJob --body "https://<adresa API>
 2. **App Store Connect:** nová appka, bundle `com.ol1n.megajob`, název MegaJob, SKU `megajob`.
    Privacy Policy URL `https://lioilsources.github.io/MegaJob/privacy.html`, Support URL
    `https://lioilsources.github.io/MegaJob/support.html`, Marketing URL `https://olin.now/megajob`.
-   TestFlight: interní skupina testerů. Pro externí testery vyplň přihlašovací údaje pro recenzi (testovací
-   telefon a kód), protože appka je jen na pozvání.
+   TestFlight: interní skupina testerů. Pro externí testery vyplň přihlašovací údaje pro recenzi, viz
+   Demo účet pro Beta App Review.
 3. **Android:** upload keystore do `Distribution/Android/MegaJob/upload-keystore.jks`.
 4. **Firebase:** Android appka `com.ol1n.megajob` v druhém projektu pro distribuci (první je plný),
    skupina testerů `alfa`. Jméno skupiny je malými písmeny: s `Alfa` se build nahraje, ale testerům nepřijde e-mail.
@@ -41,6 +41,41 @@ Před tagem: `distctl doctor megajob --path <čistý checkout main>`. Bez `--pat
 
 Stav 18. 12. 2026: iOS build 0.1.0 je v TestFlightu (ruční spuštění workflow 10. a 18. 12.). Android build
 k testerům ještě nešel: chybí Firebase appka z kroku 4 a secret `FIREBASE_ANDROID_APP_ID`. Tag zatím žádný.
+
+## Demo účet pro Beta App Review
+Lidé z pilotu nejsou v našem vývojářském účtu, proto dostanou appku přes **externí skupinu TestFlightu**.
+První build pro externí skupinu čeká na Beta App Review (obvykle den, počítej s několika). Skupinu a odeslání
+do recenze nastavuje Distribution; tady je, co musí recenzent dostat, aby se do appky vůbec dostal.
+
+Appka je jen na pozvání a přihlašuje se telefonem a kódem z SMS. Recenzent SMS nedostane, proto má
+**testovací číslo s pevným kódem** z `TEST_LOGINS` na serveru (`docs/deploy.md`, Testovací čísla).
+Číslo ani kód do repa nepatří: žijí v `.env` na NAS a v App Store Connect.
+
+1. **Účet:** 2. číslo z `TEST_LOGINS`, v demu obkladač Petr Novák (`docs/demo.md`). Má nabídky, potvrzené
+   i hotové šichty, takže recenzent vidí Dnes, Kalendář, detail šichty i Já. Vyhraď ho recenzi a nedávej
+   ho nikomu z pilotu; ostrá data na něm nejsou.
+2. **Data:** před odesláním buildu do recenze pusť `docker compose run --rm api demo` a opakuj ho, dokud
+   recenze běží, aspoň jednou týdně: šichty dema sahají osm pracovních dnů dopředu, potom je Dnes prázdné.
+3. **App Store Connect → TestFlight → Test Information → Beta App Review Information:** zaškrtni
+   Sign-in required. Do User Name napiš testovací číslo v mezinárodním tvaru, do Password jeho šestimístný kód.
+   Kontakt: `business@olin.now`.
+4. **Review Notes** (anglicky, zkopíruj a nech beze změny):
+
+   ```
+   MegaJob is invitation-only: a renovation coordinator invites craftsmen and customers by phone number.
+   There is no sign-up screen. To sign in, enter the phone number from the User Name field, tap "Send code"
+   and enter the 6-digit code from the Password field. No SMS is sent to this demo number;
+   the code is fixed. The account is a craftsman in a made-up bathroom renovation with offered, confirmed
+   and finished shifts. Location is read only when the craftsman taps "I'm on site" or "Leaving" on a shift, the
+   coordinates are checked against the site radius and are not stored. Camera and microphone are used only
+   for diary photos and voice notes of a shift. Arrival at the demo site cannot be verified from your
+   location; the app then says the arrival is outside the site, which is the expected result.
+   ```
+5. **What to Test** (cs i en): přihlášení, Beru/Nemůžu u nabídky, Jsem na místě a fotky u dnešní šichty, Já → Vaše jméno.
+6. Když recenzent napíše, že se nepřihlásil: ověř v logu API po startu řádek `test logins enabled`
+   a že `demo` proběhlo; kód v logu není a být nemá.
+
+Do App Store (ostré vydání) platí tentýž účet v App Review Information; to je až po „vydej do obchodu“.
 
 ## Stránky
 `docs/index.html`, `privacy.html`, `support.html` jdou na GitHub Pages z `main /docs`

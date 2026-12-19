@@ -120,11 +120,17 @@ func (s *Server) RequestOtp(ctx context.Context, req gen.RequestOtpRequestObject
 	if p := checkKey(req.Params.IdempotencyKey); p != nil {
 		return gen.RequestOtpdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
 	}
-	out, err := s.Auth.RequestCode(ctx, req.Params.IdempotencyKey, req.Body.Phone, locale(req.Body.Locale))
+	to, code := auth.ParseAddress(str(req.Body.Phone), str(req.Body.Email))
+	if code != "" {
+		p := problem(http.StatusBadRequest, code, "")
+		return gen.RequestOtpdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	out, err := s.Auth.RequestCode(ctx, req.Params.IdempotencyKey, to, locale(req.Body.Locale))
 	if p := s.problem(err); p != nil {
 		return gen.RequestOtpdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
 	}
-	return gen.RequestOtp202JSONResponse{Phone: out.Phone, ExpiresIn: out.ExpiresIn, ResendAfter: out.ResendAfter}, nil
+	return gen.RequestOtp202JSONResponse{Phone: ptrIf(out.Phone), Email: ptrIf(out.Email), ExpiresIn: out.ExpiresIn,
+		ResendAfter: out.ResendAfter}, nil
 }
 
 // VerifyOtp implements POST /v1/auth/otp/verify.
@@ -142,7 +148,11 @@ func (s *Server) VerifyOtp(ctx context.Context, req gen.VerifyOtpRequestObject) 
 	if b.Client != gen.Web && b.Client != gen.Mobile {
 		return fail(problem(http.StatusBadRequest, "bad_request", "client must be web or mobile"))
 	}
-	sess, err := s.Auth.Verify(ctx, req.Params.IdempotencyKey, auth.VerifyInput{Phone: b.Phone, Code: b.Code,
+	to, code := auth.ParseAddress(str(b.Phone), str(b.Email))
+	if code != "" {
+		return fail(problem(http.StatusBadRequest, code, ""))
+	}
+	sess, err := s.Auth.Verify(ctx, req.Params.IdempotencyKey, auth.VerifyInput{To: to, Code: b.Code,
 		Client: string(b.Client), Locale: locale(b.Locale)})
 	if p := s.problem(err); p != nil {
 		return fail(p)
@@ -169,6 +179,25 @@ func (s *Server) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMe
 }
 
 var unauthenticated = problem(http.StatusUnauthorized, "unauthenticated", "")
+
+// UpdateMe implements PATCH /v1/me.
+func (s *Server) UpdateMe(ctx context.Context, req gen.UpdateMeRequestObject) (gen.UpdateMeResponseObject, error) {
+	fail := func(p *gen.Problem) (gen.UpdateMeResponseObject, error) {
+		return gen.UpdateMedefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	uid, pr := writer(ctx, req.Params.IdempotencyKey)
+	if pr != nil {
+		return fail(pr)
+	}
+	if pr := s.problem(s.Auth.SetName(ctx, uid, req.Params.IdempotencyKey, req.Body.Name)); pr != nil {
+		return fail(pr)
+	}
+	me, err := s.Auth.Me(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	return gen.UpdateMe200JSONResponse(toMe(me)), nil
+}
 
 // ListWorkspaces implements GET /v1/workspaces.
 func (s *Server) ListWorkspaces(ctx context.Context, _ gen.ListWorkspacesRequestObject) (gen.ListWorkspacesResponseObject, error) {
@@ -240,6 +269,9 @@ func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestOb
 	}
 	b := req.Body
 	in := workspaces.InviteInput{Kind: string(b.Kind), Phone: b.Phone, Locale: locale(b.Locale)}
+	if b.Name != nil {
+		in.Name = *b.Name
+	}
 	if b.MemberRole != nil {
 		in.MemberRole = string(*b.MemberRole)
 	}
@@ -314,6 +346,9 @@ func toWorkspace(w workspaces.Workspace) gen.WorkspaceRole {
 func toInvite(i workspaces.Invite) gen.Invite {
 	out := gen.Invite{Id: i.ID, Kind: gen.InviteKind(i.Kind), Phone: i.Phone, CreatedAt: i.CreatedAt,
 		ExpiresAt: i.ExpiresAt, AcceptedAt: i.AcceptedAt, ProjectId: i.ProjectID}
+	if i.Name != "" {
+		out.Name = &i.Name
+	}
 	if i.MemberRole != nil {
 		r := gen.MemberRole(*i.MemberRole)
 		out.MemberRole = &r
@@ -326,7 +361,7 @@ func toInvite(i workspaces.Invite) gen.Invite {
 }
 
 func toMe(m auth.Me) gen.Me {
-	out := gen.Me{Id: m.ID, Phone: m.Phone, Name: m.Name, Locale: gen.Locale(m.Locale),
+	out := gen.Me{Id: m.ID, Phone: m.Phone, Email: ptrIf(m.Email), Name: m.Name, Locale: gen.Locale(m.Locale),
 		Roles: make([]gen.MeRoles, 0, len(m.Roles)), Workspaces: make([]gen.WorkspaceRole, 0, len(m.Workspaces))}
 	for _, r := range m.Roles {
 		out.Roles = append(out.Roles, gen.MeRoles(r))
@@ -335,6 +370,14 @@ func toMe(m auth.Me) gen.Me {
 		out.Workspaces = append(out.Workspaces, gen.WorkspaceRole{Id: w.ID, Name: w.Name, Role: gen.WorkspaceRoleRole(w.Role)})
 	}
 	return out
+}
+
+// ptrIf is nil for an empty string: optional fields stay out of the answer.
+func ptrIf(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // problem maps expected service errors; others are logged as internal.
