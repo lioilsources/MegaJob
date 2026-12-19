@@ -355,6 +355,12 @@ abstract class AppLocalizations {
   /// **'Odhlásit'**
   String get signOut;
 
+  /// No description provided for @rateApp.
+  ///
+  /// In cs, this message translates to:
+  /// **'Ohodnotit appku'**
+  String get rateApp;
+
   /// No description provided for @errOffline.
   ///
   /// In cs, this message translates to:

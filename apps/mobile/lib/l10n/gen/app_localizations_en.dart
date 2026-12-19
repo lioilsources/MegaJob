@@ -160,6 +160,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get rateApp => 'Rate the app';
+
+  @override
   String get errOffline => 'No connection. Try again.';
 
   @override

@@ -4,6 +4,7 @@ import 'package:megajob_api/api.dart' as api;
 
 import '../l10n/gen/app_localizations.dart';
 import 'labels.dart';
+import 'rating.dart';
 import 'repository.dart';
 import 'session.dart';
 
@@ -119,6 +120,12 @@ class PrivacyScreen extends ConsumerWidget {
             ref.invalidate(privacyProvider);
           },
         ),
+      ),
+      ListTile(
+        key: const Key('rate-app'),
+        leading: const Icon(Icons.star_outline),
+        title: Text(t.rateApp),
+        onTap: () => ref.read(ratingProvider).openStorePage(),
       ),
       const SizedBox(height: 32),
       OutlinedButton(

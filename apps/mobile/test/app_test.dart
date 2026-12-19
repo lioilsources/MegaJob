@@ -10,6 +10,7 @@ import 'package:megajob/src/coordinator.dart';
 import 'package:megajob/src/customer.dart';
 import 'package:megajob/src/locator.dart';
 import 'package:megajob/src/outbox.dart';
+import 'package:megajob/src/rating.dart';
 import 'package:megajob/src/recorder.dart';
 import 'package:megajob/src/repository.dart';
 import 'package:megajob/src/session.dart';
@@ -367,6 +368,17 @@ class FakeRecorder implements Recorder {
 /// The phone's clock in tests: the morning of the shift day (3 Dec 2026).
 DateTime clock = DateTime(2026, 12, 3, 8);
 
+/// Records what the app reports to ol1n_liveops.
+class FakeRating implements Rating {
+  final calls = <String>[];
+
+  @override
+  void success(String action) => calls.add('success $action');
+
+  @override
+  Future<void> openStorePage() async => calls.add('store');
+}
+
 Future<FakeRepo> pumpApp(WidgetTester tester,
     {String? token,
     List<api.CraftShift>? shifts,
@@ -374,7 +386,8 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
     FakeLocator? locator,
     Camera? camera,
     FakeCustomerRepo? customer,
-    FakeCoordinatorRepo? coordinator}) async {
+    FakeCoordinatorRepo? coordinator,
+    FakeRating? rating}) async {
   final repo = FakeRepo(shifts ?? []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -390,6 +403,7 @@ Future<FakeRepo> pumpApp(WidgetTester tester,
       coordinatorRepositoryProvider.overrideWithValue(coordinator ?? FakeCoordinatorRepo()),
       boardRefreshProvider.overrideWithValue(null),
       clockProvider.overrideWithValue(() => clock),
+      ratingProvider.overrideWithValue(rating ?? FakeRating()),
     ],
     child: const MegaJobApp(locale: Locale('cs')),
   ));
@@ -758,6 +772,36 @@ void main() {
   testWidgets('No board for someone who coordinates nothing', (tester) async {
     await pumpApp(tester, token: 't');
     expect(find.text('Nástěnka'), findsNothing);
+  });
+  testWidgets('Rating: a saved departure is the success checkpoint, arrival is not', (tester) async {
+    clock = DateTime(2026, 12, 3, 8);
+    final rating = FakeRating();
+    await pumpApp(tester, token: 't', shifts: [shift('a', 'Studio A', api.ShiftStatus.firm)], rating: rating);
+    await tester.tap(find.textContaining('Obklady a'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('check-in')));
+    await tester.pumpAndSettle();
+    expect(rating.calls, isEmpty);
+    clock = DateTime(2026, 12, 3, 15, 10);
+    await tester.tap(find.byKey(const Key('check-out')));
+    await tester.pumpAndSettle();
+    expect(rating.calls, ['success shift_checked_out']);
+  });
+
+  testWidgets('Rating: the row in Já opens the store page, never the dialog', (tester) async {
+    final rating = FakeRating();
+    await pumpApp(tester, token: 't', rating: rating);
+    await tester.tap(find.text('Já'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ohodnotit appku'));
+    await tester.tap(find.text('Ohodnotit appku'));
+    await tester.pumpAndSettle();
+    expect(rating.calls, ['store']);
+  });
+
+  test('kAppVersion matches pubspec.yaml', () {
+    final line = File('pubspec.yaml').readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
+    expect(line.split(':').last.trim().split('+').first, kAppVersion);
   });
 }
 

@@ -160,6 +160,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signOut => 'Вийти';
 
   @override
+  String get rateApp => 'Оцінити застосунок';
+
+  @override
   String get errOffline => 'Немає з\'єднання. Спробуйте ще раз.';
 
   @override
