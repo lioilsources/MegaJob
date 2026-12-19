@@ -29,6 +29,9 @@ services:
     image: postgis/postgis:17-3.5
     container_name: megajob-db
     restart: unless-stopped
+    # An init process reaps what the health check leaves behind: an orphaned
+    # pg_isready under Postgres as PID 1 made the server exit with code 2.
+    init: true
     mem_limit: 512m
     logging: *logging
     environment:
@@ -43,7 +46,7 @@ services:
       # then restarts, so a socket check let migrate start too early.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U megajob -d megajob"]
       interval: 10s
-      timeout: 5s
+      timeout: 10s
       retries: 10
 
   # Photos and voice notes (S3). The bucket is created by the api.
