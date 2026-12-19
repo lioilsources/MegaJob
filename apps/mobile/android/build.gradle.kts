@@ -19,6 +19,15 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// The lint bundled with AGP 9.3 crashes on image_picker_android (NoSuchMethodError
+// in JavaDocParser) during lintVitalAnalyzeRelease and fails the release bundle.
+// Plugin sources are not ours to lint; the app module keeps its lintVital checks.
+subprojects {
+    if (name != "app") {
+        tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
