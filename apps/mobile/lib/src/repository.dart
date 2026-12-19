@@ -47,6 +47,10 @@ abstract class CraftRepository {
   Future<api.Privacy> privacy();
   Future<api.Privacy> setBusyVisible(bool visible);
 
+  /// The signed-in person; their name is what others see.
+  Future<api.Me> me();
+  Future<api.Me> setName(String name);
+
   /// Sends one queued capture; [key] was made when it was captured.
   Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture);
 
@@ -122,6 +126,12 @@ class ApiCraftRepository implements CraftRepository {
   @override
   Future<api.Privacy> setBusyVisible(bool visible) => _call(
       () => api.CraftsmanApi(client).updatePrivacy(_key, api.PrivacyPatch(busyVisibleToMyCoordinators: visible)));
+
+  @override
+  Future<api.Me> me() => _call(() => api.AuthApi(client).getMe());
+
+  @override
+  Future<api.Me> setName(String name) => _call(() => api.AuthApi(client).updateMe(_key, api.MePatch(name: name)));
 
   @override
   Future<api.PresenceEvent> presence(String shiftId, String key, api.PresenceCapture capture) =>

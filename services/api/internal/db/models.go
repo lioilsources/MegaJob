@@ -50,6 +50,7 @@ type Invite struct {
 	ExpiresAt   time.Time
 	AcceptedAt  *time.Time
 	AcceptedBy  *uuid.UUID
+	Name        string
 }
 
 type LoginCode struct {

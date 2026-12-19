@@ -147,5 +147,9 @@
   "alertMediaMatch": "{member}: a photo matches one of another shift",
   "alertShiftReleased": "{member} released the shift",
   "alertShiftDeclined": "{member} declined the shift",
-  "markRead": "Mark as read"
+  "markRead": "Mark as read",
+  "myName": "Your name",
+  "myNameNote": "Coordinators and customers see it instead of your number.",
+  "nameSaved": "Name saved.",
+  "errInvalidName": "The name is empty or too long."
 }

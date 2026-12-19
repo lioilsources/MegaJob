@@ -232,6 +232,8 @@ class ApiClient {
           return MarkNotificationsReadRequest.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'MePatch':
+          return MePatch.fromJson(value);
         case 'Media':
           return Media.fromJson(value);
         case 'MediaKind':

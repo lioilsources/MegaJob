@@ -481,4 +481,17 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get markRead => 'Позначити як прочитане';
+
+  @override
+  String get myName => 'Ваше ім\'я';
+
+  @override
+  String get myNameNote =>
+      'Його бачать координатор і замовник замість вашого номера.';
+
+  @override
+  String get nameSaved => 'Ім\'я збережено.';
+
+  @override
+  String get errInvalidName => 'Ім\'я порожнє або задовге.';
 }

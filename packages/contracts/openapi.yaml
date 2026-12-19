@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.16.0
+  version: 0.17.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -90,6 +90,34 @@ paths:
       responses:
         "200":
           description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateMe
+      summary: Change the caller's own name
+      description: |
+        The name is what coordinators, crews and customers see instead of
+        the phone number. A craftsman's own entry in the networks follows
+        it (a crew named otherwise keeps its name). Audited as user.name;
+        the audit holds no name.
+      tags: [auth]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MePatch"
+      responses:
+        "200":
+          description: The caller with the new name.
           content:
             application/json:
               schema:
@@ -1635,6 +1663,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WorkspaceRole"
+    MePatch:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/PersonName"
+    PersonName:
+      type: string
+      description: A person's name as others see it. Surrounding spaces are dropped.
+      minLength: 1
+      maxLength: 100
+      example: Petr Novák
     WorkspaceRole:
       type: object
       required: [id, name, role]
@@ -1671,6 +1711,13 @@ components:
         phone:
           type: string
           maxLength: 32
+        name:
+          type: string
+          maxLength: 100
+          description: |
+            Name of the invited person. On accepting it becomes the
+            person's name unless they already have one; they can change it
+            (PATCH /v1/me).
         member_role:
           $ref: "#/components/schemas/MemberRole"
         project_id:
@@ -1698,6 +1745,9 @@ components:
           $ref: "#/components/schemas/MemberRole"
         phone:
           type: string
+        name:
+          type: string
+          description: Name the coordinator gave the invited person; missing when none.
         project_id:
           type: string
           format: uuid
@@ -2018,6 +2068,10 @@ components:
         phone:
           type: string
           maxLength: 32
+        name:
+          type: string
+          maxLength: 100
+          description: Name of the invited contact, see InviteCreate.
         role:
           $ref: "#/components/schemas/ContactRole"
         locale:

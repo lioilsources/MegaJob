@@ -65,6 +65,7 @@ part 'model/invite_preview.dart';
 part 'model/locale.dart';
 part 'model/mark_notifications_read_request.dart';
 part 'model/me.dart';
+part 'model/me_patch.dart';
 part 'model/media.dart';
 part 'model/media_kind.dart';
 part 'model/media_match.dart';

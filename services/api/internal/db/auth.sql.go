@@ -266,6 +266,49 @@ func (q *Queries) PutIdempotency(ctx context.Context, arg PutIdempotencyParams) 
 	return err
 }
 
+const renameCrew = `-- name: RenameCrew :execrows
+UPDATE providers p SET legal_name = $1
+WHERE (p.legal_name = '' OR p.legal_name = $2::text)
+  AND p.id IN (SELECT pm.provider_id FROM provider_members pm WHERE pm.user_id = $3 AND pm.is_lead)
+`
+
+type RenameCrewParams struct {
+	Name   string
+	Old    string
+	UserID uuid.UUID
+}
+
+// A crew led by the person and named after them (or not at all) follows too;
+// a firm with its own name keeps it.
+func (q *Queries) RenameCrew(ctx context.Context, arg RenameCrewParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameCrew, arg.Name, arg.Old, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const renameCrewMember = `-- name: RenameCrewMember :execrows
+UPDATE provider_members SET display_name = $1
+WHERE user_id = $2 AND (display_name = '' OR display_name = $3::text)
+`
+
+type RenameCrewMemberParams struct {
+	Name   string
+	UserID uuid.UUID
+	Old    string
+}
+
+// The person's entry in their crews follows their name, unless the crew
+// calls them otherwise.
+func (q *Queries) RenameCrewMember(ctx context.Context, arg RenameCrewMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameCrewMember, arg.Name, arg.UserID, arg.Old)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const rotateSessionToken = `-- name: RotateSessionToken :one
 UPDATE sessions SET token_hash = $1, last_seen_at = $2, expires_at = $3
 WHERE id = $4 AND revoked_at IS NULL AND expires_at > $2
@@ -294,6 +337,21 @@ func (q *Queries) RotateSessionToken(ctx context.Context, arg RotateSessionToken
 	var i RotateSessionTokenRow
 	err := row.Scan(&i.UserID, &i.ExpiresAt)
 	return i, err
+}
+
+const setUserName = `-- name: SetUserName :exec
+UPDATE users SET name = $1 WHERE id = $2
+`
+
+type SetUserNameParams struct {
+	Name string
+	ID   uuid.UUID
+}
+
+// System code only: megajob_app cannot change users.
+func (q *Queries) SetUserName(ctx context.Context, arg SetUserNameParams) error {
+	_, err := q.db.Exec(ctx, setUserName, arg.Name, arg.ID)
+	return err
 }
 
 const touchSession = `-- name: TouchSession :exec

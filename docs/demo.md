@@ -114,7 +114,8 @@ Co po demu: rozhovor a první ostrá zakázka jsou v `docs/pilot-runbook.md`.
 
 - **SMS brána není.** Přihlášení jen čísly z `TEST_LOGINS`, pozvánky předává koordinátor odkazem z konzole.
 - **Push notifikace nejsou.** Oznámení jsou v appce v části Oznámení; telefon sám neupozorní.
-- **Jména** lidem zapsal příkaz `demo`. V ostrém prostoru jméno zatím zadat nejde: konzole ukáže telefonní číslo.
+- **Jména** lidem zapsal příkaz `demo`. V ostrém prostoru jméno napíše koordinátor do pozvánky a každý si ho
+  změní sám: v appce Já → Vaše jméno, v konzoli klepnutím na své jméno nebo číslo vpravo nahoře.
 - **Hlasové poznámky** v demu nejsou. Nahrát ji jde naživo v Zápisu; přepis je na NAS vypnutý.
 - **Ověřený příchod naživo:** založ v konzoli **Místa** → Nové místo na adrese, kde sedíte, a nabídni šichtu
   na zakázce na tomto místě. Příchod pak vyjde „Příchod ověřen“.

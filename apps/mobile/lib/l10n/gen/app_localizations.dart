@@ -882,6 +882,30 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Označit jako přečtené'**
   String get markRead;
+
+  /// No description provided for @myName.
+  ///
+  /// In cs, this message translates to:
+  /// **'Vaše jméno'**
+  String get myName;
+
+  /// No description provided for @myNameNote.
+  ///
+  /// In cs, this message translates to:
+  /// **'Uvidí ho koordinátor a zákazník místo vašeho čísla.'**
+  String get myNameNote;
+
+  /// No description provided for @nameSaved.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jméno je uložené.'**
+  String get nameSaved;
+
+  /// No description provided for @errInvalidName.
+  ///
+  /// In cs, this message translates to:
+  /// **'Jméno je prázdné nebo moc dlouhé.'**
+  String get errInvalidName;
 }
 
 class _AppLocalizationsDelegate

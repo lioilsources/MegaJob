@@ -80,7 +80,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change the caller's own name
+         * @description The name is what coordinators, crews and customers see instead of
+         *     the phone number. A craftsman's own entry in the networks follows
+         *     it (a crew named otherwise keeps its name). Audited as user.name;
+         *     the audit holds no name.
+         */
+        patch: operations["updateMe"];
         trace?: never;
     };
     "/v1/workspaces": {
@@ -1114,6 +1121,14 @@ export interface components {
             roles: "admin"[];
             workspaces: components["schemas"]["WorkspaceRole"][];
         };
+        MePatch: {
+            name: components["schemas"]["PersonName"];
+        };
+        /**
+         * @description A person's name as others see it. Surrounding spaces are dropped.
+         * @example Petr Novák
+         */
+        PersonName: string;
         WorkspaceRole: {
             /** Format: uuid */
             id: string;
@@ -1134,6 +1149,12 @@ export interface components {
         InviteCreate: {
             kind: components["schemas"]["InviteKind"];
             phone: string;
+            /**
+             * @description Name of the invited person. On accepting it becomes the
+             *     person's name unless they already have one; they can change it
+             *     (PATCH /v1/me).
+             */
+            name?: string;
             member_role?: components["schemas"]["MemberRole"];
             /**
              * Format: uuid
@@ -1154,6 +1175,8 @@ export interface components {
             kind: components["schemas"]["InviteKind"];
             member_role?: components["schemas"]["MemberRole"];
             phone: string;
+            /** @description Name the coordinator gave the invited person; missing when none. */
+            name?: string;
             /** Format: uuid */
             project_id?: string;
             contact_role?: components["schemas"]["ContactRole"];
@@ -1334,6 +1357,8 @@ export interface components {
         };
         ContactInvite: {
             phone: string;
+            /** @description Name of the invited contact, see InviteCreate. */
+            name?: string;
             role: components["schemas"]["ContactRole"];
             locale?: components["schemas"]["Locale"];
         };
@@ -1979,6 +2004,34 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The caller. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMe: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key (e.g. a UUID); retries of one write reuse it. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MePatch"];
+            };
+        };
+        responses: {
+            /** @description The caller with the new name. */
             200: {
                 headers: {
                     [name: string]: unknown;

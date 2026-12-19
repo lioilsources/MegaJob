@@ -478,4 +478,17 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get markRead => 'Označit jako přečtené';
+
+  @override
+  String get myName => 'Vaše jméno';
+
+  @override
+  String get myNameNote =>
+      'Uvidí ho koordinátor a zákazník místo vašeho čísla.';
+
+  @override
+  String get nameSaved => 'Jméno je uložené.';
+
+  @override
+  String get errInvalidName => 'Jméno je prázdné nebo moc dlouhé.';
 }

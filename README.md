@@ -46,7 +46,6 @@ Co do pilotu chybí:
 - **SMS brána.** Zprávy se nedoručují a jejich text není ani v logu API. Přihlásí se jen čísla zapsaná v `TEST_LOGINS` na serveru; odkaz pozvánky si koordinátor zkopíruje v konzoli a pošle sám.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
 - **Kopie záloh mimo NAS.** Noční záloha leží na stejném stroji jako data.
-- **Jména lidí.** Zadat je zatím nejde, konzole ukazuje telefonní čísla (demo si jména zapisuje samo).
 - **Appka pro lidi z pilotu.** Interní skupina TestFlightu je jen pro náš účet; chybí externí skupina a Android build.
 
 ## Spuštění
