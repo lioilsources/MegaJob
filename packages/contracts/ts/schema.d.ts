@@ -31,11 +31,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send a one-time sign-in code by SMS
-         * @description Does not reveal whether the phone number has an account; the account
-         *     is created on the first successful verification. A repeated request
-         *     with the same Idempotency-Key returns the first answer and sends no
-         *     second SMS.
+         * Send a one-time sign-in code to a phone (SMS) or to an e-mail address
+         * @description Give exactly one of phone and email. The answer does not reveal
+         *     whether the address has an account. A phone's account is created on
+         *     the first successful verification. An e-mail address gets a code
+         *     only if it already belongs to a user, was invited, or the server
+         *     lists it for sign-up; any other address gets the same answer and no
+         *     message. A repeated request with the same Idempotency-Key returns
+         *     the first answer and sends no second message.
          */
         post: operations["requestOtp"];
         delete?: never;
@@ -1078,24 +1081,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Exactly one of phone and email. */
         OtpRequest: {
             /**
              * @description Phone number; national Czech numbers (9 digits) get +420.
              * @example +420 777 123 456
              */
-            phone: string;
+            phone?: string;
+            /**
+             * @description E-mail address; case and surrounding spaces do not matter.
+             * @example jana@example.test
+             */
+            email?: string;
             locale?: components["schemas"]["Locale"];
         };
         OtpRequested: {
             /** @description The number in E.164 the code was sent to. */
-            phone: string;
+            phone?: string;
+            /** @description The normalized e-mail address, when the code was asked for by e-mail. */
+            email?: string;
             /** @description Seconds the code stays valid. */
             expires_in: number;
             /** @description Seconds before another code can be requested. */
             resend_after: number;
         };
+        /** @description The same phone or email the code was requested for. */
         OtpVerify: {
-            phone: string;
+            phone?: string;
+            email?: string;
             code: string;
             /** @enum {string} */
             client: "web" | "mobile";
@@ -1114,7 +1127,10 @@ export interface components {
         Me: {
             /** Format: uuid */
             id: string;
+            /** @description Empty for a user who signs in by e-mail only. */
             phone: string;
+            /** @description Missing for a user who signs in by phone only. */
+            email?: string;
             name: string;
             locale: components["schemas"]["Locale"];
             /** @description Global roles. */

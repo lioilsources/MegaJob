@@ -10,5 +10,9 @@
  "invite_customer": {
   "Subject": "Pozvánka k zakázce",
   "Text": "MegaJob: {{.Workspace}} vás zve sledovat zakázku {{.Project}}. Otevřete odkaz: {{.Link}}"
+ },
+ "login_code_email": {
+  "Subject": "Přihlašovací kód {{.Code}}",
+  "Text": "Dobrý den,\n\nváš přihlašovací kód do MegaJobu je {{.Code}}. Platí {{.Minutes}} minut.\n\nNikomu ho nesdělujte. Pokud jste se nepřihlašovali, zprávu smažte; bez kódu se k vašemu účtu nikdo nedostane."
  }
 }

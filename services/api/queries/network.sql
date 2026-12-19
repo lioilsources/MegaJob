@@ -15,11 +15,13 @@ SELECT slug FROM trade_tags WHERE slug = ANY(@slugs::text[]) AND merged_into IS 
 -- Runs under app.RLS.AsUser.
 SELECT wp.provider_id, p.legal_name, p.ico, p.kind, wp.status, wp.private_note, wp.private_rating,
        wp.trade_tags, wp.added_at,
-       coalesce(lead.display_name, '')::text AS lead_name, coalesce(lead.phone, '')::text AS lead_phone
+       coalesce(lead.display_name, '')::text AS lead_name, coalesce(lead.phone, '')::text AS lead_phone,
+       coalesce(lead.email, '')::text AS lead_email
 FROM workspace_providers wp
 JOIN providers p ON p.id = wp.provider_id
 LEFT JOIN LATERAL (
-  SELECT coalesce(nullif(pm.display_name, ''), u.name) AS display_name, u.phone
+  SELECT coalesce(nullif(pm.display_name, ''), u.name) AS display_name, coalesce(u.phone, '') AS phone,
+         coalesce(u.email, '') AS email
   FROM provider_members pm JOIN users u ON u.id = pm.user_id
   WHERE pm.provider_id = wp.provider_id ORDER BY pm.is_lead DESC, pm.created_at LIMIT 1
 ) lead ON true

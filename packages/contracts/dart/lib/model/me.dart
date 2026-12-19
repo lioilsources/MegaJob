@@ -15,6 +15,7 @@ class Me {
   Me({
     required this.id,
     required this.phone,
+    this.email,
     required this.name,
     required this.locale,
     this.roles = const [],
@@ -23,7 +24,17 @@ class Me {
 
   String id;
 
+  /// Empty for a user who signs in by e-mail only.
   String phone;
+
+  /// Missing for a user who signs in by phone only.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   String name;
 
@@ -38,6 +49,7 @@ class Me {
   bool operator ==(Object other) => identical(this, other) || other is Me &&
     other.id == id &&
     other.phone == phone &&
+    other.email == email &&
     other.name == name &&
     other.locale == locale &&
     _deepEquality.equals(other.roles, roles) &&
@@ -48,18 +60,24 @@ class Me {
     // ignore: unnecessary_parenthesis
     (id.hashCode) +
     (phone.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (name.hashCode) +
     (locale.hashCode) +
     (roles.hashCode) +
     (workspaces.hashCode);
 
   @override
-  String toString() => 'Me[id=$id, phone=$phone, name=$name, locale=$locale, roles=$roles, workspaces=$workspaces]';
+  String toString() => 'Me[id=$id, phone=$phone, email=$email, name=$name, locale=$locale, roles=$roles, workspaces=$workspaces]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'id'] = this.id;
       json[r'phone'] = this.phone;
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
       json[r'name'] = this.name;
       json[r'locale'] = this.locale;
       json[r'roles'] = this.roles;
@@ -88,6 +106,7 @@ class Me {
       return Me(
         id: mapValueOfType<String>(json, r'id')!,
         phone: mapValueOfType<String>(json, r'phone')!,
+        email: mapValueOfType<String>(json, r'email'),
         name: mapValueOfType<String>(json, r'name')!,
         locale: Locale.fromJson(json[r'locale'])!,
         roles: MeRolesEnum.listFromJson(json[r'roles']),

@@ -13,13 +13,29 @@ part of openapi.api;
 class OtpRequested {
   /// Returns a new [OtpRequested] instance.
   OtpRequested({
-    required this.phone,
+    this.phone,
+    this.email,
     required this.expiresIn,
     required this.resendAfter,
   });
 
   /// The number in E.164 the code was sent to.
-  String phone;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? phone;
+
+  /// The normalized e-mail address, when the code was asked for by e-mail.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   /// Seconds the code stays valid.
   int expiresIn;
@@ -30,22 +46,33 @@ class OtpRequested {
   @override
   bool operator ==(Object other) => identical(this, other) || other is OtpRequested &&
     other.phone == phone &&
+    other.email == email &&
     other.expiresIn == expiresIn &&
     other.resendAfter == resendAfter;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (phone.hashCode) +
+    (phone == null ? 0 : phone!.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (expiresIn.hashCode) +
     (resendAfter.hashCode);
 
   @override
-  String toString() => 'OtpRequested[phone=$phone, expiresIn=$expiresIn, resendAfter=$resendAfter]';
+  String toString() => 'OtpRequested[phone=$phone, email=$email, expiresIn=$expiresIn, resendAfter=$resendAfter]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.phone != null) {
       json[r'phone'] = this.phone;
+    } else {
+      json[r'phone'] = null;
+    }
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
       json[r'expires_in'] = this.expiresIn;
       json[r'resend_after'] = this.resendAfter;
     return json;
@@ -70,7 +97,8 @@ class OtpRequested {
       }());
 
       return OtpRequested(
-        phone: mapValueOfType<String>(json, r'phone')!,
+        phone: mapValueOfType<String>(json, r'phone'),
+        email: mapValueOfType<String>(json, r'email'),
         expiresIn: mapValueOfType<int>(json, r'expires_in')!,
         resendAfter: mapValueOfType<int>(json, r'resend_after')!,
       );
@@ -120,7 +148,6 @@ class OtpRequested {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'phone',
     'expires_in',
     'resend_after',
   };

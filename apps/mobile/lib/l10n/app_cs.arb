@@ -1,7 +1,7 @@
 {
   "@@locale": "cs",
   "appName": "MegaJob",
-  "loginIntro": "Přihlaste se telefonním číslem, na které vám přišla pozvánka.",
+  "loginIntro": "Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.",
   "phone": "Telefon",
   "sendCode": "Poslat kód",
   "codeSent": "Kód jsme poslali na {phone}.",
@@ -12,9 +12,9 @@
       }
     }
   },
-  "code": "Kód z SMS",
+  "code": "Kód ze zprávy",
   "signIn": "Přihlásit",
-  "otherNumber": "Jiné číslo",
+  "otherNumber": "Jiný e-mail nebo číslo",
   "tabToday": "Dnes",
   "tabCalendar": "Kalendář",
   "tabMe": "Já",
@@ -321,5 +321,9 @@
   "myName": "Vaše jméno",
   "myNameNote": "Uvidí ho koordinátor a zákazník místo vašeho čísla.",
   "nameSaved": "Jméno je uložené.",
-  "errInvalidName": "Jméno je prázdné nebo moc dlouhé."
+  "errInvalidName": "Jméno je prázdné nebo moc dlouhé.",
+  "phoneOrEmail": "E-mail nebo telefon",
+  "errInvalidEmail": "Neplatná e-mailová adresa.",
+  "errEmail": "E-mail teď nejde odeslat. Zkuste to za chvíli.",
+  "errPhoneOrEmail": "Zadejte e-mail nebo telefon."
 }

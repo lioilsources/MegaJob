@@ -106,7 +106,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginIntro.
   ///
   /// In cs, this message translates to:
-  /// **'Přihlaste se telefonním číslem, na které vám přišla pozvánka.'**
+  /// **'Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.'**
   String get loginIntro;
 
   /// No description provided for @phone.
@@ -130,7 +130,7 @@ abstract class AppLocalizations {
   /// No description provided for @code.
   ///
   /// In cs, this message translates to:
-  /// **'Kód z SMS'**
+  /// **'Kód ze zprávy'**
   String get code;
 
   /// No description provided for @signIn.
@@ -142,7 +142,7 @@ abstract class AppLocalizations {
   /// No description provided for @otherNumber.
   ///
   /// In cs, this message translates to:
-  /// **'Jiné číslo'**
+  /// **'Jiný e-mail nebo číslo'**
   String get otherNumber;
 
   /// No description provided for @tabToday.
@@ -906,6 +906,30 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Jméno je prázdné nebo moc dlouhé.'**
   String get errInvalidName;
+
+  /// No description provided for @phoneOrEmail.
+  ///
+  /// In cs, this message translates to:
+  /// **'E-mail nebo telefon'**
+  String get phoneOrEmail;
+
+  /// No description provided for @errInvalidEmail.
+  ///
+  /// In cs, this message translates to:
+  /// **'Neplatná e-mailová adresa.'**
+  String get errInvalidEmail;
+
+  /// No description provided for @errEmail.
+  ///
+  /// In cs, this message translates to:
+  /// **'E-mail teď nejde odeslat. Zkuste to za chvíli.'**
+  String get errEmail;
+
+  /// No description provided for @errPhoneOrEmail.
+  ///
+  /// In cs, this message translates to:
+  /// **'Zadejte e-mail nebo telefon.'**
+  String get errPhoneOrEmail;
 }
 
 class _AppLocalizationsDelegate

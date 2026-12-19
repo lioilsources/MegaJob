@@ -13,7 +13,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Увійдіть за номером телефону, на який прийшло запрошення.';
+      'Увійдіть за e-mail або номером телефону, на який прийшло запрошення.';
 
   @override
   String get phone => 'Телефон';
@@ -27,13 +27,13 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get code => 'Код з SMS';
+  String get code => 'Код із повідомлення';
 
   @override
   String get signIn => 'Увійти';
 
   @override
-  String get otherNumber => 'Інший номер';
+  String get otherNumber => 'Інший e-mail або номер';
 
   @override
   String get tabToday => 'Сьогодні';
@@ -494,4 +494,17 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get errInvalidName => 'Ім\'я порожнє або задовге.';
+
+  @override
+  String get phoneOrEmail => 'E-mail або телефон';
+
+  @override
+  String get errInvalidEmail => 'Недійсна адреса e-mail.';
+
+  @override
+  String get errEmail =>
+      'E-mail зараз не вдається надіслати. Спробуйте пізніше.';
+
+  @override
+  String get errPhoneOrEmail => 'Введіть e-mail або номер телефону.';
 }

@@ -48,7 +48,7 @@ První build pro externí skupinu čeká na Beta App Review (obvykle den, počí
 do recenze nastavuje Distribution; tady je, co musí recenzent dostat, aby se do appky vůbec dostal.
 
 Appka je jen na pozvání a přihlašuje se telefonem a kódem z SMS. Recenzent SMS nedostane, proto má
-**testovací číslo s pevným kódem** z `TEST_LOGINS` na serveru (`docs/deploy.md`, Přihlášení bez SMS brány).
+**testovací číslo s pevným kódem** z `TEST_LOGINS` na serveru (`docs/deploy.md`, Testovací čísla).
 Číslo ani kód do repa nepatří: žijí v `.env` na NAS a v App Store Connect.
 
 1. **Účet:** 2. číslo z `TEST_LOGINS`, v demu obkladač Petr Novák (`docs/demo.md`). Má nabídky, potvrzené

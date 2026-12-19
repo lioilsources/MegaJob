@@ -1,13 +1,13 @@
 {
   "@@locale": "en",
   "appName": "MegaJob",
-  "loginIntro": "Sign in with the phone number your invitation came to.",
+  "loginIntro": "Sign in with the e-mail or phone number your invitation came to.",
   "phone": "Phone",
   "sendCode": "Send code",
   "codeSent": "We sent a code to {phone}.",
-  "code": "Code from the SMS",
+  "code": "Code from the message",
   "signIn": "Sign in",
-  "otherNumber": "Another number",
+  "otherNumber": "Another e-mail or number",
   "tabToday": "Today",
   "tabCalendar": "Calendar",
   "tabMe": "Me",
@@ -151,5 +151,9 @@
   "myName": "Your name",
   "myNameNote": "Coordinators and customers see it instead of your number.",
   "nameSaved": "Name saved.",
-  "errInvalidName": "The name is empty or too long."
+  "errInvalidName": "The name is empty or too long.",
+  "phoneOrEmail": "E-mail or phone",
+  "errInvalidEmail": "Invalid e-mail address.",
+  "errEmail": "E-mail cannot be sent right now. Try again shortly.",
+  "errPhoneOrEmail": "Enter your e-mail or phone number."
 }

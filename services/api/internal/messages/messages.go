@@ -1,4 +1,5 @@
-// Package messages holds the SMS templates and the labels of PDF documents
+// Package messages holds the templates of SMS and e-mail messages (in
+// sms/, keys of e-mails end with _email) and the labels of PDF documents
 // (cs, uk, en).
 package messages
 

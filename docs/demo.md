@@ -49,7 +49,7 @@ neukládá ani v demu: zůstává jen čas a to, jestli příchod vyšel v okruh
 ## Příprava
 
 1. **Sedm testovacích čísel.** V `deploy/.env` na NAS musí mít `TEST_LOGINS` aspoň sedm čísel s kódy
-   (`docs/deploy.md`, Přihlášení bez SMS brány). Prvních sedm hraje role z tabulky výše, v tomto pořadí.
+   (`docs/deploy.md`, Testovací čísla). Prvních sedm hraje role z tabulky výše, v tomto pořadí.
    Jiná čísla: `demo -phones +420…,+420…` (sedm čísel, stejné pořadí). Po změně `.env`: `docker compose up -d api worker`.
 2. **Založ demo ráno v den, kdy ho ukazuješ:**
 

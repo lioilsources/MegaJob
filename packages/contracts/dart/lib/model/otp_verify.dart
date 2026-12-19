@@ -13,13 +13,28 @@ part of openapi.api;
 class OtpVerify {
   /// Returns a new [OtpVerify] instance.
   OtpVerify({
-    required this.phone,
+    this.phone,
+    this.email,
     required this.code,
     required this.client,
     this.locale,
   });
 
-  String phone;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? phone;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   String code;
 
@@ -36,6 +51,7 @@ class OtpVerify {
   @override
   bool operator ==(Object other) => identical(this, other) || other is OtpVerify &&
     other.phone == phone &&
+    other.email == email &&
     other.code == code &&
     other.client == client &&
     other.locale == locale;
@@ -43,17 +59,27 @@ class OtpVerify {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (phone.hashCode) +
+    (phone == null ? 0 : phone!.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (code.hashCode) +
     (client.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'OtpVerify[phone=$phone, code=$code, client=$client, locale=$locale]';
+  String toString() => 'OtpVerify[phone=$phone, email=$email, code=$code, client=$client, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.phone != null) {
       json[r'phone'] = this.phone;
+    } else {
+      json[r'phone'] = null;
+    }
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
       json[r'code'] = this.code;
       json[r'client'] = this.client;
     if (this.locale != null) {
@@ -83,7 +109,8 @@ class OtpVerify {
       }());
 
       return OtpVerify(
-        phone: mapValueOfType<String>(json, r'phone')!,
+        phone: mapValueOfType<String>(json, r'phone'),
+        email: mapValueOfType<String>(json, r'email'),
         code: mapValueOfType<String>(json, r'code')!,
         client: OtpVerifyClientEnum.fromJson(json[r'client'])!,
         locale: Locale.fromJson(json[r'locale']),
@@ -134,7 +161,6 @@ class OtpVerify {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'phone',
     'code',
     'client',
   };

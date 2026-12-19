@@ -9,7 +9,8 @@ import 'package:megajob_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **String** |  | 
-**phone** | **String** |  | 
+**phone** | **String** | Empty for a user who signs in by e-mail only. | 
+**email** | **String** | Missing for a user who signs in by phone only. | [optional] 
 **name** | **String** |  | 
 **locale** | [**Locale**](Locale.md) |  | 
 **roles** | **List<String>** | Global roles. | [default to const []]

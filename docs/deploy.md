@@ -33,24 +33,49 @@ Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status
 5. Ověř `https://<API_HOST>/v1/health` a přihlášení do konzole.
 6. Mobilní release: `gh variable set API_URL --repo lioilsources/MegaJob --body "https://<API_HOST>"`.
 
-## Přihlášení bez SMS brány
-SMS brána zatím není a zprávy se nikam nedoručují: přihlašovací kód ani odkaz pozvánky. V logu API po
-nich zůstane jen řádek `message (not delivered)` s číslem příjemce a názvem šablony. Text zprávy, tedy
-kód nebo odkaz, v logu není.
+## Přihlášení: kód e-mailem, testovací čísla
+SMS brána není a nebude (rozhodnutí z 19. 12. 2026). Přihlašovací kód chodí **e-mailem**: člověk zadá
+svou adresu, dostane šestimístný kód a tím se přihlásí. Telefonní číslo se přihlásí jen tehdy, když je
+v `TEST_LOGINS` (recenze v obchodech a demo).
 
-Přihlásí se proto **jen testovací čísla**: `TEST_LOGINS=+420…:123456,+420…:654321`. Číslo z tohoto
-seznamu má pevný kód, nic se mu neposílá a kód se neloguje. Kódy jsou tajné a žijí jen v `.env` na NAS.
-Testovací číslo s kódem patří i do App Store Connect (přihlášení pro recenzi).
+### E-mail
+Kód dostane jen adresa, která se přihlásit smí: patří už existujícímu uživateli, nebo je
+v `SIGNUP_EMAILS`. Jiná adresa dostane stejnou odpověď, ale žádnou zprávu, takže server nejde zneužít
+k rozesílání pošty a nejde z něj zjistit, kdo účet má.
 
-Kdo v `TEST_LOGINS` není, o kód požádat může, ale nedozví se ho. Každého nového člověka (koordinátora,
-řemeslníka, zákazníka) proto nejdřív zapiš do `TEST_LOGINS` a pusť `docker compose up -d api worker`.
-Pevný kód je do příchodu SMS brány heslem toho čísla.
+- `SIGNUP_EMAILS=a@…,b@…`: adresy, které se přihlásí bez pozvánky. Sem patří první koordinátoři.
+  Po prvním přihlášení už adresa v seznamu být nemusí.
+- `SMTP_ADDR` (`host:port`), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`: odesílací relay.
+  S uživatelem je šifrování povinné: `starttls` (výchozí, port 587) nebo `implicit` (port 465).
+  `SMTP_FROM` musí být adresa na doméně, za kterou relay smí posílat, například
+  `MegaJob <noreply@…>`. Heslo je tajemství a žije jen v `.env` na NAS.
+- Po změně `.env`: `docker compose up -d api worker`. V logu API je po startu řádek
+  `e-mail relay configured` (bez adres a hesel), nebo varování `SMTP_ADDR is empty`.
+- Zpráva se posílá přímo v požadavku, s limitem 5 s a jedním opakováním. Když relay neodpoví, člověk
+  uvidí „E-mail teď nejde odeslat“ a zkusí to znovu.
+- Limity: jeden kód za 30 s a pět za hodinu na adresu, pět pokusů na kód, platnost 5 minut.
+
+**Odesílací účet zatím není** (19. 12. 2026): v repu ani ve sdílené infrastruktuře žádný relay nastavený
+není. Dokud `SMTP_ADDR` chybí, e-maily se nedoručují; v logu API po nich zůstane řádek
+`message (not delivered)` s maskovaným příjemcem a názvem šablony, bez kódu. Co je potřeba od Olina:
+
+1. Účet u transakčního odesílatele se SMTP (stačí nejnižší tarif, desítky zpráv denně).
+2. Odesílací doména a u ní v DNS záznamy SPF a DKIM podle odesílatele, ideálně i DMARC. Bez nich
+   končí kódy ve spamu.
+3. Do `.env` na NAS: `SMTP_ADDR`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` a `SIGNUP_EMAILS`.
+4. Zkouška: přihlásit se v konzoli adresou ze `SIGNUP_EMAILS` a zkontrolovat, že zpráva nepřišla do spamu.
+
+### Testovací čísla
+`TEST_LOGINS=+420…:123456,+420…:654321`. Číslo z tohoto seznamu má pevný kód, nic se mu neposílá a kód
+se neloguje. Kódy jsou tajné a žijí jen v `.env` na NAS. Testovací číslo s kódem patří i do App Store
+Connect (přihlášení pro recenzi, `docs/release.md`). Číslo mimo seznam o kód požádat může, ale nedozví
+se ho: SMS se nedoručují.
 
 Jestli jsou testovací čísla zapnutá, poznáš po startu API: v logu je řádek `test logins enabled`
-s počtem čísel. Když chybí, je `TEST_LOGINS` prázdné a nepřihlásí se nikdo.
+s počtem čísel.
 
-Při vývoji jde nastavit `SMTP_ADDR`: SMS pak chodí jako e-maily do vývojové schránky (například
-Mailpit) a kód i odkaz jsou čitelné tam. Na NAS nastavené není.
+Při vývoji: `SMTP_ADDR` na Mailpit a `SMS_VIA_SMTP=true`; e-maily i SMS jsou pak čitelné ve vývojové
+schránce.
 
 Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích čísel a zakládá ji
 `docker compose run --rm api demo`. Postup a scénář na 30 minut: `docs/demo.md`.

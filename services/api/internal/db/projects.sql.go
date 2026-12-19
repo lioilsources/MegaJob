@@ -131,7 +131,7 @@ func (q *Queries) InsertProject(ctx context.Context, arg InsertProjectParams) (u
 }
 
 const listContacts = `-- name: ListContacts :many
-SELECT c.user_id, u.name, u.phone, c.role, c.notify, c.added_at
+SELECT c.user_id, u.name, coalesce(u.phone, '')::text AS phone, coalesce(u.email, '')::text AS email, c.role, c.notify, c.added_at
 FROM project_contacts c JOIN users u ON u.id = c.user_id
 WHERE c.project_id = $1
 ORDER BY CASE c.role WHEN 'manager' THEN 0 WHEN 'trusted' THEN 1 ELSE 2 END, c.added_at, c.user_id
@@ -141,6 +141,7 @@ type ListContactsRow struct {
 	UserID  uuid.UUID
 	Name    string
 	Phone   string
+	Email   string
 	Role    string
 	Notify  []byte
 	AddedAt time.Time
@@ -159,6 +160,7 @@ func (q *Queries) ListContacts(ctx context.Context, projectID uuid.UUID) ([]List
 			&i.UserID,
 			&i.Name,
 			&i.Phone,
+			&i.Email,
 			&i.Role,
 			&i.Notify,
 			&i.AddedAt,
