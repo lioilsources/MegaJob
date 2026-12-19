@@ -78,6 +78,7 @@
   "busyVisible": "Ukázat koordinátorům, kdy jsem obsazený",
   "busyVisibleNote": "Uvidí jen čas, ne kde ani pro koho pracujete.",
   "signOut": "Odhlásit",
+  "rateApp": "Ohodnotit appku",
   "errOffline": "Bez připojení. Zkuste to znovu.",
   "errInvalidPhone": "Neplatné telefonní číslo.",
   "errInvalidCode": "Kód nesouhlasí.",

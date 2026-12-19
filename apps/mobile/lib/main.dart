@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/app.dart';
 import 'src/config.dart';
+import 'src/rating.dart';
 import 'src/session.dart';
 
 Future<void> main() async {
@@ -11,6 +12,8 @@ Future<void> main() async {
   final apiUrl = defaultApiUrl();
   const store = SecureTokenStore();
   final token = await restoreSession(store);
+  // Rating state lives on the device; a failure here must not block start.
+  await initRating().catchError((Object _) {});
   runApp(ProviderScope(
     overrides: [
       apiBaseUrlProvider.overrideWithValue(apiUrl),

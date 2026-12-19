@@ -43,6 +43,7 @@
   "busyVisible": "Show coordinators when I'm busy",
   "busyVisibleNote": "They see only the time, not where or for whom you work.",
   "signOut": "Sign out",
+  "rateApp": "Rate the app",
   "errOffline": "No connection. Try again.",
   "errInvalidPhone": "Invalid phone number.",
   "errInvalidCode": "The code does not match.",

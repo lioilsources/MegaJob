@@ -159,6 +159,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signOut => 'Odhlásit';
 
   @override
+  String get rateApp => 'Ohodnotit appku';
+
+  @override
   String get errOffline => 'Bez připojení. Zkuste to znovu.';
 
   @override

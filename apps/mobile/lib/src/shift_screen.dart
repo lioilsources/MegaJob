@@ -9,6 +9,7 @@ import 'diary_screen.dart';
 import 'labels.dart';
 import 'locator.dart';
 import 'outbox.dart';
+import 'rating.dart';
 import 'repository.dart';
 
 /// R03 Detail šichty: Beru / Nemůžu for an offer, Uvolnit for a taken
@@ -53,6 +54,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       await ref.read(outboxProvider.notifier).capture(_s.id, kind, fix: fix, at: ref.read(clockProvider)());
       if (mounted) setState(() => _local = next);
       ref.invalidate(upcomingShiftsProvider);
+      if (kind == api.PresenceKind.checkOut) ref.read(ratingProvider).success(kCoreAction);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorText(t, e))));
     } finally {
