@@ -45,7 +45,9 @@ services:
       # Over TCP: during first init Postgres answers on its socket only and
       # then restarts, so a socket check let migrate start too early.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U megajob -d megajob"]
-      interval: 10s
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
       timeout: 10s
       retries: 10
 
