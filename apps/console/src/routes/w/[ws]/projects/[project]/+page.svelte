@@ -110,7 +110,7 @@
 										<select class="input" name="delegate">
 											<option value="">–</option>
 											{#each data.network as e (e.provider_id)}
-												<option value={e.provider_id} selected={e.provider_id === n.delegated_provider_id}>{e.name || e.phone}</option>
+												<option value={e.provider_id} selected={e.provider_id === n.delegated_provider_id}>{e.name || e.email || e.phone}</option>
 											{/each}
 										</select></label>
 									<button class="btn-primary">{m.save()}</button>
@@ -222,7 +222,7 @@
 									<input class="input" type="time" name="window_end" value={s.window_end} />
 									<select class="input" name="provider_id">
 										{#each data.network as e (e.provider_id)}
-											<option value={e.provider_id} selected={e.provider_id === s.provider_id}>{e.name || e.phone}</option>
+											<option value={e.provider_id} selected={e.provider_id === s.provider_id}>{e.name || e.email || e.phone}</option>
 										{/each}
 									</select>
 									<button class="btn">{s.status === 'offered' ? m.save() : m.shift_reoffer()}</button>
@@ -249,7 +249,7 @@
 					<input type="hidden" name="key" value={k} />
 					<h4 class="col-span-2 font-semibold">{m.shift_new()}</h4>
 					<select class="input" name="provider_id" required>
-						{#each data.network as e (e.provider_id)}<option value={e.provider_id}>{e.name || e.phone}</option>{/each}
+						{#each data.network as e (e.provider_id)}<option value={e.provider_id}>{e.name || e.email || e.phone}</option>{/each}
 					</select>
 					<select class="input" name="node_id">
 						<option value="">{m.shift_no_node()}</option>
@@ -278,7 +278,7 @@
 			<ul class="card space-y-2">
 				{#each data.contacts as c (c.user_id)}
 					<li class="flex items-center gap-2">
-						<span class="flex-1">{c.name || c.phone}<br /><span class="text-xs text-muted">{contactRoleLabel(c.role)} · {c.phone}</span></span>
+						<span class="flex-1">{c.name || c.email || c.phone}<br /><span class="text-xs text-muted">{contactRoleLabel(c.role)} · {c.email || c.phone}</span></span>
 						<form method="POST" action="?/removeContact" use:enhance>
 							<input type="hidden" name="key" value={k} />
 							<input type="hidden" name="user" value={c.user_id} />
@@ -292,7 +292,7 @@
 			<form method="POST" action="?/invite" use:enhance class="card space-y-2">
 				<input type="hidden" name="key" value={k} />
 				<h4 class="font-semibold">{m.contact_invite()}</h4>
-				<input class="input w-full" name="phone" inputmode="tel" required placeholder={m.phone()} />
+				<input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required placeholder={m.login_phone_or_email()} />
 				<input class="input w-full" name="name" maxlength="100" autocomplete="off" placeholder={m.person_name()} />
 				<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 				<select class="input w-full" name="role">

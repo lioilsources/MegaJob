@@ -123,7 +123,7 @@ export interface paths {
         /** Invitations of a workspace (owner, coordinator) */
         get: operations["listInvites"];
         put?: never;
-        /** Invite a craftsman or a colleague by SMS link (owner, coordinator) */
+        /** Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator) */
         post: operations["createInvite"];
         delete?: never;
         options?: never;
@@ -1162,9 +1162,12 @@ export interface components {
         InviteKind: "provider" | "member" | "customer";
         /** @enum {string} */
         MemberRole: "coordinator" | "viewer";
+        /** @description Exactly one of email and phone says where the invitation goes. */
         InviteCreate: {
             kind: components["schemas"]["InviteKind"];
-            phone: string;
+            phone?: string;
+            /** @description The link is sent there; the person signs in with this address to accept. */
+            email?: string;
             /**
              * @description Name of the invited person. On accepting it becomes the
              *     person's name unless they already have one; they can change it
@@ -1190,7 +1193,10 @@ export interface components {
             id: string;
             kind: components["schemas"]["InviteKind"];
             member_role?: components["schemas"]["MemberRole"];
+            /** @description Empty for an invitation by e-mail. */
             phone: string;
+            /** @description Set for an invitation by e-mail. */
+            email?: string;
             /** @description Name the coordinator gave the invited person; missing when none. */
             name?: string;
             /** Format: uuid */
@@ -1213,10 +1219,15 @@ export interface components {
             workspace_name: string;
             kind: components["schemas"]["InviteKind"];
             /**
-             * @description The invited number with the middle digits hidden.
+             * @description The invited number with the middle digits hidden; empty for an invitation by e-mail.
              * @example +420 *** *** 456
              */
             phone_hint: string;
+            /**
+             * @description The invited e-mail address, mostly hidden.
+             * @example j***@example.test
+             */
+            email_hint?: string;
             /** @description The job a customer invitation is for. */
             project_title?: string;
             /** @enum {string} */
@@ -1264,7 +1275,9 @@ export interface components {
             provider_id: string;
             /** @description Name of the craftsman (lead of the crew) or the firm. */
             name: string;
+            /** @description Empty when the craftsman signs in by e-mail only. */
             phone: string;
+            email?: string;
             ico?: string;
             status: components["schemas"]["NetworkStatus"];
             /** @description Visible only inside this workspace (B1). */
@@ -1365,14 +1378,18 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             name: string;
+            /** @description Empty when the contact signs in by e-mail only. */
             phone: string;
+            email?: string;
             role: components["schemas"]["ContactRole"];
             notify: components["schemas"]["ContactNotify"];
             /** Format: date-time */
             added_at: string;
         };
+        /** @description Exactly one of email and phone. */
         ContactInvite: {
-            phone: string;
+            phone?: string;
+            email?: string;
             /** @description Name of the invited contact, see InviteCreate. */
             name?: string;
             role: components["schemas"]["ContactRole"];

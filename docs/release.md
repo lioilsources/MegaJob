@@ -47,8 +47,9 @@ Lidé z pilotu nejsou v našem vývojářském účtu, proto dostanou appku pře
 První build pro externí skupinu čeká na Beta App Review (obvykle den, počítej s několika). Skupinu a odeslání
 do recenze nastavuje Distribution; tady je, co musí recenzent dostat, aby se do appky vůbec dostal.
 
-Appka je jen na pozvání a přihlašuje se telefonem a kódem z SMS. Recenzent SMS nedostane, proto má
-**testovací číslo s pevným kódem** z `TEST_LOGINS` na serveru (`docs/deploy.md`, Testovací čísla).
+Appka je jen na pozvání a lidé z pilotu se přihlašují e-mailem a kódem, který jim na něj přijde.
+Recenzent pozvánku ani schránku nemá, proto dostane **testovací číslo s pevným kódem** z `TEST_LOGINS`
+na serveru (`docs/deploy.md`, Testovací čísla): bez SMS, bez e-mailu a bez pozvánky.
 Číslo ani kód do repa nepatří: žijí v `.env` na NAS a v App Store Connect.
 
 1. **Účet:** 2. číslo z `TEST_LOGINS`, v demu obkladač Petr Novák (`docs/demo.md`). Má nabídky, potvrzené
@@ -62,14 +63,15 @@ Appka je jen na pozvání a přihlašuje se telefonem a kódem z SMS. Recenzent 
 4. **Review Notes** (anglicky, zkopíruj a nech beze změny):
 
    ```
-   MegaJob is invitation-only: a renovation coordinator invites craftsmen and customers by phone number.
-   There is no sign-up screen. To sign in, enter the phone number from the User Name field, tap "Send code"
-   and enter the 6-digit code from the Password field. No SMS is sent to this demo number;
-   the code is fixed. The account is a craftsman in a made-up bathroom renovation with offered, confirmed
-   and finished shifts. Location is read only when the craftsman taps "I'm on site" or "Leaving" on a shift, the
-   coordinates are checked against the site radius and are not stored. Camera and microphone are used only
-   for diary photos and voice notes of a shift. Arrival at the demo site cannot be verified from your
-   location; the app then says the arrival is outside the site, which is the expected result.
+   MegaJob is invitation-only: a renovation coordinator invites craftsmen and customers by e-mail.
+   There is no sign-up screen. To sign in, type the phone number from the User Name field into
+   "E-mail or phone", tap "Send code" and enter the 6-digit code from the Password field. No message
+   is sent to this demo number and no invitation is needed; the code is fixed. The account is a craftsman
+   in a made-up bathroom renovation with offered, confirmed and finished shifts. Location is read only when
+   the craftsman taps "I'm on site" or "Leaving" on a shift, the coordinates are checked against the site
+   radius and are not stored. Camera and microphone are used only for diary photos and voice notes of
+   a shift. Arrival at the demo site cannot be verified from your location; the app then says the arrival
+   is outside the site, which is the expected result.
    ```
 5. **What to Test** (cs i en): přihlášení, Beru/Nemůžu u nabídky, Jsem na místě a fotky u dnešní šichty, Já → Vaše jméno.
 6. Když recenzent napíše, že se nepřihlásil: ověř v logu API po startu řádek `test logins enabled`

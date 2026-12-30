@@ -16,6 +16,7 @@ class NetworkEntry {
     required this.providerId,
     required this.name,
     required this.phone,
+    this.email,
     this.ico,
     required this.status,
     required this.privateNote,
@@ -29,7 +30,16 @@ class NetworkEntry {
   /// Name of the craftsman (lead of the crew) or the firm.
   String name;
 
+  /// Empty when the craftsman signs in by e-mail only.
   String phone;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -63,6 +73,7 @@ class NetworkEntry {
     other.providerId == providerId &&
     other.name == name &&
     other.phone == phone &&
+    other.email == email &&
     other.ico == ico &&
     other.status == status &&
     other.privateNote == privateNote &&
@@ -76,6 +87,7 @@ class NetworkEntry {
     (providerId.hashCode) +
     (name.hashCode) +
     (phone.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (ico == null ? 0 : ico!.hashCode) +
     (status.hashCode) +
     (privateNote.hashCode) +
@@ -84,13 +96,18 @@ class NetworkEntry {
     (addedAt.hashCode);
 
   @override
-  String toString() => 'NetworkEntry[providerId=$providerId, name=$name, phone=$phone, ico=$ico, status=$status, privateNote=$privateNote, privateRating=$privateRating, tradeTags=$tradeTags, addedAt=$addedAt]';
+  String toString() => 'NetworkEntry[providerId=$providerId, name=$name, phone=$phone, email=$email, ico=$ico, status=$status, privateNote=$privateNote, privateRating=$privateRating, tradeTags=$tradeTags, addedAt=$addedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'provider_id'] = this.providerId;
       json[r'name'] = this.name;
       json[r'phone'] = this.phone;
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
     if (this.ico != null) {
       json[r'ico'] = this.ico;
     } else {
@@ -130,6 +147,7 @@ class NetworkEntry {
         providerId: mapValueOfType<String>(json, r'provider_id')!,
         name: mapValueOfType<String>(json, r'name')!,
         phone: mapValueOfType<String>(json, r'phone')!,
+        email: mapValueOfType<String>(json, r'email'),
         ico: mapValueOfType<String>(json, r'ico'),
         status: NetworkStatus.fromJson(json[r'status'])!,
         privateNote: mapValueOfType<String>(json, r'private_note')!,

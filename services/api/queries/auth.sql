@@ -42,8 +42,11 @@ SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS emai
 FROM users WHERE email = @email::text;
 
 -- name: EmailKnown :one
--- May a sign-in code go to this address? Only to a user's own.
-SELECT EXISTS (SELECT 1 FROM users WHERE email = @email::text);
+-- May a sign-in code go to this address? Only to a user's own, or to one
+-- an open invitation waits for.
+SELECT (EXISTS (SELECT 1 FROM users WHERE email = @email::text)
+     OR EXISTS (SELECT 1 FROM invites i WHERE i.email = @email::text AND i.accepted_at IS NULL
+                AND i.expires_at > @now::timestamptz))::bool AS known;
 
 -- name: UserByID :one
 SELECT id, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, locale

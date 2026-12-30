@@ -10,7 +10,8 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **userId** | **String** |  | 
 **name** | **String** |  | 
-**phone** | **String** |  | 
+**phone** | **String** | Empty when the contact signs in by e-mail only. | 
+**email** | **String** |  | [optional] 
 **role** | [**ContactRole**](ContactRole.md) |  | 
 **notify** | [**ContactNotify**](ContactNotify.md) |  | 
 **addedAt** | [**DateTime**](DateTime.md) |  | 

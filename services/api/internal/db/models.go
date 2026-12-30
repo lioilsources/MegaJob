@@ -41,7 +41,7 @@ type Invite struct {
 	OrgID       uuid.UUID
 	Kind        string
 	MemberRole  *string
-	Phone       string
+	Phone       *string
 	ProjectID   *uuid.UUID
 	ContactRole *string
 	TokenHash   []byte
@@ -51,6 +51,7 @@ type Invite struct {
 	AcceptedAt  *time.Time
 	AcceptedBy  *uuid.UUID
 	Name        string
+	Email       *string
 }
 
 type LoginCode struct {

@@ -39,9 +39,9 @@ svou adresu, dostane šestimístný kód a tím se přihlásí. Telefonní čís
 v `TEST_LOGINS` (recenze v obchodech a demo).
 
 ### E-mail
-Kód dostane jen adresa, která se přihlásit smí: patří už existujícímu uživateli, nebo je
-v `SIGNUP_EMAILS`. Jiná adresa dostane stejnou odpověď, ale žádnou zprávu, takže server nejde zneužít
-k rozesílání pošty a nejde z něj zjistit, kdo účet má.
+Kód dostane jen adresa, která se přihlásit smí: patří už existujícímu uživateli, čeká na ni
+platná pozvánka, nebo je v `SIGNUP_EMAILS`. Jiná adresa dostane stejnou odpověď, ale žádnou zprávu,
+takže server nejde zneužít k rozesílání pošty a nejde z něj zjistit, kdo účet má.
 
 - `SIGNUP_EMAILS=a@…,b@…`: adresy, které se přihlásí bez pozvánky. Sem patří první koordinátoři.
   Po prvním přihlášení už adresa v seznamu být nemusí.
@@ -80,12 +80,18 @@ schránce.
 Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích čísel a zakládá ji
 `docker compose run --rm api demo`. Postup a scénář na 30 minut: `docs/demo.md`.
 
-Pozvánky: koordinátor pozve řemeslníka nebo zákazníka v konzoli a odkaz si vezme tamtéž: Síť řemeslníků
-→ Pozvánky → **Odkaz** → Kopírovat. Pošle ho sám, třeba zprávou. Jiná cesta k odkazu bez SMS brány není.
+### Pozvánky
+Koordinátor pozve řemeslníka, kolegu nebo zákazníka v konzoli **e-mailem**: odkaz pozvánky odejde na
+zadanou adresu. Pozvaný odkaz otevře, přihlásí se toutéž adresou (kód mu přijde e-mailem; čekající
+pozvánka je to, co adrese přihlášení dovolí) a pozvánku přijme. Stejnou adresou se pak přihlásí v appce.
 
-- Odkaz platí jen pro pozvané číslo a do konce platnosti pozvánky (14 dní).
+Pozvánka na telefonní číslo se nikam neposílá. Odkaz si koordinátor vezme v konzoli: Síť řemeslníků
+→ Pozvánky → **Odkaz** → Kopírovat, a pošle ho sám. Totéž udělá, když e-mail nedorazí. Číslo se ale
+přihlásí jen z `TEST_LOGINS`.
+
+- Odkaz platí jen pro pozvanou adresu nebo číslo a do konce platnosti pozvánky (14 dní).
 - V databázi je jen otisk odkazu, proto ho nejde ukázat znovu. Každé stisknutí vydá nový a dřívější
-  odkazy téže pozvánky (i ten z SMS) přestanou platit.
+  odkazy téže pozvánky (i ten z e-mailu) přestanou platit.
 - Vydání odkazu je v auditu prostoru: kdo a kdy. Odkaz ani číslo v auditu nejsou.
 - Vypršelá pozvánka odkaz nedostane, koordinátor pozve znovu.
 

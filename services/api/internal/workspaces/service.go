@@ -115,10 +115,11 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, key, name string
 
 // InviteInput is a new invitation.
 type InviteInput struct {
-	Kind, Phone, MemberRole, Locale string
-	Name                            string     // of the invited person; may be empty
-	ProjectID                       *uuid.UUID // kind customer only
-	ContactRole                     string     // kind customer only
+	Kind, MemberRole, Locale string
+	Phone, Email             string     // exactly one: where the invitation goes
+	Name                     string     // of the invited person; may be empty
+	ProjectID                *uuid.UUID // kind customer only
+	ContactRole              string     // kind customer only
 }
 
 // Invite is an invitation as coordinators see it (never the token).
@@ -127,6 +128,7 @@ type Invite struct {
 	Kind        string     `json:"kind"`
 	MemberRole  *string    `json:"member_role,omitempty"`
 	Phone       string     `json:"phone"`
+	Email       string     `json:"email,omitempty"`
 	Name        string     `json:"name,omitempty"`
 	ProjectID   *uuid.UUID `json:"project_id,omitempty"`
 	ContactRole *string    `json:"contact_role,omitempty"`
@@ -157,11 +159,12 @@ func ManagerRole(ctx context.Context, q *db.Queries, orgID uuid.UUID) (db.MyRole
 	return r, err
 }
 
-// CreateInvite records an invitation and sends its link by SMS.
+// CreateInvite records an invitation and sends its link to the e-mail
+// address or, by SMS, to the phone number.
 func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key string, in InviteInput) (Invite, error) {
-	phone, err := auth.NormalizePhone(in.Phone)
-	if err != nil {
-		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_phone")
+	to, code := auth.ParseAddress(in.Phone, in.Email)
+	if code != "" {
+		return Invite{}, apperr.New(http.StatusBadRequest, code)
 	}
 	name, ok := auth.CleanName(in.Name)
 	if !ok {
@@ -201,9 +204,9 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		return Invite{}, apperr.New(http.StatusBadRequest, "invalid_kind")
 	}
 	scope := idem.UserScope(userID, "invite.create:"+orgID.String())
-	reqHash := auth.Hash(in.Kind + "\x00" + phone + "\x00" + in.MemberRole + "\x00" + in.ContactRole + "\x00" + fmt.Sprint(in.ProjectID) + "\x00" + name)
+	reqHash := auth.Hash(in.Kind + "\x00" + to.String() + "\x00" + in.MemberRole + "\x00" + in.ContactRole + "\x00" + fmt.Sprint(in.ProjectID) + "\x00" + name)
 	var out Invite
-	err = app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
+	err := app.RLS.AsUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if err := q.XactLock(ctx, scope); err != nil {
 			return fmt.Errorf("lock: %w", err)
@@ -237,8 +240,8 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 		if err != nil {
 			return err
 		}
-		r, err := q.InsertInvite(ctx, db.InsertInviteParams{OrgID: orgID, Kind: in.Kind, MemberRole: role, Phone: phone,
-			Name: name, ProjectID: in.ProjectID, ContactRole: contactRole, TokenHash: auth.Hash(token), InvitedBy: userID,
+		r, err := q.InsertInvite(ctx, db.InsertInviteParams{OrgID: orgID, Kind: in.Kind, MemberRole: role, Phone: to.Phone,
+			Email: to.Email, Name: name, ProjectID: in.ProjectID, ContactRole: contactRole, TokenHash: auth.Hash(token), InvitedBy: userID,
 			CreatedAt: now, ExpiresAt: now.Add(s.Cfg.InviteTTL)})
 		if err != nil {
 			return fmt.Errorf("insert invite: %w", err)
@@ -249,16 +252,20 @@ func (s *Service) CreateInvite(ctx context.Context, userID, orgID uuid.UUID, key
 			return fmt.Errorf("audit: %w", err)
 		}
 		smsData["Link"] = s.link(token)
-		msg, err := s.Renderer.Render(notify.SMS, phone, messages.Locale(in.Locale), smsKey, smsData)
+		channel, unavailable := notify.SMS, "sms_unavailable"
+		if to.Email != "" {
+			channel, unavailable, smsKey = notify.Email, "email_unavailable", smsKey+"_email"
+		}
+		msg, err := s.Renderer.Render(channel, to.String(), messages.Locale(in.Locale), smsKey, smsData)
 		if err != nil {
-			return fmt.Errorf("render sms: %w", err)
+			return fmt.Errorf("render invite: %w", err)
 		}
-		// Sent before commit: if the SMS fails, no invite is left behind.
+		// Sent before commit: if the message fails, no invite is left behind.
 		if err := s.Sender.Send(ctx, msg); err != nil {
-			s.log().Error("send invite", "err", err)
-			return apperr.New(http.StatusServiceUnavailable, "sms_unavailable")
+			s.log().Error("send invite", "channel", channel, "err", err)
+			return apperr.New(http.StatusServiceUnavailable, unavailable)
 		}
-		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Name: r.Name,
+		out = Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Email: r.Email, Name: r.Name,
 			ProjectID: r.ProjectID, ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
 			AcceptedAt: r.AcceptedAt}
 		return idem.Remember(ctx, q, scope, key, reqHash, http.StatusCreated, out, now)
@@ -348,7 +355,7 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 		}
 		rows, err := q.ListInvites(ctx, orgID)
 		for _, r := range rows {
-			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Name: r.Name,
+			out = append(out, Invite{ID: r.ID, Kind: r.Kind, MemberRole: r.MemberRole, Phone: r.Phone, Email: r.Email, Name: r.Name,
 				ProjectID: r.ProjectID, ContactRole: r.ContactRole, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
 				AcceptedAt: r.AcceptedAt})
 		}
@@ -360,6 +367,7 @@ func (s *Service) ListInvites(ctx context.Context, userID, orgID uuid.UUID) ([]I
 // Preview is what an SMS link shows before sign-in.
 type Preview struct {
 	WorkspaceName, Kind, PhoneHint, Status string
+	EmailHint                              string // for an invitation by e-mail; PhoneHint is then empty
 	ProjectTitle                           string // kind customer only
 }
 
@@ -372,8 +380,13 @@ func (s *Service) PreviewInvite(ctx context.Context, token string) (Preview, err
 	} else if err != nil {
 		return Preview{}, fmt.Errorf("invite: %w", err)
 	}
-	return Preview{WorkspaceName: r.WorkspaceName, Kind: r.Kind, PhoneHint: PhoneHint(r.Phone),
-		Status: status(r, s.Now()), ProjectTitle: r.ProjectTitle}, nil
+	p := Preview{WorkspaceName: r.WorkspaceName, Kind: r.Kind, Status: status(r, s.Now()), ProjectTitle: r.ProjectTitle}
+	if r.Email != "" {
+		p.EmailHint = auth.EmailHint(r.Email)
+	} else {
+		p.PhoneHint = PhoneHint(r.Phone)
+	}
+	return p, nil
 }
 
 func status(r db.InviteByTokenRow, now time.Time) string {
@@ -399,7 +412,8 @@ type Accepted struct {
 // person across workspaces (B2), without IČO (B5), a customer becomes a
 // contact of the job with the invited role (C4). A person without a name
 // takes the one the invitation gives them. It runs as system code
-// (the caller is not a member yet) and authorises by token and phone.
+// (the caller is not a member yet) and authorises by token and by the
+// phone or e-mail address the caller signed in with.
 // Accepting again answers the same.
 func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token string) (Accepted, error) {
 	var out Accepted
@@ -432,7 +446,8 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 		if err != nil {
 			return fmt.Errorf("user: %w", err)
 		}
-		if u.Phone != r.Phone {
+		// The person signed in with the address the invitation was sent to.
+		if (r.Email != "" && u.Email != r.Email) || (r.Email == "" && u.Phone != r.Phone) {
 			return apperr.New(http.StatusForbidden, "invite_phone_mismatch")
 		}
 		diff := map[string]any{"kind": r.Kind}

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { failed, int, key, opt, text } from '#lib/server/forms.js';
+import { address, failed, int, key, opt, text } from '#lib/server/forms.js';
 import type { Actions, PageServerLoad } from './$types';
 
 type NodeKind = 'layer' | 'package' | 'inspection' | 'delivery' | 'service' | 'approval' | 'gate' | 'wait';
@@ -55,7 +55,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const { error: err, response } = await locals.api.POST('/v1/w/{ws}/projects/{project}/contacts', {
 			params: { path: { ws: params.ws, project: params.project }, header: header(f) },
-			body: { phone: text(f, 'phone'), name: opt(f, 'name'), role: text(f, 'role') as ContactRole, locale: getLocale() }
+			body: { ...address(f, 'phone'), name: opt(f, 'name'), role: text(f, 'role') as ContactRole, locale: getLocale() }
 		});
 		if (err) return failed(response, err, { form: 'contacts' });
 		return { invited: true };

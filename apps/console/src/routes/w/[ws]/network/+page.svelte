@@ -25,8 +25,8 @@
 	{#each data.network as e (e.provider_id)}
 		<details class="card">
 			<summary class="flex cursor-pointer items-center gap-3">
-				<span class="flex-1 font-medium">{e.name || e.phone}</span>
-				<span class="text-sm text-muted">{e.phone}</span>
+				<span class="flex-1 font-medium">{e.name || e.email || e.phone}</span>
+				<span class="text-sm text-muted">{e.email || e.phone}</span>
 				{#each e.trade_tags as t (t)}<span class="chip">{data.tags.find((x) => x.slug === t)?.label ?? t}</span>{/each}
 				{#if e.private_rating}<span class="text-sm">★ {e.private_rating}</span>{/if}
 				{#if e.status === 'archived'}<span class="chip">{m.archived()}</span>{/if}
@@ -67,7 +67,7 @@
 		<form method="POST" action="?/invite" use:enhance class="card space-y-2">
 			<input type="hidden" name="key" value={k} />
 			<h2 class="font-semibold">{m.invite_sms()}</h2>
-			<label class="block"><span class="label">{m.phone()}</span><input class="input w-full" name="phone" inputmode="tel" required /></label>
+			<label class="block"><span class="label">{m.login_phone_or_email()}</span><input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required /></label>
 			<label class="block"><span class="label">{m.person_name()}</span><input class="input w-full" name="name" maxlength="100" autocomplete="off" /></label>
 			<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 			<label><span class="label">{m.invite_kind()}</span>
@@ -99,7 +99,7 @@
 			{#each data.invites as i (i.id)}
 				<li data-testid="invite">
 					<div class="flex items-center gap-2">
-						<span class="flex-1">{#if i.name}{i.name} · {/if}{i.phone} · {inviteKindLabel(i.kind)} · {stateLabel(i)}</span>
+						<span class="flex-1">{#if i.name}{i.name} · {/if}{i.email || i.phone} · {inviteKindLabel(i.kind)} · {stateLabel(i)}</span>
 						{#if open(i)}
 							<form method="POST" action="?/link" use:enhance={() => { copied = false; }}>
 								<input type="hidden" name="key" value={k} />
@@ -112,7 +112,7 @@
 						{@const link = form.link}
 						<div class="card mt-1 space-y-2">
 							<label class="block">
-								<span class="label">{m.invite_link_for({ phone: i.phone })}</span>
+								<span class="label">{m.invite_link_for({ phone: i.email || i.phone })}</span>
 								<input class="input w-full font-mono text-xs" readonly value={link.url} onfocus={(e) => e.currentTarget.select()} />
 							</label>
 							<button type="button" class="btn-primary text-xs" onclick={() => copy(link.url)}>

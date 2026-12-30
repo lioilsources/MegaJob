@@ -13,13 +13,28 @@ part of openapi.api;
 class ContactInvite {
   /// Returns a new [ContactInvite] instance.
   ContactInvite({
-    required this.phone,
+    this.phone,
+    this.email,
     this.name,
     required this.role,
     this.locale,
   });
 
-  String phone;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? phone;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   /// Name of the invited contact, see InviteCreate.
   ///
@@ -43,6 +58,7 @@ class ContactInvite {
   @override
   bool operator ==(Object other) => identical(this, other) || other is ContactInvite &&
     other.phone == phone &&
+    other.email == email &&
     other.name == name &&
     other.role == role &&
     other.locale == locale;
@@ -50,17 +66,27 @@ class ContactInvite {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (phone.hashCode) +
+    (phone == null ? 0 : phone!.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (name == null ? 0 : name!.hashCode) +
     (role.hashCode) +
     (locale == null ? 0 : locale!.hashCode);
 
   @override
-  String toString() => 'ContactInvite[phone=$phone, name=$name, role=$role, locale=$locale]';
+  String toString() => 'ContactInvite[phone=$phone, email=$email, name=$name, role=$role, locale=$locale]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.phone != null) {
       json[r'phone'] = this.phone;
+    } else {
+      json[r'phone'] = null;
+    }
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
     if (this.name != null) {
       json[r'name'] = this.name;
     } else {
@@ -94,7 +120,8 @@ class ContactInvite {
       }());
 
       return ContactInvite(
-        phone: mapValueOfType<String>(json, r'phone')!,
+        phone: mapValueOfType<String>(json, r'phone'),
+        email: mapValueOfType<String>(json, r'email'),
         name: mapValueOfType<String>(json, r'name'),
         role: ContactRole.fromJson(json[r'role'])!,
         locale: Locale.fromJson(json[r'locale']),
@@ -145,7 +172,6 @@ class ContactInvite {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'phone',
     'role',
   };
 }

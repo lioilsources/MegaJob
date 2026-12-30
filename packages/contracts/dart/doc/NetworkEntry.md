@@ -10,7 +10,8 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **providerId** | **String** |  | 
 **name** | **String** | Name of the craftsman (lead of the crew) or the firm. | 
-**phone** | **String** |  | 
+**phone** | **String** | Empty when the craftsman signs in by e-mail only. | 
+**email** | **String** |  | [optional] 
 **ico** | **String** |  | [optional] 
 **status** | [**NetworkStatus**](NetworkStatus.md) |  | 
 **privateNote** | **String** | Visible only inside this workspace (B1). | 

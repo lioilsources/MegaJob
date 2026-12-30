@@ -16,6 +16,7 @@ class ProjectContact {
     required this.userId,
     required this.name,
     required this.phone,
+    this.email,
     required this.role,
     required this.notify,
     required this.addedAt,
@@ -25,7 +26,16 @@ class ProjectContact {
 
   String name;
 
+  /// Empty when the contact signs in by e-mail only.
   String phone;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   ContactRole role;
 
@@ -38,6 +48,7 @@ class ProjectContact {
     other.userId == userId &&
     other.name == name &&
     other.phone == phone &&
+    other.email == email &&
     other.role == role &&
     other.notify == notify &&
     other.addedAt == addedAt;
@@ -48,18 +59,24 @@ class ProjectContact {
     (userId.hashCode) +
     (name.hashCode) +
     (phone.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (role.hashCode) +
     (notify.hashCode) +
     (addedAt.hashCode);
 
   @override
-  String toString() => 'ProjectContact[userId=$userId, name=$name, phone=$phone, role=$role, notify=$notify, addedAt=$addedAt]';
+  String toString() => 'ProjectContact[userId=$userId, name=$name, phone=$phone, email=$email, role=$role, notify=$notify, addedAt=$addedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'user_id'] = this.userId;
       json[r'name'] = this.name;
       json[r'phone'] = this.phone;
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
       json[r'role'] = this.role;
       json[r'notify'] = this.notify;
       json[r'added_at'] = this.addedAt.toUtc().toIso8601String();
@@ -88,6 +105,7 @@ class ProjectContact {
         userId: mapValueOfType<String>(json, r'user_id')!,
         name: mapValueOfType<String>(json, r'name')!,
         phone: mapValueOfType<String>(json, r'phone')!,
+        email: mapValueOfType<String>(json, r'email'),
         role: ContactRole.fromJson(json[r'role'])!,
         notify: ContactNotify.fromJson(json[r'notify'])!,
         addedAt: mapDateTime(json, r'added_at', r'')!,

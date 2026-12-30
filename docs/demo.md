@@ -99,7 +99,7 @@ neukládá ani v demu: zůstává jen čas a to, jestli příchod vyšel v okruh
 
 ### 4. Naživo: pozvánka a nová šichta (5 min)
 1. Konzole → **Síť řemeslníků** → pozvat číslo (použij číslo z `TEST_LOGINS`, které v demu nehraje, jinak
-   se pozvaný bez SMS brány nepřihlásí).
+   se pozvaný nepřihlásí: SMS se neposílají).
 2. **Pozvánky** → **Odkaz** → **Kopírovat** a pošli ho zprávou. Pozvaný odkaz otevře, přihlásí se a je v síti.
 3. Zakázka → nová šichta pro Petra na zítřek → v appce se po obnovení seznamu objeví nabídka → **Beru**.
 
@@ -112,7 +112,8 @@ Co po demu: rozhovor a první ostrá zakázka jsou v `docs/pilot-runbook.md`.
 
 ## Co demo neumí a na co si dát pozor
 
-- **SMS brána není.** Přihlášení jen čísly z `TEST_LOGINS`, pozvánky předává koordinátor odkazem z konzole.
+- **Demo běží na testovacích číslech** z `TEST_LOGINS`, bez e-mailů. V ostrém prostoru se lidé přihlašují e-mailem
+  a pozvánka jim přijde na adresu (`docs/deploy.md`, Přihlášení).
 - **Push notifikace nejsou.** Oznámení jsou v appce v části Oznámení; telefon sám neupozorní.
 - **Jména** lidem zapsal příkaz `demo`. V ostrém prostoru jméno napíše koordinátor do pozvánky a každý si ho
   změní sám: v appce Já → Vaše jméno, v konzoli klepnutím na své jméno nebo číslo vpravo nahoře.

@@ -10,7 +10,7 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**acceptInvite**](WorkspacesApi.md#acceptinvite) | **POST** /v1/invites/{token}/accept | Accept an invitation with the invited phone number
-[**createInvite**](WorkspacesApi.md#createinvite) | **POST** /v1/w/{ws}/invites | Invite a craftsman or a colleague by SMS link (owner, coordinator)
+[**createInvite**](WorkspacesApi.md#createinvite) | **POST** /v1/w/{ws}/invites | Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator)
 [**createWorkspace**](WorkspacesApi.md#createworkspace) | **POST** /v1/workspaces | Create a workspace; the caller becomes its owner
 [**exportWorkspace**](WorkspacesApi.md#exportworkspace) | **GET** /v1/w/{ws}/export | All data of the workspace in one ZIP (B7)
 [**getInvite**](WorkspacesApi.md#getinvite) | **GET** /v1/invites/{token} | What the SMS link invites to (no sign-in needed)
@@ -74,7 +74,7 @@ Name | Type | Description  | Notes
 # **createInvite**
 > Invite createInvite(ws, idempotencyKey, inviteCreate)
 
-Invite a craftsman or a colleague by SMS link (owner, coordinator)
+Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator)
 
 ### Example
 ```dart

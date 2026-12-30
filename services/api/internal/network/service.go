@@ -120,6 +120,7 @@ func (s *Service) AddTradeTag(ctx context.Context, userID, orgID uuid.UUID, key,
 type Entry struct {
 	ProviderID    uuid.UUID
 	Name, Phone   string
+	Email         string // set when the craftsman signs in by e-mail
 	Ico           *string
 	Status        string
 	PrivateNote   string
@@ -133,7 +134,7 @@ func entry(r db.ListNetworkRow) Entry {
 	if name == "" {
 		name = r.LegalName
 	}
-	return Entry{ProviderID: r.ProviderID, Name: name, Phone: r.LeadPhone, Ico: r.Ico, Status: r.Status,
+	return Entry{ProviderID: r.ProviderID, Name: name, Phone: r.LeadPhone, Email: r.LeadEmail, Ico: r.Ico, Status: r.Status,
 		PrivateNote: r.PrivateNote, PrivateRating: r.PrivateRating, TradeTags: r.TradeTags, AddedAt: r.AddedAt}
 }
 

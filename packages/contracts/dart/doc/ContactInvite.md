@@ -8,7 +8,8 @@ import 'package:megajob_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**phone** | **String** |  | 
+**phone** | **String** |  | [optional] 
+**email** | **String** |  | [optional] 
 **name** | **String** | Name of the invited contact, see InviteCreate. | [optional] 
 **role** | [**ContactRole**](ContactRole.md) |  | 
 **locale** | [**Locale**](Locale.md) |  | [optional] 
