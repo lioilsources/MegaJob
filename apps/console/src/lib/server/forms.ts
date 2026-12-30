@@ -16,6 +16,12 @@ export function int(f: FormData, name: string): number | undefined {
 	return Number.isFinite(n) ? Math.trunc(n) : undefined;
 }
 
+/** What was typed as a contact: an e-mail address (it has an @) or a phone number. */
+export function address(f: FormData, name: string): { phone?: string; email?: string } {
+	const v = text(f, name);
+	return v.includes('@') ? { email: v } : { phone: v };
+}
+
 /**
  * The Idempotency-Key of a write. Each rendered form carries one (from the
  * page load, or a fresh one after a failure), so resending the same

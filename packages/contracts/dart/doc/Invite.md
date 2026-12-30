@@ -11,7 +11,8 @@ Name | Type | Description | Notes
 **id** | **String** |  | 
 **kind** | [**InviteKind**](InviteKind.md) |  | 
 **memberRole** | [**MemberRole**](MemberRole.md) |  | [optional] 
-**phone** | **String** |  | 
+**phone** | **String** | Empty for an invitation by e-mail. | 
+**email** | **String** | Set for an invitation by e-mail. | [optional] 
 **name** | **String** | Name the coordinator gave the invited person; missing when none. | [optional] 
 **projectId** | **String** |  | [optional] 
 **contactRole** | [**ContactRole**](ContactRole.md) |  | [optional] 

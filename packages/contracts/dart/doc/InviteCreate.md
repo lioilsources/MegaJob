@@ -9,7 +9,8 @@ import 'package:megajob_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **kind** | [**InviteKind**](InviteKind.md) |  | 
-**phone** | **String** |  | 
+**phone** | **String** |  | [optional] 
+**email** | **String** | The link is sent there; the person signs in with this address to accept. | [optional] 
 **name** | **String** | Name of the invited person. On accepting it becomes the person's name unless they already have one; they can change it (PATCH /v1/me).  | [optional] 
 **memberRole** | [**MemberRole**](MemberRole.md) |  | [optional] 
 **projectId** | **String** | Required for kind customer. | [optional] 

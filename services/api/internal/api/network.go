@@ -133,7 +133,7 @@ func (s *Server) UpdateNetworkEntry(ctx context.Context, req gen.UpdateNetworkEn
 }
 
 func toEntry(e network.Entry) gen.NetworkEntry {
-	out := gen.NetworkEntry{ProviderId: e.ProviderID, Name: e.Name, Phone: e.Phone, Ico: e.Ico,
+	out := gen.NetworkEntry{ProviderId: e.ProviderID, Name: e.Name, Phone: e.Phone, Email: ptrIf(e.Email), Ico: e.Ico,
 		Status: gen.NetworkStatus(e.Status), PrivateNote: e.PrivateNote, TradeTags: e.TradeTags, AddedAt: e.AddedAt}
 	if e.PrivateRating != nil {
 		out.PrivateRating = ptr(int(*e.PrivateRating))

@@ -38,7 +38,8 @@ type Config struct {
 	// testers and the store review sign in without an SMS gateway.
 	TestLogins map[string]string
 	// SignupEmails may sign in by e-mail without an invitation (the first
-	// coordinators). Any other address gets a code only if it is a user's.
+	// coordinators). Any other address gets a code only if it is a user's
+	// or an open invitation waits for it.
 	SignupEmails map[string]bool
 }
 
@@ -95,7 +96,7 @@ func (s *Service) RequestCode(ctx context.Context, key string, to Address, local
 		allowed := true
 		if to.Email != "" && !s.Cfg.SignupEmails[to.Email] {
 			var err error
-			if allowed, err = q.EmailKnown(ctx, to.Email); err != nil {
+			if allowed, err = q.EmailKnown(ctx, db.EmailKnownParams{Email: to.Email, Now: now}); err != nil {
 				return fmt.Errorf("known e-mail: %w", err)
 			}
 		}

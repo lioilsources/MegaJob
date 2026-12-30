@@ -10,7 +10,8 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **workspaceName** | **String** |  | 
 **kind** | [**InviteKind**](InviteKind.md) |  | 
-**phoneHint** | **String** | The invited number with the middle digits hidden. | 
+**phoneHint** | **String** | The invited number with the middle digits hidden; empty for an invitation by e-mail. | 
+**emailHint** | **String** | The invited e-mail address, mostly hidden. | [optional] 
 **projectTitle** | **String** | The job a customer invitation is for. | [optional] 
 **status** | **String** |  | 
 

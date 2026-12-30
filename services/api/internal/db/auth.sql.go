@@ -71,15 +71,23 @@ func (q *Queries) CountLoginCodesSince(ctx context.Context, arg CountLoginCodesS
 }
 
 const emailKnown = `-- name: EmailKnown :one
-SELECT EXISTS (SELECT 1 FROM users WHERE email = $1::text)
+SELECT (EXISTS (SELECT 1 FROM users WHERE email = $1::text)
+     OR EXISTS (SELECT 1 FROM invites i WHERE i.email = $1::text AND i.accepted_at IS NULL
+                AND i.expires_at > $2::timestamptz))::bool AS known
 `
 
-// May a sign-in code go to this address? Only to a user's own.
-func (q *Queries) EmailKnown(ctx context.Context, email string) (bool, error) {
-	row := q.db.QueryRow(ctx, emailKnown, email)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+type EmailKnownParams struct {
+	Email string
+	Now   time.Time
+}
+
+// May a sign-in code go to this address? Only to a user's own, or to one
+// an open invitation waits for.
+func (q *Queries) EmailKnown(ctx context.Context, arg EmailKnownParams) (bool, error) {
+	row := q.db.QueryRow(ctx, emailKnown, arg.Email, arg.Now)
+	var known bool
+	err := row.Scan(&known)
+	return known, err
 }
 
 const ensureUser = `-- name: EnsureUser :exec

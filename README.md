@@ -13,7 +13,7 @@ Fáze 1 je na `main` celá: přírůstky 1.0–1.11 z plánu (kap. 22.2) a nasaz
 | 1.0 | Společná knihovna `ol1n_platform_kit` | — | `services/api/go.mod` (v0.2.0) |
 | 1.1 | Kostra repa, generování z `openapi.yaml` | — | `make gen-check lint test`, CI |
 | 1.2 | Přihlášení telefonem a kódem | — | `TestPhoneSignInShowsRoles`, `TestSignInLimits` |
-| 1.3 | Pracovní prostory a pozvánky | B1, B5 | `TestWorkspaceIsolation`, `TestInviteCraftsmanBySMS` |
+| 1.3 | Pracovní prostory a pozvánky | B1, B5 | `TestWorkspaceIsolation`, `TestInviteCraftsmanBySMS`, `TestInviteByEmail` |
 | 1.4 | Konzole: síť, místa, zakázky, kontakty, osnova, šichty | B3, B4, B6, C4 | `TestOutlineInsertAndMove`, `TestTradesAndNetwork`, `TestOutlineDelegation`, `TestProjectContacts`, `TestShifts` |
 | 1.5 | Appka řemeslníka: Dnes, detail, kalendář, Beru / Nemůžu / Uvolnit | B2, C1–C3 | `TestCraftsmanShifts`, appka „B2“, „C1, C2“, „C3“ |
 | 1.6 | Přítomnost s frontou bez signálu | A1–A4 | `TestPresence`, appka „A3“ |
@@ -43,7 +43,7 @@ Postup pilotu od dema přes rozhovor k první ostré zakázce: `docs/pilot-runbo
 
 Co do pilotu chybí:
 
-- **SMS brána.** Zprávy se nedoručují a jejich text není ani v logu API. Přihlásí se jen čísla zapsaná v `TEST_LOGINS` na serveru; odkaz pozvánky si koordinátor zkopíruje v konzoli a pošle sám.
+- **Odesílací účet pro e-maily.** Přihlašovací kódy a pozvánky jdou e-mailem (`TestEmailSignIn`, `TestInviteByEmail`), ale relay ještě není nastavený: `docs/deploy.md`, E-mail. Do té doby se přihlásí jen čísla z `TEST_LOGINS` a odkaz pozvánky koordinátor kopíruje v konzoli.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
 - **Kopie záloh mimo NAS.** Noční záloha leží na stejném stroji jako data.
 - **Appka pro lidi z pilotu.** Interní skupina TestFlightu je jen pro náš účet; chybí externí skupina a Android build.

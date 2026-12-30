@@ -23,8 +23,8 @@ make migrate      # migrace MegaJob, pak migrace ol1n_platform_kit
 - `services/api/internal/app`: migrace a RLS (`app.RLS.AsUser`).
 - `services/api/migrations`: goose migrace MegaJob, které plní smlouvu knihovny.
 - `services/api/queries` → sqlc → `internal/db` (generované, needitovat).
-- `services/api/internal/auth`: přihlášení kódem na e-mail nebo telefon (`Address`; SMS brána není, telefon jen přes `TEST_LOGINS`), relace. E-mail dostane kód, jen když patří uživateli nebo je v `SIGNUP_EMAILS`; odesílání `config.Sender` (`SMTP_*`), šablony e-mailů mají klíč s `_email`. Jméno člověka (`name.go`): z pozvánky při přijetí, když žádné nemá, nebo vlastní změnou `PATCH /v1/me`; audit `user.name` jméno neobsahuje. `internal/idem`: `Idempotency-Key`.
-- `services/api/internal/workspaces`: pracovní prostory, pozvánky SMS odkazem; odkaz jde vydat i v konzoli k ručnímu předání (`IssueInviteLink`, audit `invite.link`). SMS texty v `internal/messages/sms`.
+- `services/api/internal/auth`: přihlášení kódem na e-mail nebo telefon (`Address`; SMS brána není, telefon jen přes `TEST_LOGINS`), relace. E-mail dostane kód, jen když patří uživateli, čeká na něj platná pozvánka, nebo je v `SIGNUP_EMAILS`; odesílání `config.Sender` (`SMTP_*`), šablony e-mailů mají klíč s `_email`. Jméno člověka (`name.go`): z pozvánky při přijetí, když žádné nemá, nebo vlastní změnou `PATCH /v1/me`; audit `user.name` jméno neobsahuje. `internal/idem`: `Idempotency-Key`.
+- `services/api/internal/workspaces`: pracovní prostory, pozvánky odkazem na e-mail nebo telefon (právě jedno; přijme je jen ten, kdo se tou adresou přihlásil); odkaz jde vydat i v konzoli k ručnímu předání (`IssueInviteLink`, audit `invite.link`). Texty zpráv v `internal/messages/sms`.
 - `services/api/internal/network`: síť řemeslníků, řemesla (`trade_tags`), místa zakázek, hledání adres v RÚIAN.
 - `services/api/internal/projects`: zakázky a kontakty zákazníka; role a výchozí notifikace v `internal/contacts`.
 - `services/api/internal/outline`: osnova zakázky (strom uzlů, vložení, přesun, předání partě); B6 hlídá i RLS `project_nodes`.

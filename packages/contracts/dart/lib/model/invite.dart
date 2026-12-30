@@ -17,6 +17,7 @@ class Invite {
     required this.kind,
     this.memberRole,
     required this.phone,
+    this.email,
     this.name,
     this.projectId,
     this.contactRole,
@@ -37,7 +38,17 @@ class Invite {
   ///
   MemberRole? memberRole;
 
+  /// Empty for an invitation by e-mail.
   String phone;
+
+  /// Set for an invitation by e-mail.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? email;
 
   /// Name the coordinator gave the invited person; missing when none.
   ///
@@ -82,6 +93,7 @@ class Invite {
     other.kind == kind &&
     other.memberRole == memberRole &&
     other.phone == phone &&
+    other.email == email &&
     other.name == name &&
     other.projectId == projectId &&
     other.contactRole == contactRole &&
@@ -96,6 +108,7 @@ class Invite {
     (kind.hashCode) +
     (memberRole == null ? 0 : memberRole!.hashCode) +
     (phone.hashCode) +
+    (email == null ? 0 : email!.hashCode) +
     (name == null ? 0 : name!.hashCode) +
     (projectId == null ? 0 : projectId!.hashCode) +
     (contactRole == null ? 0 : contactRole!.hashCode) +
@@ -104,7 +117,7 @@ class Invite {
     (acceptedAt == null ? 0 : acceptedAt!.hashCode);
 
   @override
-  String toString() => 'Invite[id=$id, kind=$kind, memberRole=$memberRole, phone=$phone, name=$name, projectId=$projectId, contactRole=$contactRole, createdAt=$createdAt, expiresAt=$expiresAt, acceptedAt=$acceptedAt]';
+  String toString() => 'Invite[id=$id, kind=$kind, memberRole=$memberRole, phone=$phone, email=$email, name=$name, projectId=$projectId, contactRole=$contactRole, createdAt=$createdAt, expiresAt=$expiresAt, acceptedAt=$acceptedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -116,6 +129,11 @@ class Invite {
       json[r'member_role'] = null;
     }
       json[r'phone'] = this.phone;
+    if (this.email != null) {
+      json[r'email'] = this.email;
+    } else {
+      json[r'email'] = null;
+    }
     if (this.name != null) {
       json[r'name'] = this.name;
     } else {
@@ -164,6 +182,7 @@ class Invite {
         kind: InviteKind.fromJson(json[r'kind'])!,
         memberRole: MemberRole.fromJson(json[r'member_role']),
         phone: mapValueOfType<String>(json, r'phone')!,
+        email: mapValueOfType<String>(json, r'email'),
         name: mapValueOfType<String>(json, r'name'),
         projectId: mapValueOfType<String>(json, r'project_id'),
         contactRole: ContactRole.fromJson(json[r'contact_role']),

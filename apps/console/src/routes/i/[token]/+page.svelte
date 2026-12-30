@@ -11,7 +11,7 @@
 <div class="card mx-auto max-w-md space-y-3">
 	<h1 class="text-xl font-semibold">{m.invite_title({ workspace: inv.workspace_name })}</h1>
 	{#if inv.project_title}<p>{m.invite_project({ project: inv.project_title })}</p>{/if}
-	<p class="text-sm text-muted">{m.invite_for_phone({ phone: inv.phone_hint })}</p>
+	<p class="text-sm text-muted">{m.invite_for_phone({ phone: inv.email_hint || inv.phone_hint })}</p>
 	{#if form?.accepted}
 		<p class="text-ok">{m.invite_accepted_provider()}</p>
 	{:else if inv.status === 'expired'}

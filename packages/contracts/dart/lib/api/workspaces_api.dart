@@ -81,7 +81,7 @@ class WorkspacesApi {
     return null;
   }
 
-  /// Invite a craftsman or a colleague by SMS link (owner, coordinator)
+  /// Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator)
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -121,7 +121,7 @@ class WorkspacesApi {
     );
   }
 
-  /// Invite a craftsman or a colleague by SMS link (owner, coordinator)
+  /// Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator)
   ///
   /// Parameters:
   ///

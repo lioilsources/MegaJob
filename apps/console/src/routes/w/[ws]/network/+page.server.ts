@@ -1,5 +1,5 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { failed, int, key, opt, text } from '#lib/server/forms.js';
+import { address, failed, int, key, opt, text } from '#lib/server/forms.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, parent }) => {
@@ -22,7 +22,7 @@ export const actions: Actions = {
 			params: { path: { ws: params.ws }, header: { 'Idempotency-Key': key(f) } },
 			body: {
 				kind,
-				phone: text(f, 'phone'),
+				...address(f, 'phone'),
 				name: opt(f, 'name'),
 				member_role: kind === 'member' ? role : undefined,
 				locale: getLocale()

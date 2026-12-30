@@ -103,7 +103,7 @@ func (s *Server) ListContacts(ctx context.Context, req gen.ListContactsRequestOb
 	}
 	out := make(gen.ListContacts200JSONResponse, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, gen.ProjectContact{UserId: c.UserID, Name: c.Name, Phone: c.Phone, Role: gen.ContactRole(c.Role),
+		out = append(out, gen.ProjectContact{UserId: c.UserID, Name: c.Name, Phone: c.Phone, Email: ptrIf(c.Email), Role: gen.ContactRole(c.Role),
 			AddedAt: c.AddedAt, Notify: gen.ContactNotify{Presence: c.Notify["presence"],
 				DailySummary: c.Notify["daily_summary"], Approvals: c.Notify["approvals"]}})
 	}
@@ -121,7 +121,7 @@ func (s *Server) InviteContact(ctx context.Context, req gen.InviteContactRequest
 	}
 	b := req.Body
 	project := req.Project
-	in := workspaces.InviteInput{Kind: workspaces.KindCustomer, Phone: b.Phone, Locale: locale(b.Locale),
+	in := workspaces.InviteInput{Kind: workspaces.KindCustomer, Phone: str(b.Phone), Email: str(b.Email), Locale: locale(b.Locale),
 		ProjectID: &project, ContactRole: string(b.Role)}
 	if b.Name != nil {
 		in.Name = *b.Name

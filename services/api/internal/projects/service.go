@@ -268,6 +268,7 @@ func (s *Service) Update(ctx context.Context, userID, orgID, id uuid.UUID, p Pat
 type Contact struct {
 	UserID      uuid.UUID
 	Name, Phone string
+	Email       string // set when the contact signs in by e-mail
 	Role        string
 	Notify      map[string]bool
 	AddedAt     time.Time
@@ -293,7 +294,7 @@ func (s *Service) Contacts(ctx context.Context, userID, orgID, projectID uuid.UU
 			if err := json.Unmarshal(r.Notify, &n); err != nil {
 				return fmt.Errorf("notify: %w", err)
 			}
-			out = append(out, Contact{UserID: r.UserID, Name: r.Name, Phone: r.Phone, Role: r.Role, Notify: n, AddedAt: r.AddedAt})
+			out = append(out, Contact{UserID: r.UserID, Name: r.Name, Phone: r.Phone, Email: r.Email, Role: r.Role, Notify: n, AddedAt: r.AddedAt})
 		}
 		return nil
 	})

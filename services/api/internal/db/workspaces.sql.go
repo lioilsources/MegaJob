@@ -44,10 +44,11 @@ func (q *Queries) CountInvitesSince(ctx context.Context, arg CountInvitesSincePa
 }
 
 const insertInvite = `-- name: InsertInvite :one
-INSERT INTO invites (org_id, kind, member_role, phone, name, project_id, contact_role, token_hash, invited_by, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11)
-RETURNING id, kind, member_role, phone, name, project_id, contact_role, created_at, expires_at, accepted_at
+INSERT INTO invites (org_id, kind, member_role, phone, email, name, project_id, contact_role, token_hash, invited_by, created_at, expires_at)
+VALUES ($1, $2, $3, nullif($4::text, ''), nullif($5::text, ''), $6, $7,
+        $8, $9, $10, $11, $12)
+RETURNING id, kind, member_role, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, project_id,
+          contact_role, created_at, expires_at, accepted_at
 `
 
 type InsertInviteParams struct {
@@ -55,6 +56,7 @@ type InsertInviteParams struct {
 	Kind        string
 	MemberRole  *string
 	Phone       string
+	Email       string
 	Name        string
 	ProjectID   *uuid.UUID
 	ContactRole *string
@@ -69,6 +71,7 @@ type InsertInviteRow struct {
 	Kind        string
 	MemberRole  *string
 	Phone       string
+	Email       string
 	Name        string
 	ProjectID   *uuid.UUID
 	ContactRole *string
@@ -83,6 +86,7 @@ func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) (Ins
 		arg.Kind,
 		arg.MemberRole,
 		arg.Phone,
+		arg.Email,
 		arg.Name,
 		arg.ProjectID,
 		arg.ContactRole,
@@ -97,6 +101,7 @@ func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) (Ins
 		&i.Kind,
 		&i.MemberRole,
 		&i.Phone,
+		&i.Email,
 		&i.Name,
 		&i.ProjectID,
 		&i.ContactRole,
@@ -171,7 +176,8 @@ func (q *Queries) InsertWorkspace(ctx context.Context, arg InsertWorkspaceParams
 }
 
 const inviteByToken = `-- name: InviteByToken :one
-SELECT i.id, i.org_id, i.kind, i.member_role, i.phone, i.name, i.project_id, i.contact_role, i.expires_at, i.accepted_at,
+SELECT i.id, i.org_id, i.kind, i.member_role, coalesce(i.phone, '')::text AS phone, coalesce(i.email, '')::text AS email,
+       i.name, i.project_id, i.contact_role, i.expires_at, i.accepted_at,
        i.accepted_by, o.name AS workspace_name, coalesce(p.title, '')::text AS project_title
 FROM invites i JOIN organizations o ON o.id = i.org_id AND o.deleted_at IS NULL
 LEFT JOIN projects p ON p.id = i.project_id
@@ -184,6 +190,7 @@ type InviteByTokenRow struct {
 	Kind          string
 	MemberRole    *string
 	Phone         string
+	Email         string
 	Name          string
 	ProjectID     *uuid.UUID
 	ContactRole   *string
@@ -203,6 +210,7 @@ func (q *Queries) InviteByToken(ctx context.Context, tokenHash []byte) (InviteBy
 		&i.Kind,
 		&i.MemberRole,
 		&i.Phone,
+		&i.Email,
 		&i.Name,
 		&i.ProjectID,
 		&i.ContactRole,
@@ -256,7 +264,8 @@ func (q *Queries) LeadProviderOf(ctx context.Context, userID uuid.UUID) (uuid.UU
 }
 
 const listInvites = `-- name: ListInvites :many
-SELECT id, kind, member_role, phone, name, project_id, contact_role, created_at, expires_at, accepted_at FROM invites
+SELECT id, kind, member_role, coalesce(phone, '')::text AS phone, coalesce(email, '')::text AS email, name, project_id,
+       contact_role, created_at, expires_at, accepted_at FROM invites
 WHERE org_id = $1 ORDER BY created_at DESC, id LIMIT 200
 `
 
@@ -265,6 +274,7 @@ type ListInvitesRow struct {
 	Kind        string
 	MemberRole  *string
 	Phone       string
+	Email       string
 	Name        string
 	ProjectID   *uuid.UUID
 	ContactRole *string
@@ -287,6 +297,7 @@ func (q *Queries) ListInvites(ctx context.Context, orgID uuid.UUID) ([]ListInvit
 			&i.Kind,
 			&i.MemberRole,
 			&i.Phone,
+			&i.Email,
 			&i.Name,
 			&i.ProjectID,
 			&i.ContactRole,

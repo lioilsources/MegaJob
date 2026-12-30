@@ -15,7 +15,7 @@ Pilot má odpovědět na tři otázky:
 
 | Co chybí | Co s tím v pilotu |
 |---|---|
-| SMS brána | Zprávy se nedoručují a kód ani odkaz není ani v logu serveru. Přihlásí se jen čísla, která Olin zapsal do `TEST_LOGINS`: koordinátor, řemeslníci i zákazník. Každé má pevný kód. Pozvánku předá koordinátor odkazem z konzole. |
+| SMS | SMS se neposílají. Každý se přihlašuje **e-mailem**: kód i pozvánka přijdou na adresu, kterou koordinátor zadal. Kdo e-mail nepoužívá, toho Olin zapíše s telefonem do `TEST_LOGINS` (pevný kód) a pozvánku mu koordinátor předá odkazem z konzole. Než bude nastavený odesílací účet (`docs/deploy.md`, E-mail), jde to jen touto druhou cestou. |
 | Push notifikace | Oznámení jsou jen v appce (Oznámení) a na nástěnce v konzoli. Telefon sám neupozorní. |
 | Android | Build testerům zatím neodešel (`docs/release.md`). Pilot jen s iPhony, dokud nebude. |
 | Přepis hlasu | Na NAS vypnutý. Hlasová poznámka zůstane jako nahrávka. |
@@ -78,10 +78,12 @@ Když některá podmínka neplatí, pilot nezačínej a domluv se, kdy se ozveš
 ## 4. Příprava ostré zakázky (do týdne po rozhovoru)
 
 ### Olin
-1. **Čísla.** Koordinátor pošle telefonní čísla a e-maily (Apple ID): své, řemeslníků a zákazníka.
-   Čísla přidej do `TEST_LOGINS` v `deploy/.env` na NAS, každému jiný šestimístný kód, a `docker compose up -d api worker`
-   (`docs/deploy.md`, Testovací čísla). Kód je do příchodu SMS brány heslem toho čísla: předej ho
-   každému zvlášť a nikam ho nepiš.
+1. **Adresy.** Koordinátor pošle e-maily: svůj, řemeslníků a zákazníka (pro appku z TestFlightu to
+   musí být adresa, kam jim dojde pozvánka do testování). E-mail koordinátora
+   přidej do `SIGNUP_EMAILS` v `deploy/.env` na NAS a `docker compose up -d api worker`
+   (`docs/deploy.md`, E-mail). Ostatní pozve koordinátor sám, do `.env` nepatří.
+   Kdo e-mail nemá: jeho telefon přidej do `TEST_LOGINS` s vlastním šestimístným kódem
+   (`docs/deploy.md`, Testovací čísla). Kód je heslem toho čísla: předej ho každému zvlášť a nikam ho nepiš.
 2. **Appka.** Pozvi koordinátora, řemeslníky a zákazníka do testování appky (`docs/release.md`).
    Interní skupina TestFlightu je jen pro lidi z našeho vývojářského účtu. Lidé zvenku potřebují externí
    skupinu a ta chce jednorázovou beta recenzi Applu s přihlašovacím číslem a kódem pro recenzenta.
@@ -91,22 +93,23 @@ Když některá podmínka neplatí, pilot nezačínej a domluv se, kdy se ozveš
 4. Demo prostory nech být. Koordinátor je nevidí, patří demo číslům.
 
 ### Koordinátor (v konzoli `https://<CONSOLE_HOST>`, napoprvé s Olinem)
-1. Přihlásí se svým číslem a kódem. Vpravo nahoře klepne na své číslo a vyplní **Vaše jméno**. **Pracovní prostory** → **Nový pracovní prostor**: název firmy.
+1. Přihlásí se svým e-mailem a kódem, který mu přijde. Vpravo nahoře klepne na svou adresu a vyplní **Vaše jméno**. **Pracovní prostory** → **Nový pracovní prostor**: název firmy.
 2. **Místa** → **Nové místo**: adresu vyhledá, okruh pro ověření příchodu nechá 150 m (ve dvoře nebo
    u velkého domu víc). Do pole Přístup napíše, jak se dostat dovnitř; řemeslník to uvidí u šichty.
 3. **Zakázky** → **Nová zakázka** na tomto místě. Stav **Běží**, až bude připravená.
 4. Na zakázce **osnova**: vrstvy (Příprava, Bourání, …) a v nich práce. Stačí hrubě, jde ji měnit za chodu.
-5. **Síť řemeslníků** → pozvat každého řemeslníka číslem a jménem, vybrat řemesla. Potom **Pozvánky** →
-   **Odkaz** → **Kopírovat** a poslat zprávou. Jméno z pozvánky uvidí všichni místo čísla, jakmile ji
-   řemeslník přijme; změnit si ho může sám v appce (Já → Vaše jméno).
-6. Na zakázce **Pozvat kontakt**: číslo zákazníka, jméno a role (Obyvatel dostává příchody a odchody). Odkaz
-   pozvánky je zase v Síti řemeslníků → Pozvánky.
+5. **Síť řemeslníků** → pozvat každého řemeslníka e-mailem a jménem, vybrat řemesla. Pozvánka mu přijde
+   e-mailem. Jméno z pozvánky uvidí všichni místo adresy, jakmile ji řemeslník přijme; změnit si ho
+   může sám v appce (Já → Vaše jméno). Když e-mail nedorazí, nebo je pozvánka na telefon: **Pozvánky** →
+   **Odkaz** → **Kopírovat** a poslat zprávou.
+6. Na zakázce **Pozvat kontakt**: e-mail zákazníka, jméno a role (Obyvatel dostává příchody a odchody).
 7. **Nabídnout šichtu** na první týden. Řemeslník ji uvidí v appce a potvrdí **Beru**.
 
 ### Řemeslník a zákazník
 1. Nainstalují appku z pozvánky do testování.
-2. Otevřou odkaz pozvánky od koordinátora, přihlásí se svým číslem a kódem a pozvánku přijmou.
-3. V appce se přihlásí stejným číslem. Řemeslník vidí nabídky v Kalendáři, zákazník zakázku v Zakázkách.
+2. Otevřou odkaz z e-mailu s pozvánkou, přihlásí se toutéž adresou a kódem, který jim na ni přijde,
+   a pozvánku přijmou.
+3. V appce se přihlásí stejnou adresou. Řemeslník vidí nabídky v Kalendáři, zákazník zakázku v Zakázkách.
 
 Ostrá zakázka začíná, až každý řemeslník potvrdil aspoň jednu šichtu a zákazník zakázku v appce vidí.
 

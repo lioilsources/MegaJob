@@ -268,7 +268,7 @@ func (s *Server) CreateInvite(ctx context.Context, req gen.CreateInviteRequestOb
 		return fail(pr)
 	}
 	b := req.Body
-	in := workspaces.InviteInput{Kind: string(b.Kind), Phone: b.Phone, Locale: locale(b.Locale)}
+	in := workspaces.InviteInput{Kind: string(b.Kind), Phone: str(b.Phone), Email: str(b.Email), Locale: locale(b.Locale)}
 	if b.Name != nil {
 		in.Name = *b.Name
 	}
@@ -312,7 +312,7 @@ func (s *Server) GetInvite(ctx context.Context, req gen.GetInviteRequestObject) 
 		return gen.GetInvitedefaultApplicationProblemPlusJSONResponse{Body: *pr, StatusCode: pr.Status}, nil
 	}
 	out := gen.GetInvite200JSONResponse{WorkspaceName: pv.WorkspaceName, Kind: gen.InviteKind(pv.Kind),
-		PhoneHint: pv.PhoneHint, Status: gen.InvitePreviewStatus(pv.Status)}
+		PhoneHint: pv.PhoneHint, EmailHint: ptrIf(pv.EmailHint), Status: gen.InvitePreviewStatus(pv.Status)}
 	if pv.ProjectTitle != "" {
 		out.ProjectTitle = ptr(pv.ProjectTitle)
 	}
@@ -349,6 +349,7 @@ func toInvite(i workspaces.Invite) gen.Invite {
 	if i.Name != "" {
 		out.Name = &i.Name
 	}
+	out.Email = ptrIf(i.Email)
 	if i.MemberRole != nil {
 		r := gen.MemberRole(*i.MemberRole)
 		out.MemberRole = &r

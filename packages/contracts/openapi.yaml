@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MegaJob API
-  version: 0.18.0
+  version: 0.19.0
   description: |
     Source of truth for the MegaJob server and its clients (Go server,
     TypeScript and Dart clients are generated from this file).
@@ -190,7 +190,7 @@ paths:
           $ref: "#/components/responses/Problem"
     post:
       operationId: createInvite
-      summary: Invite a craftsman or a colleague by SMS link (owner, coordinator)
+      summary: Invite a craftsman or a colleague by a link sent to their e-mail or phone (owner, coordinator)
       tags: [workspaces]
       security:
         - bearer: []
@@ -1723,13 +1723,18 @@ components:
       enum: [coordinator, viewer]
     InviteCreate:
       type: object
-      required: [kind, phone]
+      description: Exactly one of email and phone says where the invitation goes.
+      required: [kind]
       properties:
         kind:
           $ref: "#/components/schemas/InviteKind"
         phone:
           type: string
           maxLength: 32
+        email:
+          type: string
+          maxLength: 254
+          description: The link is sent there; the person signs in with this address to accept.
         name:
           type: string
           maxLength: 100
@@ -1764,6 +1769,10 @@ components:
           $ref: "#/components/schemas/MemberRole"
         phone:
           type: string
+          description: Empty for an invitation by e-mail.
+        email:
+          type: string
+          description: Set for an invitation by e-mail.
         name:
           type: string
           description: Name the coordinator gave the invited person; missing when none.
@@ -1801,8 +1810,12 @@ components:
           $ref: "#/components/schemas/InviteKind"
         phone_hint:
           type: string
-          description: The invited number with the middle digits hidden.
+          description: The invited number with the middle digits hidden; empty for an invitation by e-mail.
           example: "+420 *** *** 456"
+        email_hint:
+          type: string
+          description: The invited e-mail address, mostly hidden.
+          example: "j***@example.test"
         project_title:
           type: string
           description: The job a customer invitation is for.
@@ -1880,6 +1893,9 @@ components:
           type: string
           description: Name of the craftsman (lead of the crew) or the firm.
         phone:
+          type: string
+          description: Empty when the craftsman signs in by e-mail only.
+        email:
           type: string
         ico:
           type: string
@@ -2073,6 +2089,9 @@ components:
           type: string
         phone:
           type: string
+          description: Empty when the contact signs in by e-mail only.
+        email:
+          type: string
         role:
           $ref: "#/components/schemas/ContactRole"
         notify:
@@ -2082,11 +2101,15 @@ components:
           format: date-time
     ContactInvite:
       type: object
-      required: [phone, role]
+      description: Exactly one of email and phone.
+      required: [role]
       properties:
         phone:
           type: string
           maxLength: 32
+        email:
+          type: string
+          maxLength: 254
         name:
           type: string
           maxLength: 100
