@@ -37,7 +37,7 @@ Testy `Test…` jsou v `services/api/internal/api`, pokud u nich není jiný bal
 Co běží:
 
 - **Testovací stack na NAS:** API `https://megajob-api.ol1n.com`, konzole `https://megajob.ol1n.com`. Viz `docs/deploy.md`. Od 31. 12. 2026 tam běží `main` s přihlášením a pozvánkami e-mailem (schéma 15), k tomu odkaz pozvánky, příkaz `demo`, noční zálohy a limity paměti z 18. 12. E-maily se zatím neposílají, chybí odesílací účet. Databáze je prázdná: testovací čísla nejsou vyplněná a nikdo se nepřihlásil.
-- **Appka** `apps/mobile` (`com.ol1n.megajob`): řemeslník, zákazník i nástěnka koordinátora v jedné appce. iOS build 0.1.0 (2) je od 10. 12. 2026 v TestFlightu. Android build testerům zatím neodešel a vydaný tag není. Viz `docs/release.md`.
+- **Appka** `apps/mobile` (`com.ol1n.megajob`): řemeslník, zákazník i nástěnka koordinátora v jedné appce. Od 31. 12. 2026 je venku tag `v0.1.0-alpha.1`: iOS build 0.1.0 (5) v TestFlightu pro interní skupinu `Alfa`, Android build 0.1.0 (3) ve Firebase pro skupinu `alfa`. Viz `docs/release.md`.
 
 Postup pilotu od dema přes rozhovor k první ostré zakázce: `docs/pilot-runbook.md` (demo samo: `docs/demo.md`).
 
@@ -46,7 +46,7 @@ Co do pilotu chybí:
 - **Odesílací účet pro e-maily.** Přihlašovací kódy a pozvánky jdou e-mailem (`TestEmailSignIn`, `TestInviteByEmail`), ale relay ještě není nastavený: `docs/deploy.md`, E-mail. Do té doby se přihlásí jen čísla z `TEST_LOGINS` a odkaz pozvánky koordinátor kopíruje v konzoli.
 - **Push notifikace.** Oznámení jsou ve schránce v appce, telefon sám neupozorní.
 - **Kopie záloh mimo NAS.** Noční záloha leží na stejném stroji jako data.
-- **Appka pro lidi z pilotu.** Interní skupina TestFlightu je jen pro náš účet; chybí externí skupina a Android build.
+- **Appka pro lidi z pilotu.** Interní skupina TestFlightu je jen pro náš účet; lidé z pilotu potřebují externí skupinu a Beta App Review (`docs/release.md`). Android build dostanou přes Firebase.
 
 ## Spuštění
 
