@@ -39,8 +39,9 @@ je až vydání do obchodu a čeká na Olinovo „vydej do obchodu“.
 
 Před tagem: `distctl doctor megajob --path <čistý checkout main>`. Bez `--path` čte rozpracovaný strom.
 
-Stav 18. 12. 2026: iOS build 0.1.0 je v TestFlightu (ruční spuštění workflow 10. a 18. 12.). Android build
-k testerům ještě nešel: chybí Firebase appka z kroku 4 a secret `FIREBASE_ANDROID_APP_ID`. Tag zatím žádný.
+Stav 31. 12. 2026: iOS build 0.1.0 je v TestFlightu (ruční spuštění workflow 10. a 18. 12.); přihlášení
+e-mailem a Vaše jméno ještě nemá, pro lidi z pilotu je potřeba nový. Android build šel testerům přes
+Firebase 19. 12. (ruční spuštění workflow) a obojí už má. Tag zatím žádný.
 
 ## Demo účet pro Beta App Review
 Lidé z pilotu nejsou v našem vývojářském účtu, proto dostanou appku přes **externí skupinu TestFlightu**.

@@ -36,7 +36,7 @@ Testy `Test…` jsou v `services/api/internal/api`, pokud u nich není jiný bal
 
 Co běží:
 
-- **Testovací stack na NAS:** API `https://megajob-api.ol1n.com`, konzole `https://megajob.ol1n.com`. Viz `docs/deploy.md`. Od 18. 12. 2026 tam běží `main` s přírůstky pro pilot (odkaz pozvánky, příkaz `demo`, noční zálohy, limity paměti). Databáze je zatím prázdná: testovací čísla nejsou vyplněná a nikdo se nepřihlásil.
+- **Testovací stack na NAS:** API `https://megajob-api.ol1n.com`, konzole `https://megajob.ol1n.com`. Viz `docs/deploy.md`. Od 31. 12. 2026 tam běží `main` s přihlášením a pozvánkami e-mailem (schéma 15), k tomu odkaz pozvánky, příkaz `demo`, noční zálohy a limity paměti z 18. 12. E-maily se zatím neposílají, chybí odesílací účet. Databáze je prázdná: testovací čísla nejsou vyplněná a nikdo se nepřihlásil.
 - **Appka** `apps/mobile` (`com.ol1n.megajob`): řemeslník, zákazník i nástěnka koordinátora v jedné appce. iOS build 0.1.0 (2) je od 10. 12. 2026 v TestFlightu. Android build testerům zatím neodešel a vydaný tag není. Viz `docs/release.md`.
 
 Postup pilotu od dema přes rozhovor k první ostré zakázce: `docs/pilot-runbook.md` (demo samo: `docs/demo.md`).

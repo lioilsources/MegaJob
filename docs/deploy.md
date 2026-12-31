@@ -6,11 +6,15 @@ a Cloudflare Tunnel, k tomu služba `backup` (noční záloha). Na hostu není p
 CI job `images` obrazy postaví a spustí smoke test (health, konzole, `typst`, přihlášení testovacím
 číslem), založí demo zakázku, zálohuje ji a obnoví.
 
-## Stav (18. 12. 2026)
+## Stav (31. 12. 2026)
 Stack `megajob` běží: osm kontejnerů (`megajob-db`, `-s3`, `-api`, `-worker`, `-console`, `-backup`,
-`-caddy`, `-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 18. 12. 2026 (`main`
-po přírůstcích pro pilot). Limity paměti a rotace logů platí, první záloha a zkouška obnovy proběhly
-tentýž den. Databáze je prázdná: `TEST_LOGINS` není vyplněné a nikdo se ještě nepřihlásil.
+`-caddy`, `-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 31. 12. 2026: `main`
+s přihlášením a pozvánkami e-mailem, schéma databáze 15. Předchozí obrazy zůstaly na NAS pod značkou
+`prev-20261231`. Limity paměti a rotace logů platí, noční záloha běží každý den od 18. 12. a zkouška
+obnovy prošla i po aktualizaci.
+
+Databáze je prázdná: `TEST_LOGINS` není vyplněné a nikdo se ještě nepřihlásil. E-maily se neposílají,
+protože v `.env` chybí `SMTP_ADDR` (oddíl E-mail); API to po startu hlásí varováním `SMTP_ADDR is empty`.
 
 Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status: ok` a verze schématu;
 `https://megajob.ol1n.com/login` je přihlášení do konzole. Na NAS: `docker compose ls` a
@@ -110,10 +114,19 @@ ssh <nas> 'cd ~/deploy/megajob/deploy && mkdir -p backups && docker compose up -
 
 Nasazuj jen commit, na kterém prošlo CI. Nasazenou migraci nikdy neměň, přidej novou.
 
-Opatrnější postup, kterým šla aktualizace 18. 12.: po `rsync` nejdřív `docker compose build` (staré
-kontejnery běží dál), staré obrazy označit (`docker tag megajob-api:latest megajob-api:prev-<datum>`,
-stejně `megajob-console`) a teprve potom `docker compose up -d`. Návrat: označení vrátit zpět na `latest`
-a znovu `up -d`. Nikdy `down -v`: smazalo by svazky s daty.
+Opatrnější postup, kterým šly aktualizace 18. a 31. 12.:
+
+1. Dump databáze stranou (`docker exec megajob-db pg_dump …` do `backups/pre-update/`) a počty řádků.
+2. Staré obrazy označit **před** buildem: `docker tag megajob-api:latest megajob-api:prev-<datum>`,
+   stejně `megajob-console` a `megajob-backup`. Build značku `latest` přepíše.
+3. `rsync` a `docker compose build`; staré kontejnery běží dál.
+4. `docker compose --dry-run up -d` ukáže, které kontejnery se vymění. Databáze, úložiště, Caddy
+   a tunel mají zůstat `Running`.
+5. `docker compose up -d`. Služba `migrate` pustí nové migrace před API i workerem.
+6. Kontrola: `/v1/health` zvenku (verze schématu), počty řádků proti kroku 1 a zkouška obnovy.
+
+Návrat: označení vrátit zpět na `latest` a znovu `up -d`; migrace se zpět nevrací samy, k tomu je dump
+z kroku 1. Nikdy `down -v`: smazalo by svazky s daty.
 
 ## Zálohy
 Služba `backup` (kontejner `megajob-backup`) každou noc ve 2:30 uloží do `deploy/backups/` na NAS:
@@ -147,6 +160,7 @@ Kontrola:
 ```
 docker compose run --rm backup restore-test
 ```
+Bez dalšího kontejneru udělá totéž `docker exec megajob-backup backup restore-test`.
 Načte nejnovější dump do pomocné databáze na témže serveru, spočítá řádky hlavních tabulek, ověří, že
 kopie má všechny soubory, na které dump odkazuje, a pomocnou databázi zase zruší. Ostrá databáze se
 jen čte. Pusť ji před první ostrou zakázkou a potom jednou za měsíc.
