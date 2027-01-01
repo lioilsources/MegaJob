@@ -1,7 +1,7 @@
 {
   "@@locale": "cs",
   "appName": "MegaJob",
-  "loginIntro": "Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.",
+  "loginIntro": "Přihlaste se e-mailem, na který vám přišla pozvánka.",
   "phone": "Telefon",
   "sendCode": "Poslat kód",
   "codeSent": "Kód jsme poslali na {phone}.",
@@ -12,9 +12,9 @@
       }
     }
   },
-  "code": "Kód ze zprávy",
+  "code": "Kód z e-mailu",
   "signIn": "Přihlásit",
-  "otherNumber": "Jiný e-mail nebo číslo",
+  "otherNumber": "Jiný e-mail",
   "tabToday": "Dnes",
   "tabCalendar": "Kalendář",
   "tabMe": "Já",
@@ -80,11 +80,9 @@
   "signOut": "Odhlásit",
   "rateApp": "Ohodnotit appku",
   "errOffline": "Bez připojení. Zkuste to znovu.",
-  "errInvalidPhone": "Neplatné telefonní číslo.",
   "errInvalidCode": "Kód nesouhlasí.",
   "errCodeExpired": "Kód vypršel. Pošlete si nový.",
   "errTooMany": "Příliš mnoho pokusů. Zkuste to za chvíli.",
-  "errSms": "SMS teď nejde odeslat. Zkuste to za chvíli.",
   "errReasonRequired": "Uveďte důvod.",
   "errShiftChanged": "Šichta se mezitím změnila. Obnovte seznam.",
   "errShiftPast": "Šichta už proběhla.",
@@ -320,11 +318,11 @@
   },
   "markRead": "Označit jako přečtené",
   "myName": "Vaše jméno",
-  "myNameNote": "Uvidí ho koordinátor a zákazník místo vašeho čísla.",
+  "myNameNote": "Uvidí ho koordinátor a zákazník místo vašeho e-mailu.",
   "nameSaved": "Jméno je uložené.",
   "errInvalidName": "Jméno je prázdné nebo moc dlouhé.",
-  "phoneOrEmail": "E-mail nebo telefon",
+  "phoneOrEmail": "E-mail",
   "errInvalidEmail": "Neplatná e-mailová adresa.",
   "errEmail": "E-mail teď nejde odeslat. Zkuste to za chvíli.",
-  "errPhoneOrEmail": "Zadejte e-mail nebo telefon."
+  "errPhoneOrEmail": "Zadejte e-mail."
 }

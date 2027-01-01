@@ -12,7 +12,7 @@
   "Text": "MegaJob: {{.Workspace}} vás zve sledovat zakázku {{.Project}}. Otevřete odkaz: {{.Link}}"
  },
  "login_code_email": {
-  "Subject": "Přihlašovací kód {{.Code}}",
+  "Subject": "MegaJob: přihlašovací kód {{.Code}}",
   "Text": "Dobrý den,\n\nváš přihlašovací kód do MegaJobu je {{.Code}}. Platí {{.Minutes}} minut.\n\nNikomu ho nesdělujte. Pokud jste se nepřihlašovali, zprávu smažte; bez kódu se k vašemu účtu nikdo nedostane."
  },
  "invite_email": {
@@ -20,7 +20,7 @@
   "Text": "Dobrý den,\n\n{{.Workspace}} vás zve ke spolupráci v MegaJobu. Pozvánku otevřete tady:\n\n{{.Link}}\n\nPřihlásíte se touto e-mailovou adresou; kód vám přijde e-mailem. Odkaz platí jen pro vás, nepřeposílejte ho."
  },
  "invite_customer_email": {
-  "Subject": "Pozvánka k zakázce {{.Project}}",
+  "Subject": "MegaJob: pozvánka k zakázce {{.Project}}",
   "Text": "Dobrý den,\n\n{{.Workspace}} vás zve sledovat zakázku {{.Project}} v MegaJobu. Pozvánku otevřete tady:\n\n{{.Link}}\n\nPřihlásíte se touto e-mailovou adresou; kód vám přijde e-mailem. Odkaz platí jen pro vás, nepřeposílejte ho."
  }
 }

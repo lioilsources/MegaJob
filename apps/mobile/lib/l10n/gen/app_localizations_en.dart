@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Sign in with the e-mail or phone number your invitation came to.';
+      'Sign in with the e-mail address your invitation came to.';
 
   @override
   String get phone => 'Phone';
@@ -27,13 +27,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get code => 'Code from the message';
+  String get code => 'Code from the e-mail';
 
   @override
   String get signIn => 'Sign in';
 
   @override
-  String get otherNumber => 'Another e-mail or number';
+  String get otherNumber => 'Another e-mail';
 
   @override
   String get tabToday => 'Today';
@@ -166,9 +166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errOffline => 'No connection. Try again.';
 
   @override
-  String get errInvalidPhone => 'Invalid phone number.';
-
-  @override
   String get errInvalidCode => 'The code does not match.';
 
   @override
@@ -176,9 +173,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errTooMany => 'Too many attempts. Try again shortly.';
-
-  @override
-  String get errSms => 'SMS cannot be sent right now. Try again shortly.';
 
   @override
   String get errReasonRequired => 'Give a reason.';
@@ -488,7 +482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myNameNote =>
-      'Coordinators and customers see it instead of your number.';
+      'Coordinators and customers see it instead of your e-mail address.';
 
   @override
   String get nameSaved => 'Name saved.';
@@ -497,7 +491,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errInvalidName => 'The name is empty or too long.';
 
   @override
-  String get phoneOrEmail => 'E-mail or phone';
+  String get phoneOrEmail => 'E-mail';
 
   @override
   String get errInvalidEmail => 'Invalid e-mail address.';
@@ -506,5 +500,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errEmail => 'E-mail cannot be sent right now. Try again shortly.';
 
   @override
-  String get errPhoneOrEmail => 'Enter your e-mail or phone number.';
+  String get errPhoneOrEmail => 'Enter your e-mail address.';
 }

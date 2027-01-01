@@ -13,8 +13,8 @@ s přihlášením a pozvánkami e-mailem, schéma databáze 15. Předchozí obra
 `prev-20261231`. Limity paměti a rotace logů platí, noční záloha běží každý den od 18. 12. a zkouška
 obnovy prošla i po aktualizaci.
 
-Databáze je prázdná: `TEST_LOGINS` není vyplněné a nikdo se ještě nepřihlásil. E-maily se neposílají,
-protože v `.env` chybí `SMTP_ADDR` (oddíl E-mail); API to po startu hlásí varováním `SMTP_ADDR is empty`.
+`TEST_LOGINS` není vyplněné. Pošta běží od 1. 1. 2027 (oddíl E-mail): API po startu hlásí
+`e-mail relay configured` a `sign-up by e-mail enabled`.
 
 Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status: ok` a verze schématu;
 `https://megajob.ol1n.com/login` je přihlášení do konzole. Na NAS: `docker compose ls` a
@@ -54,20 +54,23 @@ takže server nejde zneužít k rozesílání pošty a nejde z něj zjistit, kdo
   `SMTP_FROM` musí být adresa na doméně, za kterou relay smí posílat, například
   `MegaJob <noreply@…>`. Heslo je tajemství a žije jen v `.env` na NAS.
 - Po změně `.env`: `docker compose up -d api worker`. V logu API je po startu řádek
-  `e-mail relay configured` (bez adres a hesel), nebo varování `SMTP_ADDR is empty`.
+  `e-mail relay configured` (šifrování, přihlášení a jméno odesílatele; bez adres a hesel), nebo
+  varování `SMTP_ADDR is empty`.
 - Zpráva se posílá přímo v požadavku, s limitem 5 s a jedním opakováním. Když relay neodpoví, člověk
   uvidí „E-mail teď nejde odeslat“ a zkusí to znovu.
 - Limity: jeden kód za 30 s a pět za hodinu na adresu, pět pokusů na kód, platnost 5 minut.
 
-**Odesílací účet zatím není** (19. 12. 2026): v repu ani ve sdílené infrastruktuře žádný relay nastavený
-není. Dokud `SMTP_ADDR` chybí, e-maily se nedoručují; v logu API po nich zůstane řádek
-`message (not delivered)` s maskovaným příjemcem a názvem šablony, bez kódu. Co je potřeba od Olina:
+- Jméno před adresou v `SMTP_FROM` čte příjemce jako autora zprávy. **Při sdílené poště zkopíruj adresu,
+  ne jméno**: `SMTP_FROM` převzatý z jiného produktu nese jeho jméno a kód z MegaJobu pak přijde
+  jakoby od něj. Jaké jméno běží, ukáže log API po startu (`from_name`, bez adresy). Předmět i text
+  každé zprávy MegaJob jmenují sami (`TestEveryEmailNamesMegaJob`).
 
-1. Účet u transakčního odesílatele se SMTP (stačí nejnižší tarif, desítky zpráv denně).
-2. Odesílací doména a u ní v DNS záznamy SPF a DKIM podle odesílatele, ideálně i DMARC. Bez nich
-   končí kódy ve spamu.
-3. Do `.env` na NAS: `SMTP_ADDR`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` a `SIGNUP_EMAILS`.
-4. Zkouška: přihlásit se v konzoli adresou ze `SIGNUP_EMAILS` a zkontrolovat, že zpráva nepřišla do spamu.
+**Pošta běží od 1. 1. 2027** přes relay sdílený s jiným naším produktem (rozhodnutí Olina z 1. 1. 2027):
+STARTTLS na portu 587 s přihlášením, `SMTP_TLS` prázdné. V `.env` na NAS jsou `SMTP_ADDR`, `SMTP_USER`,
+`SMTP_PASSWORD`, `SMTP_FROM` a `SIGNUP_EMAILS`. Adresa odesílatele je společná, takže platí její SPF a DKIM.
+Zkouška po každé změně pošty: přihlásit se v konzoli adresou ze `SIGNUP_EMAILS` a podívat se, od koho
+zpráva přišla a jestli neskončila ve spamu. Bez `SMTP_ADDR` se e-maily nedoručují a v logu API po nich
+zůstane řádek `message (not delivered)` s maskovaným příjemcem a názvem šablony, bez kódu.
 
 ### Testovací čísla
 `TEST_LOGINS=+420…:123456,+420…:654321`. Číslo z tohoto seznamu má pevný kód, nic se mu neposílá a kód

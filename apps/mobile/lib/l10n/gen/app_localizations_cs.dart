@@ -13,7 +13,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.';
+      'Přihlaste se e-mailem, na který vám přišla pozvánka.';
 
   @override
   String get phone => 'Telefon';
@@ -27,13 +27,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get code => 'Kód ze zprávy';
+  String get code => 'Kód z e-mailu';
 
   @override
   String get signIn => 'Přihlásit';
 
   @override
-  String get otherNumber => 'Jiný e-mail nebo číslo';
+  String get otherNumber => 'Jiný e-mail';
 
   @override
   String get tabToday => 'Dnes';
@@ -165,9 +165,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get errOffline => 'Bez připojení. Zkuste to znovu.';
 
   @override
-  String get errInvalidPhone => 'Neplatné telefonní číslo.';
-
-  @override
   String get errInvalidCode => 'Kód nesouhlasí.';
 
   @override
@@ -175,9 +172,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get errTooMany => 'Příliš mnoho pokusů. Zkuste to za chvíli.';
-
-  @override
-  String get errSms => 'SMS teď nejde odeslat. Zkuste to za chvíli.';
 
   @override
   String get errReasonRequired => 'Uveďte důvod.';
@@ -487,7 +481,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get myNameNote =>
-      'Uvidí ho koordinátor a zákazník místo vašeho čísla.';
+      'Uvidí ho koordinátor a zákazník místo vašeho e-mailu.';
 
   @override
   String get nameSaved => 'Jméno je uložené.';
@@ -496,7 +490,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get errInvalidName => 'Jméno je prázdné nebo moc dlouhé.';
 
   @override
-  String get phoneOrEmail => 'E-mail nebo telefon';
+  String get phoneOrEmail => 'E-mail';
 
   @override
   String get errInvalidEmail => 'Neplatná e-mailová adresa.';
@@ -505,5 +499,5 @@ class AppLocalizationsCs extends AppLocalizations {
   String get errEmail => 'E-mail teď nejde odeslat. Zkuste to za chvíli.';
 
   @override
-  String get errPhoneOrEmail => 'Zadejte e-mail nebo telefon.';
+  String get errPhoneOrEmail => 'Zadejte e-mail.';
 }

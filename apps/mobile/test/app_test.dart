@@ -431,11 +431,12 @@ void main() {
 
   testWidgets('R01: sign in with an e-mail address and the code from the message', (tester) async {
     final repo = await pumpApp(tester);
-    expect(find.text('E-mail nebo telefon'), findsOneWidget);
+    expect(find.text('E-mail'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('phone')), 'jana@example.test');
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
     expect(find.text('Kód jsme poslali na jana@example.test.'), findsOneWidget);
+    expect(find.text('Kód z e-mailu'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('code')), '123456');
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();

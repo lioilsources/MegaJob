@@ -1,8 +1,10 @@
 package config
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/lioilsources/ol1n_platform_kit/notify"
@@ -41,6 +43,19 @@ func TestMailConfig(t *testing.T) {
 	}
 	if _, ok := r.SMS.(notify.Log); !ok {
 		t.Fatalf("SMS go to %T", r.SMS)
+	}
+
+	// The start log tells whose name the messages carry, and nothing secret.
+	var out bytes.Buffer
+	c.Sender(slog.New(slog.NewTextHandler(&out, nil)))
+	if line := out.String(); !strings.Contains(line, "from_name=MegaJob") || strings.Contains(line, "noreply@") ||
+		strings.Contains(line, "not-a-real-password") {
+		t.Fatalf("start log: %s", line)
+	}
+	for from, want := range map[string]string{"noreply@mail.example.test": "", `"Other Product" <noreply@mail.example.test>`: "Other Product", "": ""} {
+		if got := senderName(from); got != want {
+			t.Fatalf("senderName(%q) = %q, want %q", from, got, want)
+		}
 	}
 
 	t.Setenv("SMTP_TLS", "implicit")

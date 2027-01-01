@@ -106,7 +106,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginIntro.
   ///
   /// In cs, this message translates to:
-  /// **'Přihlaste se e-mailem nebo telefonem, na který vám přišla pozvánka.'**
+  /// **'Přihlaste se e-mailem, na který vám přišla pozvánka.'**
   String get loginIntro;
 
   /// No description provided for @phone.
@@ -130,7 +130,7 @@ abstract class AppLocalizations {
   /// No description provided for @code.
   ///
   /// In cs, this message translates to:
-  /// **'Kód ze zprávy'**
+  /// **'Kód z e-mailu'**
   String get code;
 
   /// No description provided for @signIn.
@@ -142,7 +142,7 @@ abstract class AppLocalizations {
   /// No description provided for @otherNumber.
   ///
   /// In cs, this message translates to:
-  /// **'Jiný e-mail nebo číslo'**
+  /// **'Jiný e-mail'**
   String get otherNumber;
 
   /// No description provided for @tabToday.
@@ -367,12 +367,6 @@ abstract class AppLocalizations {
   /// **'Bez připojení. Zkuste to znovu.'**
   String get errOffline;
 
-  /// No description provided for @errInvalidPhone.
-  ///
-  /// In cs, this message translates to:
-  /// **'Neplatné telefonní číslo.'**
-  String get errInvalidPhone;
-
   /// No description provided for @errInvalidCode.
   ///
   /// In cs, this message translates to:
@@ -390,12 +384,6 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Příliš mnoho pokusů. Zkuste to za chvíli.'**
   String get errTooMany;
-
-  /// No description provided for @errSms.
-  ///
-  /// In cs, this message translates to:
-  /// **'SMS teď nejde odeslat. Zkuste to za chvíli.'**
-  String get errSms;
 
   /// No description provided for @errReasonRequired.
   ///
@@ -898,7 +886,7 @@ abstract class AppLocalizations {
   /// No description provided for @myNameNote.
   ///
   /// In cs, this message translates to:
-  /// **'Uvidí ho koordinátor a zákazník místo vašeho čísla.'**
+  /// **'Uvidí ho koordinátor a zákazník místo vašeho e-mailu.'**
   String get myNameNote;
 
   /// No description provided for @nameSaved.
@@ -916,7 +904,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneOrEmail.
   ///
   /// In cs, this message translates to:
-  /// **'E-mail nebo telefon'**
+  /// **'E-mail'**
   String get phoneOrEmail;
 
   /// No description provided for @errInvalidEmail.
@@ -934,7 +922,7 @@ abstract class AppLocalizations {
   /// No description provided for @errPhoneOrEmail.
   ///
   /// In cs, this message translates to:
-  /// **'Zadejte e-mail nebo telefon.'**
+  /// **'Zadejte e-mail.'**
   String get errPhoneOrEmail;
 }
 

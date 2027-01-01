@@ -15,9 +15,9 @@ Pilot má odpovědět na tři otázky:
 
 | Co chybí | Co s tím v pilotu |
 |---|---|
-| SMS | SMS se neposílají. Každý se přihlašuje **e-mailem**: kód i pozvánka přijdou na adresu, kterou koordinátor zadal. Kdo e-mail nepoužívá, toho Olin zapíše s telefonem do `TEST_LOGINS` (pevný kód) a pozvánku mu koordinátor předá odkazem z konzole. Než bude nastavený odesílací účet (`docs/deploy.md`, E-mail), jde to jen touto druhou cestou. |
+| SMS | SMS se neposílají a posílat nebudou. Každý se přihlašuje **e-mailem**: kód i pozvánka přijdou na adresu, kterou koordinátor zadal. Konzole i appka se ptají jen na e-mail. Kdo e-mail nepoužívá, toho Olin zapíše s telefonem do `TEST_LOGINS` (pevný kód): číslo pak napíše do pole E-mail a pozvánku mu koordinátor předá odkazem z konzole. |
 | Push notifikace | Oznámení jsou jen v appce (Oznámení) a na nástěnce v konzoli. Telefon sám neupozorní. |
-| Android | Build testerům zatím neodešel (`docs/release.md`). Pilot jen s iPhony, dokud nebude. |
+| Android | Build chodí testerům přes Firebase (skupina `alfa`), v Google Play appka není (`docs/release.md`). |
 | Přepis hlasu | Na NAS vypnutý. Hlasová poznámka zůstane jako nahrávka. |
 | Import řemeslníků z tabulky | Není. Koordinátor zve po jednom. |
 

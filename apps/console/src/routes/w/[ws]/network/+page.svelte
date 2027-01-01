@@ -67,7 +67,7 @@
 		<form method="POST" action="?/invite" use:enhance class="card space-y-2">
 			<input type="hidden" name="key" value={k} />
 			<h2 class="font-semibold">{m.invite_sms()}</h2>
-			<label class="block"><span class="label">{m.login_phone_or_email()}</span><input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required /></label>
+			<label class="block"><span class="label">{m.login_email()}</span><input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required /></label>
 			<label class="block"><span class="label">{m.person_name()}</span><input class="input w-full" name="name" maxlength="100" autocomplete="off" /></label>
 			<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 			<label><span class="label">{m.invite_kind()}</span>
