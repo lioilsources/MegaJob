@@ -179,6 +179,61 @@ jobs:
           JOB=$(curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | jq -r '.[0].id')
           PHOTO=$(curl "http://api:8080/v1/projects/$JOB/shifts" -H "Authorization: Bearer $TOKEN" | jq -r '[.[].photos[].id][0]')
           curl "http://api:8080/v1/projects/$JOB/media/$PHOTO/content" -H "Authorization: Bearer $TOKEN" | head -c 3 | od -An -tx1 | tr -d ' \n' | grep -q '^ffd8ff$'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: services/api/go.mod
+          cache: false
+      - name: Test logins tool
+        # The operator's commands of docs/deploy.md against this stack: off
+        # ends the fixed codes and the sessions signed in with them, set
+        # makes seven new logins and the demo job, a new login signs in as
+        # the craftsman of the app review, rotation ends the old code.
+        run: |
+          curl() { docker run --rm --network megajob curlimages/curl:8.11.1 -sS "$@"; }
+          json() { curl -H 'Content-Type: application/json' -H "Idempotency-Key: ci-tool-$RANDOM$RANDOM" "$@"; }
+          tool() { (cd ../services/api && go run ./cmd/testlogins -dir ../../deploy "$@"); }
+          json -X POST http://api:8080/v1/auth/otp/request -d '{"email":"klara@example.com"}'
+          OLD=$(json -X POST http://api:8080/v1/auth/otp/verify -d '{"email":"klara@example.com","code":"246810","client":"mobile"}' | jq -r .token)
+          test "$(curl -o /dev/null -w '%{http_code}' http://api:8080/v1/me -H "Authorization: Bearer $OLD")" = 200
+
+          tool off | tee off.txt
+          grep -Eq '^TEST_LOGINS: off \(8 logins removed\); sessions ended: [1-9][0-9]*$' off.txt
+          grep -q '^TEST_LOGINS=$' .env
+          test "$(curl -o /dev/null -w '%{http_code}' http://api:8080/v1/me -H "Authorization: Bearer $OLD")" = 401
+
+          tool set | tee set.txt
+          grep -q '^TEST_LOGINS: 7 test logins (new); api and worker run with them$' set.txt
+          grep -q '^workspace: Koupelna Vinohrady (demo .*) (created)$' set.txt
+          # Nothing the operator may paste elsewhere tells a login.
+          LOGINS=$(grep '^TEST_LOGINS=' .env | cut -d= -f2)
+          for pair in ${LOGINS//,/ }; do
+            if grep -qF -e "${pair%%:*}" -e "${pair##*:}" set.txt; then echo "the output tells a test login"; exit 1; fi
+          done
+          # The second login is the craftsman of the app review: he signs in
+          # with no invitation and no e-mail, and has shifts.
+          PAIR=$(echo "$LOGINS" | cut -d, -f2)
+          json -X POST http://api:8080/v1/auth/otp/request -d "{\"email\":\"${PAIR%%:*}\"}"
+          TOKEN=$(json -X POST http://api:8080/v1/auth/otp/verify -d "{\"email\":\"${PAIR%%:*}\",\"code\":\"${PAIR##*:}\",\"client\":\"mobile\"}" | jq -r .token)
+          test "$(curl http://api:8080/v1/me -H "Authorization: Bearer $TOKEN" | jq -r .name)" = "Petr Novák"
+          test "$(curl http://api:8080/v1/shifts -H "Authorization: Bearer $TOKEN" | jq length)" -gt 0
+          tool show < /dev/null > show.txt 2>&1 && { echo "show wrote outside a terminal"; exit 1; }
+          grep -q 'needs a terminal' show.txt
+
+          tool set | tee again.txt
+          grep -q '^TEST_LOGINS: 7 test logins (unchanged); api and worker run with them$' again.txt
+          grep -q 'already there, nothing changed' again.txt
+          grep -qF "TEST_LOGINS=$LOGINS" .env
+
+          tool set -rotate | tee rotate.txt
+          grep -q '^TEST_LOGINS: 7 test logins (new codes); api and worker run with them$' rotate.txt
+          grep -Eq '^sessions ended: [1-9][0-9]*$' rotate.txt
+          test "$(curl -o /dev/null -w '%{http_code}' http://api:8080/v1/me -H "Authorization: Bearer $TOKEN")" = 401
+          NEW=$(grep '^TEST_LOGINS=' .env | cut -d= -f2 | cut -d, -f2)
+          test "${NEW%%:*}" = "${PAIR%%:*}"
+          test "${NEW##*:}" != "${PAIR##*:}" || echo "the same code again: one in a million"
+          # The env file kept everything else and its mode; copies stay beside it.
+          test "$(grep -vc '^TEST_LOGINS=' .env)" = "$(grep -vc '^TEST_LOGINS=' .env.example)"
+          ls .env.bak-testlogins-* | wc -l | grep -Eq '^ *[23]$'
       - name: Logs
         if: failure()
         run: docker compose logs --no-color | tail -200

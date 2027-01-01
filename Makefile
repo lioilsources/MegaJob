@@ -5,7 +5,7 @@ API := services/api
 -include .env
 export
 
-.PHONY: help setup migrate api worker demo console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts test-mobile lint
+.PHONY: help setup migrate api worker demo test-logins test-login test-logins-rotate test-logins-off console gen gen-go gen-clients gen-check gen-check-go test test-go test-contracts test-mobile lint
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -23,6 +23,22 @@ api: ## Run the API (DATABASE_URL)
 
 worker: ## Run background jobs: held shifts turn firm on time (DATABASE_URL)
 	cd $(API) && go run ./cmd/worker
+
+# The test logins of a deployed stack (docs/deploy.md, Testovací přihlášení).
+# NAS is the ssh host of the server; the codes are never printed.
+TESTLOGINS = cd $(API) && go run ./cmd/testlogins -nas "$(NAS)"
+
+test-logins: ## Fill TEST_LOGINS on the NAS with the seven demo logins, restart the api, run the demo (NAS=<ssh host>)
+	$(TESTLOGINS) set
+
+test-login: ## Show one test login on this terminal only; N=2 is the account of the app review (NAS=<ssh host>)
+	@$(TESTLOGINS) show -n $(or $(N),2)
+
+test-logins-rotate: ## New codes for the same test logins; devices signed in with the old ones are signed out (NAS=<ssh host>)
+	$(TESTLOGINS) set -rotate
+
+test-logins-off: ## Remove the test logins and sign their devices out (NAS=<ssh host>)
+	$(TESTLOGINS) off
 
 demo: ## Create the demo job "Koupelna Vinohrady" (DATABASE_URL, S3_ENDPOINT, TEST_LOGINS; docs/demo.md)
 	cd $(API) && go run ./cmd/demo

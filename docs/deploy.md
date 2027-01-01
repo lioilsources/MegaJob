@@ -6,15 +6,16 @@ a Cloudflare Tunnel, k tomu služba `backup` (noční záloha). Na hostu není p
 CI job `images` obrazy postaví a spustí smoke test (health, konzole, `typst`, přihlášení testovacím
 číslem), založí demo zakázku, zálohuje ji a obnoví.
 
-## Stav (31. 12. 2026)
+## Stav (1. 1. 2027)
 Stack `megajob` běží: osm kontejnerů (`megajob-db`, `-s3`, `-api`, `-worker`, `-console`, `-backup`,
-`-caddy`, `-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 31. 12. 2026: `main`
-s přihlášením a pozvánkami e-mailem, schéma databáze 15. Předchozí obrazy zůstaly na NAS pod značkou
-`prev-20261231`. Limity paměti a rotace logů platí, noční záloha běží každý den od 18. 12. a zkouška
-obnovy prošla i po aktualizaci.
+`-caddy`, `-cloudflared`). Kód na NAS je kopie repa bez gitu, obrazy jsou z 1. 1. 2027: `main`,
+kde se konzole ptá jen na e-mail a `TEST_LOGINS` bere i e-mailovou adresu, schéma databáze 15.
+Předchozí obrazy zůstaly na NAS pod značkou `prev-20270101`. Limity paměti a rotace logů platí,
+noční záloha běží každý den od 18. 12.
 
-`TEST_LOGINS` není vyplněné. Pošta běží od 1. 1. 2027 (oddíl E-mail): API po startu hlásí
-`e-mail relay configured` a `sign-up by e-mail enabled`.
+Pošta běží od 1. 1. 2027 (oddíl E-mail): API po startu hlásí `e-mail relay configured` se jménem
+odesílatele v poli `from_name` a `sign-up by e-mail enabled`. První člověk se přihlásil e-mailem 1. 1.
+`TEST_LOGINS` je prázdné, dokud neproběhne `make test-logins NAS=<nas>` (oddíl Testovací přihlášení).
 
 Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status: ok` a verze schématu;
 `https://megajob.ol1n.com/login` je přihlášení do konzole. Na NAS: `docker compose ls` a
@@ -90,6 +91,34 @@ kód: nepotřebuje pozvánku, nic se jí neposílá a kód se neloguje. Slouží
 - Jestli jsou testovací přihlášení zapnutá, poznáš po startu API: v logu je řádek `test logins enabled`
   s počtem. Chybu v seznamu API při startu ohlásí pořadím položky (adresu ani kód nevypíše) a nenaběhne.
 
+**Příkazy** (z Macu, z kořene repa; `NAS` je ssh jméno serveru, nástroj je `services/api/cmd/testlogins`):
+
+| Příkaz | Co udělá |
+|---|---|
+| `make test-logins NAS=<nas>` | Naplní `TEST_LOGINS` sedmi adresami dema (`klara.<6 náhodných znaků>@example.com` …) s náhodnými šestimístnými kódy, restartuje api a worker, počká na `test logins enabled` a pustí `demo`. Když už sedm přihlášení je, nechá je být a jen obnoví demo. |
+| `make test-login NAS=<nas>` | Ukáže jedno přihlášení (výchozí 2.: účet pro recenzi; jiné `N=1` až `N=7`) **jen na terminálu** a po Enteru ho z obrazovky smaže. Do souboru, roury ani přepisu ho nenapíše. |
+| `make test-logins-rotate NAS=<nas>` | Stejné adresy, nové kódy. Zařízení přihlášená starým kódem odhlásí. |
+| `make test-logins-off NAS=<nas>` | Vyprázdní `TEST_LOGINS` a odhlásí zařízení, která se jimi přihlásila. Demo data zůstanou. |
+
+První tři příkazy nikdy nevypíšou adresu ani kód: výstup jde bez obav vložit kamkoli. Před zápisem si
+nástroj uloží kopii `.env.bak-testlogins-<čas>` vedle `.env` (stejná práva; je v ní totéž tajemství,
+po ověření ji smaž). Když api s novým seznamem nenaběhne, vrátí `.env` z kopie a služby pustí znovu.
+
+**Riziko pevného kódu** a co s ním:
+
+- Kód má šest číslic a API dovolí pět pokusů na kód a pět kódů za hodinu na adresu: nejvýš 25 pokusů
+  za hodinu, 600 denně. Kdo zná adresu, má za den soustavného zkoušení šanci 0,06 %. To je stejné jako
+  u kódu z e-mailu; rozdíl je, že pevný kód se nemění a ke schránce se nikdo dostat nemusí.
+- Adresu proto nejde uhodnout: má šest náhodných znaků (asi miliarda možností) a API na každou adresu
+  odpovídá stejně, ať existuje nebo ne. Zná ji jen `.env`, databáze a formulář recenze.
+- Limit podle IP adresy API nemá; limity jsou na adresu.
+- Účet dema vidí jen vymyšlený prostor „Koupelna Vinohrady“: cizí prostory odděluje databáze
+  (`TestWorkspaceIsolation`). Řemeslník (účet recenze) vidí své šichty, adresu místa a deník.
+  Koordinátorka dema (1. přihlášení) může zvát e-mailem, nejvýš 100 pozvánek denně na prostor: kdo by získal
+  její kód, rozesílal by pozvánky naším jménem. Kódy koordinátorky a zákaznice nikomu nedávej.
+- Po recenzi nebo po demu: `make test-logins-rotate` (demo pokračuje s novými kódy), nebo
+  `make test-logins-off`. Obojí ukončí i relace přihlášené starým kódem; jinak by vydržely až 90 dní.
+
 Při vývoji: `SMTP_ADDR` na Mailpit a `SMS_VIA_SMTP=true`; e-maily i SMS jsou pak čitelné ve vývojové
 schránce.
 
@@ -126,7 +155,7 @@ ssh <nas> 'cd ~/deploy/megajob/deploy && mkdir -p backups && docker compose up -
 
 Nasazuj jen commit, na kterém prošlo CI. Nasazenou migraci nikdy neměň, přidej novou.
 
-Opatrnější postup, kterým šly aktualizace 18. a 31. 12.:
+Opatrnější postup, kterým šly aktualizace 18. 12., 31. 12. a 1. 1.:
 
 1. Dump databáze stranou (`docker exec megajob-db pg_dump …` do `backups/pre-update/`) a počty řádků.
 2. Staré obrazy označit **před** buildem: `docker tag megajob-api:latest megajob-api:prev-<datum>`,
@@ -136,6 +165,8 @@ Opatrnější postup, kterým šly aktualizace 18. a 31. 12.:
    a tunel mají zůstat `Running`.
 5. `docker compose up -d`. Služba `migrate` pustí nové migrace před API i workerem.
 6. Kontrola: `/v1/health` zvenku (verze schématu), počty řádků proti kroku 1 a zkouška obnovy.
+   Zkouška obnovy čte poslední noční dump: když se první člověk přihlásil až po něm, skončí hláškou
+   `the restored dump has no users` a projde až po další noční záloze. Dump z kroku 1 ho už obsahuje.
 
 Návrat: označení vrátit zpět na `latest` a znovu `up -d`; migrace se zpět nevrací samy, k tomu je dump
 z kroku 1. Nikdy `down -v`: smazalo by svazky s daty.

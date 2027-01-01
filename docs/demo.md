@@ -52,6 +52,8 @@ neukládá ani v demu: zůstává jen čas a to, jestli příchod vyšel v okruh
    s kódy (`docs/deploy.md`, Testovací přihlášení): adresy na `example.com`, na které nic neodchází.
    Prvních sedm hraje role z tabulky výše, v tomto pořadí. Jiné obsazení: `demo -logins a@…,b@…`
    (sedm adres, stejné pořadí). Po změně `.env`: `docker compose up -d api worker`.
+   Všechno naráz z Macu: `make test-logins NAS=<nas>` (založí přihlášení, restartuje API a pustí demo);
+   adresu a kód role ukáže `make test-login NAS=<nas> N=1` (1 Klára, 2 Petr, 7 Jana).
 2. **Založ demo ráno v den, kdy ho ukazuješ:**
 
    ```
