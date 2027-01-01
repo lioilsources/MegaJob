@@ -32,17 +32,18 @@ gh variable set API_URL --repo lioilsources/MegaJob --body "https://<adresa API>
 6. **Proměnná `API_URL`**, viz výše.
 
 ## Vydání
-Build pro testery má tag s příponou: `v0.1.0-alpha.1`, další `-alpha.2`. Skill `release-flutter`: tag na `main`
+Build pro testery má tag s příponou: `v0.1.0-alpha.2`, další `-alpha.3`. Skill `release-flutter`: tag na `main`
 → oba workflow → TestFlight (interní skupina `Alfa`) a Firebase (skupina `alfa`). Verzi buildu bere workflow
 z tagu (číslo před příponou); drž ji shodnou s `version` v `apps/mobile/pubspec.yaml`. Čistý tag `v0.1.0`
 je až vydání do obchodu a čeká na Olinovo „vydej do obchodu“.
 
 Před tagem: `distctl doctor megajob --path <čistý checkout main>`. Bez `--path` čte rozpracovaný strom.
 
-Stav 31. 12. 2026: první tag `v0.1.0-alpha.1` na `main` s přihlášením e-mailem a jménem člověka.
-iOS build 0.1.0 (5) je nahraný v TestFlightu pro interní skupinu `Alfa`, Android build 0.1.0 (3) rozeslaný
-přes Firebase skupině `alfa`. GitHub Release je označený jako prerelease. Další build pro testery je
-`v0.1.0-alpha.2`.
+Stav 1. 1. 2027: tag `v0.1.0-alpha.2` na `main`. Appka se ptá jen na e-mail („E-mail“, „Kód z e-mailu“).
+iOS build 0.1.0 (6) je nahraný v TestFlightu pro interní skupinu `Alfa`, Android build 0.1.0 (4) rozeslaný
+přes Firebase skupině `alfa`. GitHub Release je označený jako prerelease. Předchozí `v0.1.0-alpha.1`
+(iOS 0.1.0 (5), Android 0.1.0 (3)) má ještě popisky „E-mail nebo telefon“ a „Kód ze zprávy“.
+Další build pro testery je `v0.1.0-alpha.3`.
 
 Hostovaný runner `xcode-27` někdy iOS job nepřevezme: běh po 15 minutách skončí chybou
 „The job was not acquired by Runner of type hosted“. Stačí `gh run rerun <běh> --failed`; číslo buildu
@@ -51,38 +52,38 @@ se tím nemění. Když se to opakuje, jde iOS build přesunout na vlastní runn
 
 ## Demo účet pro Beta App Review
 Lidé z pilotu nejsou v našem vývojářském účtu, proto dostanou appku přes **externí skupinu TestFlightu**.
-První build pro externí skupinu čeká na Beta App Review (obvykle den, počítej s několika). Skupinu a odeslání
-do recenze nastavuje Distribution; tady je, co musí recenzent dostat, aby se do appky vůbec dostal.
+První build pro externí skupinu čeká na Beta App Review (obvykle den, počítej s několika). Skupinu
+a odeslání do recenze dělá Distribution (`distctl beta group`, `distctl beta review`); texty bere
+ze `store/beta.json` v tomhle repu.
 
 Appka je jen na pozvání a lidé z pilotu se přihlašují e-mailem a kódem, který jim na něj přijde.
-Recenzent pozvánku ani schránku nemá, proto dostane **testovací číslo s pevným kódem** z `TEST_LOGINS`
-na serveru (`docs/deploy.md`, Testovací čísla): bez SMS, bez e-mailu a bez pozvánky.
-Číslo ani kód do repa nepatří: žijí v `.env` na NAS a v App Store Connect.
+Recenzent pozvánku ani schránku nemá, proto dostane **testovací přihlášení**: adresu na `example.com`
+s pevným kódem z `TEST_LOGINS` na serveru (`docs/deploy.md`, Testovací přihlášení). Adresa nikomu
+nepatří a nic se na ni neposílá. Adresa ani kód do repa nepatří: žijí v `.env` na NAS a ve formuláři recenze.
 
-1. **Účet:** 2. číslo z `TEST_LOGINS`, v demu obkladač Petr Novák (`docs/demo.md`). Má nabídky, potvrzené
-   i hotové šichty, takže recenzent vidí Dnes, Kalendář, detail šichty i Já. Vyhraď ho recenzi a nedávej
-   ho nikomu z pilotu; ostrá data na něm nejsou.
-2. **Data:** před odesláním buildu do recenze pusť `docker compose run --rm api demo` a opakuj ho, dokud
-   recenze běží, aspoň jednou týdně: šichty dema sahají osm pracovních dnů dopředu, potom je Dnes prázdné.
-3. **App Store Connect → TestFlight → Test Information → Beta App Review Information:** zaškrtni
-   Sign-in required. Do User Name napiš testovací číslo v mezinárodním tvaru, do Password jeho šestimístný kód.
-   Kontakt: `business@olin.now`.
-4. **Review Notes** (anglicky, zkopíruj a nech beze změny):
-
-   ```
-   MegaJob is invitation-only: a renovation coordinator invites craftsmen and customers by e-mail.
-   There is no sign-up screen. To sign in, type the phone number from the User Name field into
-   "E-mail or phone", tap "Send code" and enter the 6-digit code from the Password field. No message
-   is sent to this demo number and no invitation is needed; the code is fixed. The account is a craftsman
-   in a made-up bathroom renovation with offered, confirmed and finished shifts. Location is read only when
-   the craftsman taps "I'm on site" or "Leaving" on a shift, the coordinates are checked against the site
-   radius and are not stored. Camera and microphone are used only for diary photos and voice notes of
-   a shift. Arrival at the demo site cannot be verified from your location; the app then says the arrival
-   is outside the site, which is the expected result.
-   ```
-5. **What to Test** (cs i en): přihlášení, Beru/Nemůžu u nabídky, Jsem na místě a fotky u dnešní šichty, Já → Vaše jméno.
+1. **Účet:** 2. přihlášení z `TEST_LOGINS`, v demu obkladač Petr Novák (`docs/demo.md`). Má nabídky,
+   potvrzené i hotové šichty, takže recenzent vidí Dnes, Kalendář, detail šichty i Já. Vyhraď ho recenzi
+   a nedávej ho nikomu z pilotu; ostrá data na něm nejsou.
+2. **Založení:** `make test-logins NAS=<nas>` z Macu. Naplní `TEST_LOGINS`, restartuje api a worker
+   a pustí `demo`. Adresy ani kódy nevypíše.
+3. **Údaje do formuláře:** `make test-login NAS=<nas>` ukáže adresu a kód jen na terminálu a po Enteru
+   je smaže. `distctl beta review megajob --apply` se na ně zeptá (heslo bez zobrazení); jinak je zadej
+   v App Store Connect → TestFlight → Test Information → Beta App Review Information: Sign-in required,
+   User Name = adresa, Password = kód. Kontaktní údaje recenze doplní `distctl` z privátních poznámek
+   Distribution; do repa nepatří.
+4. **Texty:** `store/beta.json`: Review Notes (jak se recenzent přihlásí, k čemu je poloha, fotoaparát
+   a mikrofon), Beta App Description a What to Test anglicky a česky. Přihlášení, kontakt ani telefon
+   v souboru nejsou. Kontrola nanečisto: `distctl beta review megajob --path <checkout>`.
+   Review Notes jmenují popisky appky („E-mail“, „Send code“, „Code from the e-mail“, „Sign in“):
+   ty má build od `v0.1.0-alpha.2`. Starší build do recenze neposílej.
+5. **Data:** dokud recenze běží, pusť aspoň jednou týdně `make test-logins NAS=<nas>` nebo na NAS
+   `docker compose run --rm api demo`: šichty dema sahají osm pracovních dnů dopředu, potom je Dnes
+   prázdné. Kódy se tím nemění.
 6. Když recenzent napíše, že se nepřihlásil: ověř v logu API po startu řádek `test logins enabled`
    a že `demo` proběhlo; kód v logu není a být nemá.
+7. **Po recenzi:** `make test-logins-rotate NAS=<nas>` vymění kódy a odhlásí zařízení recenzenta;
+   `make test-logins-off NAS=<nas>` testovací přihlášení vypne úplně. Před další recenzí (i ostrou)
+   zadej do formuláře nový kód.
 
 Do App Store (ostré vydání) platí tentýž účet v App Review Information; to je až po „vydej do obchodu“.
 
