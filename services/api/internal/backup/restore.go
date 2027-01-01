@@ -30,6 +30,24 @@ BEGIN
 END
 $$`
 
+// ensureBoardRole makes the role the private pilot overview counts rows
+// with (its setup grants it single columns of this database), when the
+// server lacks it. The grants are part of the database, so every dump
+// taken since carries them; the role belongs to the server. A new server
+// would stop pg_restore at the first of those grants. Made here the role
+// cannot sign in and bypasses nothing: the overview's own setup gives it
+// that on the server it runs on. A role that is there stays as it is.
+const ensureBoardRole = `DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pilotboard_ro') THEN
+    CREATE ROLE pilotboard_ro NOLOGIN;
+  END IF;
+END
+$$`
+
+// serverRoles are made before a dump is loaded: the roles its grants name.
+var serverRoles = []string{ensureAppRole, ensureBoardRole}
+
 // Restored is the result of a restore, a test one or a real one.
 type Restored struct {
 	Dump string
@@ -77,8 +95,10 @@ func (c Config) pick(dump string) (string, error) {
 // came. When the dump does not restore, the new database is dropped again:
 // it is the command's own and holds nothing but the failed attempt.
 func (c Config) load(ctx context.Context, admin *pgx.Conn, database, dump string, out *Restored) error {
-	if _, err := admin.Exec(ctx, ensureAppRole); err != nil {
-		return fmt.Errorf("backup: role: %w", err)
+	for _, role := range serverRoles {
+		if _, err := admin.Exec(ctx, role); err != nil {
+			return fmt.Errorf("backup: role: %w", err)
+		}
 	}
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{database}.Sanitize()); err != nil {
 		return fmt.Errorf("backup: new database: %w", err)

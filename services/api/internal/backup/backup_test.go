@@ -189,6 +189,34 @@ func TestObjectsThereAndBack(t *testing.T) {
 	}
 }
 
+// A dump names two roles of the server in its grants: the one the row
+// security is written for and the one the pilot overview reads counts
+// with. A restore makes both before it loads the dump, and never changes
+// one that is there. CI restores such a dump on a server without them
+// (job images, Backup and restore).
+func TestRolesBeforeARestore(t *testing.T) {
+	want := []string{"megajob_app", "pilotboard_ro"}
+	if len(serverRoles) != len(want) {
+		t.Fatalf("a restore prepares %d roles, want %d", len(serverRoles), len(want))
+	}
+	for i, name := range want {
+		sql := serverRoles[i]
+		if !strings.Contains(sql, "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '"+name+"')") ||
+			!strings.Contains(sql, "CREATE ROLE "+name+" NOLOGIN;") {
+			t.Errorf("%s is not made only when missing, unable to sign in:\n%s", name, sql)
+		}
+		if strings.Contains(sql, "ALTER ROLE") || strings.Contains(sql, "DROP ") {
+			t.Errorf("%s: a role that is there must stay as it is:\n%s", name, sql)
+		}
+	}
+	// The overview's role gets nothing from a restore but its existence.
+	for _, word := range []string{"GRANT", "BYPASSRLS", "SUPERUSER", "PASSWORD"} {
+		if strings.Contains(ensureBoardRole, word) {
+			t.Errorf("the overview's role gets %s from a restore", word)
+		}
+	}
+}
+
 func TestPickADump(t *testing.T) {
 	c := Config{Dir: t.TempDir()}
 	if _, err := c.pick(""); err == nil {
