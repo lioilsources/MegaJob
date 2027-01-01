@@ -9,6 +9,7 @@
 //	backup restore [dump]   makes a dump (the newest) the live database and puts the
 //	                        missing objects back; the old database is kept under another name
 //	backup restore-objects  only puts objects missing in the store back from the copy
+//	backup photos           counts the stored photos that still carry camera metadata; only reads
 //
 // It needs pg_dump and pg_restore of the server's version on the PATH.
 package main
@@ -117,8 +118,22 @@ func run(args []string) error {
 		put, missing, err := c.RestoreObjects(ctx)
 		fmt.Printf("objects put back: %d, in neither the store nor the copy: %d\n", put, missing)
 		return err
+	case "photos":
+		a, err := c.Photos(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("photos: %d, with camera metadata: %d, unreadable: %d, missing in the store: %d\n",
+			a.Photos, a.WithMetadata, a.Unreadable, a.Missing)
+		for _, k := range a.Keys {
+			fmt.Println(k)
+		}
+		if a.WithMetadata+a.Unreadable > 0 {
+			return fmt.Errorf("backup: %d stored photos are not clean", a.WithMetadata+a.Unreadable)
+		}
+		return nil
 	}
-	return fmt.Errorf("backup: unknown command %q (loop, once, check, restore-test, restore, restore-objects)", cmd)
+	return fmt.Errorf("backup: unknown command %q (loop, once, check, restore-test, restore, restore-objects, photos)", cmd)
 }
 
 // report prints what a restore loaded.

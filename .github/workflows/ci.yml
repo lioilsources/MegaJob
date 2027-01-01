@@ -162,6 +162,10 @@ jobs:
           grep -Eq '^backup ok: megajob-[0-9TZ]+\.dump \([0-9]+ bytes\), objects [1-9][0-9]*, new [1-9][0-9]*, lost 0$' backup.txt
           docker compose run --rm -T backup check
           test "$(stat -c %a backups/db/megajob-*.dump)" = 600
+          # No stored photo carries camera metadata (docs/deploy.md, Fotky
+          # bez metadat); the audit reads every photo of the demo.
+          docker compose run --rm -T backup photos | tee photos.txt
+          grep -Eq '^photos: [1-9][0-9]*, with camera metadata: 0, unreadable: 0, missing in the store: 0$' photos.txt
           # A drill that changes nothing: the dump restores into a scratch database.
           docker compose run --rm -T backup restore-test | tee drill.txt
           grep -q '^restore test ok' drill.txt

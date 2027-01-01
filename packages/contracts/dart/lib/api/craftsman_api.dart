@@ -460,7 +460,7 @@ class CraftsmanApi {
 
   /// Upload a photo taken with the app's camera during the shift
   ///
-  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server computes sha256 and a perceptual hash and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
+  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server stores the picture only: what the camera wrote into the file besides it (EXIF with the GPS position, the phone's make and model, thumbnails, XMP, comments, data behind the image) is taken out first; the orientation is kept. A file that is not a JPEG, or that cannot be cleaned, is refused with `unsupported_media`. The server computes sha256 and a perceptual hash of the stored file and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -525,7 +525,7 @@ class CraftsmanApi {
 
   /// Upload a photo taken with the app's camera during the shift
   ///
-  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server computes sha256 and a perceptual hash and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
+  /// Media come only from the app's camera (hard rule 3, A5): the photo must be captured on the shift's day by the craftsman on the shift. The server stores the picture only: what the camera wrote into the file besides it (EXIF with the GPS position, the phone's make and model, thumbnails, XMP, comments, data behind the image) is taken out first; the orientation is kept. A file that is not a JPEG, or that cannot be cleaned, is refused with `unsupported_media`. The server computes sha256 and a perceptual hash of the stored file and marks a match with a photo of another shift (A6). Repeating an Idempotency-Key answers the stored media. 
   ///
   /// Parameters:
   ///
