@@ -217,12 +217,17 @@ jen čte. Pusť ji před první ostrou zakázkou a potom jednou za měsíc.
 4. Databáze `megajob_before_<čas>` zabírá místo. Zruš ji ručně, až si budeš jistý, že ji nepotřebuješ.
 
 Po ztrátě svazků nebo na novém stroji: adresář `backups/` na místo, `docker compose up -d db s3`
-(prázdné svazky), potom kroky 2 a 3. Roli databáze, kterou dump nenese, si obnova založí sama.
+(prázdné svazky), potom kroky 2 a 3. Role serveru, které dump jmenuje, ale nenese, si obnova i zkouška
+obnovy založí samy, když chybí: `megajob_app` (řádkové zabezpečení) a `pilotboard_ro` (soukromý přehled
+pilotů čte touhle rolí počty; její práva jsou od založení v každém dumpu). `pilotboard_ro` vznikne bez
+přihlášení: na novém serveru pusť znovu nastavení přehledu (`pilotboard setup-db megajob`,
+DevConventions `docs/pilotboard.md`). Roli, která existuje, obnova nemění.
 
 Chybí jen fotky a databáze je v pořádku: `docker compose run --rm backup restore-objects`.
 
 Obnovu zkouší CI při každém běhu (job `images`, krok Backup and restore): zálohuje stack s demo zakázkou,
 smaže oba svazky, obnoví podle těchto kroků a ověří, že se zákaznice přihlásí a fotka z deníku se načte.
+Dump v CI nese i práva role `pilotboard_ro`; zkouška obnovy i obnova běží na serveru, kde role chybí.
 
 ## Přepis hlasových poznámek
 Bez `TRANSCRIBE_URL` zůstávají poznámky jen jako zvuk (worker to po startu zaloguje). Než přepis
