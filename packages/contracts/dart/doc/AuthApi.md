@@ -10,6 +10,7 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**getMe**](AuthApi.md#getme) | **GET** /v1/me | The signed-in user, global roles and workspace roles
+[**logout**](AuthApi.md#logout) | **POST** /v1/auth/logout | End the caller's session
 [**requestOtp**](AuthApi.md#requestotp) | **POST** /v1/auth/otp/request | Send a one-time sign-in code to a phone (SMS) or to an e-mail address
 [**updateMe**](AuthApi.md#updateme) | **PATCH** /v1/me | Change the caller's own name
 [**verifyOtp**](AuthApi.md#verifyotp) | **POST** /v1/auth/otp/verify | Exchange the code for a session
@@ -55,6 +56,54 @@ This endpoint does not need any parameter.
 
  - **Content-Type**: Not defined
  - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **logout**
+> logout(idempotencyKey)
+
+End the caller's session
+
+Signs this device out on the server: the session of the bearer token is revoked and the token stops working at once, also for anyone who copied it. Other devices of the same person stay signed in. A repeated sign-in request of the ended session answers `session_ended`. Signing out never fails for the caller: a token that is missing, unknown, expired or already revoked answers 204 as well. 
+
+### Example
+```dart
+import 'package:megajob_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearer
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearer').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = AuthApi();
+final idempotencyKey = idempotencyKey_example; // String | Client-generated key (e.g. a UUID); retries of one write reuse it.
+
+try {
+    api_instance.logout(idempotencyKey);
+} catch (e) {
+    print('Exception when calling AuthApi->logout: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **idempotencyKey** | **String**| Client-generated key (e.g. a UUID); retries of one write reuse it. | 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

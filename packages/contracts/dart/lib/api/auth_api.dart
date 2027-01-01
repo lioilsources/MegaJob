@@ -60,6 +60,58 @@ class AuthApi {
     return null;
   }
 
+  /// End the caller's session
+  ///
+  /// Signs this device out on the server: the session of the bearer token is revoked and the token stops working at once, also for anyone who copied it. Other devices of the same person stay signed in. A repeated sign-in request of the ended session answers `session_ended`. Signing out never fails for the caller: a token that is missing, unknown, expired or already revoked answers 204 as well. 
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<Response> logoutWithHttpInfo(String idempotencyKey,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/auth/logout';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'Idempotency-Key'] = parameterToString(idempotencyKey);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// End the caller's session
+  ///
+  /// Signs this device out on the server: the session of the bearer token is revoked and the token stops working at once, also for anyone who copied it. Other devices of the same person stay signed in. A repeated sign-in request of the ended session answers `session_ended`. Signing out never fails for the caller: a token that is missing, unknown, expired or already revoked answers 204 as well. 
+  ///
+  /// Parameters:
+  ///
+  /// * [String] idempotencyKey (required):
+  ///   Client-generated key (e.g. a UUID); retries of one write reuse it.
+  Future<void> logout(String idempotencyKey,) async {
+    final response = await logoutWithHttpInfo(idempotencyKey,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Send a one-time sign-in code to a phone (SMS) or to an e-mail address
   ///
   /// Give exactly one of phone and email. The answer does not reveal whether the address has an account. A phone's account is created on the first successful verification. An e-mail address gets a code only if it already belongs to a user, was invited, or the server lists it for sign-up; any other address gets the same answer and no message. A repeated request with the same Idempotency-Key returns the first answer and sends no second message. 

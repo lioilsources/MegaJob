@@ -314,6 +314,27 @@ func (s *Service) Authenticate(ctx context.Context, token string) (p principal.P
 	return principal.Principal{UserID: r.UserID, SessionID: r.ID}, true, nil
 }
 
+// Logout ends a session: its token stops authenticating at once and a
+// repeated sign-in request can no longer renew it. Ending a session that
+// is already over changes nothing and is not an error.
+func (s *Service) Logout(ctx context.Context, userID, sessionID uuid.UUID) error {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		now := s.Now()
+		n, err := db.New(tx).RevokeSession(ctx, db.RevokeSessionParams{Now: &now, ID: sessionID, UserID: userID})
+		if err != nil {
+			return fmt.Errorf("revoke session: %w", err)
+		}
+		if n == 0 {
+			return nil
+		}
+		if err := audit.Record(ctx, tx, audit.Event{Entity: "session", EntityID: audit.Ptr(sessionID), Action: "auth.logout",
+			ActorID: audit.Ptr(userID)}); err != nil {
+			return fmt.Errorf("audit: %w", err)
+		}
+		return nil
+	})
+}
+
 // Me is the signed-in user with global and workspace roles.
 type Me struct {
 	ID         uuid.UUID

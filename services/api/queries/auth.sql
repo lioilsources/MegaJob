@@ -89,6 +89,10 @@ WHERE token_hash = @token_hash AND revoked_at IS NULL AND expires_at > @now;
 -- name: TouchSession :exec
 UPDATE sessions SET last_seen_at = @now, expires_at = @expires_at WHERE id = @id;
 
+-- name: RevokeSession :execrows
+-- Signing out: the session stops authenticating at once.
+UPDATE sessions SET revoked_at = @now WHERE id = @id AND user_id = @user_id AND revoked_at IS NULL;
+
 -- name: GetIdempotency :one
 SELECT request_hash, status, response FROM idempotency_keys WHERE scope = @scope AND key = @key;
 

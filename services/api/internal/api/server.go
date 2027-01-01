@@ -164,6 +164,20 @@ func (s *Server) VerifyOtp(ctx context.Context, req gen.VerifyOtpRequestObject) 
 	return gen.VerifyOtp200JSONResponse{Token: sess.Token, ExpiresAt: sess.ExpiresAt, Me: toMe(me)}, nil
 }
 
+// Logout implements POST /v1/auth/logout. A request without a live session
+// has nothing to end and is answered the same: signing out never fails.
+func (s *Server) Logout(ctx context.Context, req gen.LogoutRequestObject) (gen.LogoutResponseObject, error) {
+	if p := checkKey(req.Params.IdempotencyKey); p != nil {
+		return gen.LogoutdefaultApplicationProblemPlusJSONResponse{Body: *p, StatusCode: p.Status}, nil
+	}
+	if p, ok := principal.From(ctx); ok {
+		if pr := s.problem(s.Auth.Logout(ctx, p.UserID, p.SessionID)); pr != nil {
+			return gen.LogoutdefaultApplicationProblemPlusJSONResponse{Body: *pr, StatusCode: pr.Status}, nil
+		}
+	}
+	return gen.Logout204Response{}, nil
+}
+
 // GetMe implements GET /v1/me.
 func (s *Server) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMeResponseObject, error) {
 	p, ok := principal.From(ctx)

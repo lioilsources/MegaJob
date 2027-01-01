@@ -68,6 +68,7 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *AuthApi* | [**getMe**](doc//AuthApi.md#getme) | **GET** /v1/me | The signed-in user, global roles and workspace roles
+*AuthApi* | [**logout**](doc//AuthApi.md#logout) | **POST** /v1/auth/logout | End the caller's session
 *AuthApi* | [**requestOtp**](doc//AuthApi.md#requestotp) | **POST** /v1/auth/otp/request | Send a one-time sign-in code to a phone (SMS) or to an e-mail address
 *AuthApi* | [**updateMe**](doc//AuthApi.md#updateme) | **PATCH** /v1/me | Change the caller's own name
 *AuthApi* | [**verifyOtp**](doc//AuthApi.md#verifyotp) | **POST** /v1/auth/otp/verify | Exchange the code for a session

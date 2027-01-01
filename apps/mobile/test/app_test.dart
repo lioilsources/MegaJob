@@ -83,6 +83,12 @@ class FakeRepo implements CraftRepository {
   }
 
   @override
+  Future<void> signOut() async {
+    calls.add('sign out');
+    if (offline) throw AppError(0, 'offline');
+  }
+
+  @override
   Future<List<api.CraftShift>> shifts({DateTime? from, DateTime? to}) async => List.of(list);
 
   @override
@@ -497,6 +503,30 @@ void main() {
     await tester.tap(find.byKey(const Key('busy-visible')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['busy false']);
+  });
+
+  testWidgets('Signing out ends the session on the server and shows the sign-in', (tester) async {
+    final repo = await pumpApp(tester, token: 't');
+    await tester.tap(find.text('Já'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Odhlásit'));
+    await tester.tap(find.text('Odhlásit'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['sign out']);
+    expect(find.byKey(const Key('phone')), findsOneWidget);
+    expect(find.text('Odhlásit'), findsNothing);
+  });
+
+  testWidgets('Signing out without signal still signs the phone out', (tester) async {
+    final repo = await pumpApp(tester, token: 't');
+    await tester.tap(find.text('Já'));
+    await tester.pumpAndSettle();
+    repo.offline = true;
+    await tester.ensureVisible(find.text('Odhlásit'));
+    await tester.tap(find.text('Odhlásit'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['sign out']);
+    expect(find.byKey(const Key('phone')), findsOneWidget);
   });
 
   testWidgets('A person enters their name; an empty one is refused and said why', (tester) async {

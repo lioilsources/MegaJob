@@ -12,7 +12,7 @@ Fáze 1 je na `main` celá: přírůstky 1.0–1.11 z plánu (kap. 22.2) a nasaz
 |---|---|---|---|
 | 1.0 | Společná knihovna `ol1n_platform_kit` | — | `services/api/go.mod` (v0.2.0) |
 | 1.1 | Kostra repa, generování z `openapi.yaml` | — | `make gen-check lint test`, CI |
-| 1.2 | Přihlášení telefonem a kódem | — | `TestPhoneSignInShowsRoles`, `TestSignInLimits` |
+| 1.2 | Přihlášení telefonem a kódem, odhlášení ruší relaci na serveru | — | `TestPhoneSignInShowsRoles`, `TestSignInLimits`, `TestLogoutEndsTheSession` |
 | 1.3 | Pracovní prostory a pozvánky | B1, B5 | `TestWorkspaceIsolation`, `TestInviteCraftsmanBySMS`, `TestInviteByEmail` |
 | 1.4 | Konzole: síť, místa, zakázky, kontakty, osnova, šichty | B3, B4, B6, C4 | `TestOutlineInsertAndMove`, `TestTradesAndNetwork`, `TestOutlineDelegation`, `TestProjectContacts`, `TestShifts` |
 | 1.5 | Appka řemeslníka: Dnes, detail, kalendář, Beru / Nemůžu / Uvolnit | B2, C1–C3 | `TestCraftsmanShifts`, appka „B2“, „C1, C2“, „C3“ |

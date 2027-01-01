@@ -83,6 +83,28 @@ paths:
                 $ref: "#/components/schemas/Session"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: End the caller's session
+      description: |
+        Signs this device out on the server: the session of the bearer token
+        is revoked and the token stops working at once, also for anyone who
+        copied it. Other devices of the same person stay signed in. A
+        repeated sign-in request of the ended session answers
+        `session_ended`. Signing out never fails for the caller: a token
+        that is missing, unknown, expired or already revoked answers 204 as
+        well.
+      tags: [auth]
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Signed out.
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/me:
     get:
       operationId: getMe
