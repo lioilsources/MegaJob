@@ -91,3 +91,14 @@ Do App Store (ostré vydání) platí tentýž účet v App Review Information; 
 `docs/index.html`, `privacy.html`, `support.html` jdou na GitHub Pages z `main /docs`
 (`docs/.nojekyll`, protože `docs/` má i Markdown). Zásady soukromí popisují build, který jde k testerům.
 Před buildem s polohou (1.6) nebo fotkami (1.7) je uprav.
+
+Zásady (česky i anglicky v jednom souboru) jsou psané podle kódu k 1. 1. 2027 a neslibují nic, co kód
+nedělá: žádné lhůty mazání kromě záloh, žádné právní základy. Uprav je ve stejném PR, který změní:
+- co se ukládá nebo co appka čte (nový osobní údaj, telemetrie, analytika, další oprávnění);
+- komu API údaje vrací (koordinátor, zákazník, řemeslník, export, PDF);
+- kam údaje odcházejí (přepis hlasu přes `TRANSCRIBE_URL`, jiný způsob odesílání zpráv, jiná cesta provozu);
+- lhůty (kód, pozvánka, přihlášení, `BACKUP_KEEP_DAYS`) nebo mazání účtu.
+
+Zásady dnes přiznávají dvě věci, které stojí za opravu v kódu: fotka se ukládá i s údaji, které do ní
+zapsal fotoaparát telefonu (na Androidu případně i poloha), a účet nejde smazat v appce. Až se to změní,
+oprav i text. Datum „Platné od“ měň s každou věcnou změnou.
