@@ -11,6 +11,7 @@
     h1 { font-size: 2rem; color: #2f6fed; margin-bottom: 8px; }
     .updated { color: #8a8a8e; font-size: 0.9rem; margin-bottom: 32px; }
     h2 { font-size: 1.1rem; color: #2f6fed; margin: 28px 0 8px; }
+    h3 { font-size: 1rem; margin: 18px 0 6px; }
     p, li { margin-bottom: 10px; }
     ul { padding-left: 20px; }
     a { color: #2f6fed; }
@@ -21,110 +22,254 @@
 </head>
 <body>
   <h1>Zásady ochrany soukromí</h1>
-  <p class="updated">Platné od 2. prosince 2026 · <a href="#en">English below</a></p>
+  <p class="updated">Platné od 1. ledna 2027 · <a href="#en">English below</a></p>
 
-  <p>Týkají se appky <strong>MegaJob</strong> (<code>com.ol1n.megajob</code>) od Oldřicha Vořechovského (ol1n).
-  MegaJob je pracovní nástroj: koordinátor rekonstrukce v něm nabízí řemeslníkům šichty, řemeslník je přijímá
-  nebo odmítá a vede deník práce. Zákazník zakázky sleduje, jak práce postupuje. Do appky se dostanete jen na pozvání koordinátora. Appka je ve vývoji a tyto zásady popisují,
-  co dělá verze, kterou právě dostáváte.</p>
+  <p>Týkají se služby <strong>MegaJob</strong>: mobilní appky (<code>com.ol1n.megajob</code>) a webu pro koordinátory,
+  od Oldřicha Vořechovského (ol1n). MegaJob je pracovní nástroj: koordinátor rekonstrukce v něm plánuje zakázky
+  a nabízí řemeslníkům šichty, řemeslník je přijímá nebo odmítá a vede deník práce. Zákazník zakázky sleduje,
+  jak práce postupuje. Do MegaJobu se dostanete jen na pozvání: koordinátorům zakládá přístup provozovatel,
+  řemeslníky a zákazníky zve koordinátor. Služba je ve zkušebním provozu a tyto zásady popisují verzi, kterou
+  právě používáte.</p>
 
   <h2>Jaké údaje zpracováváme</h2>
+  <p>Většinu údajů o řemeslnících a zákaznících do služby zadává koordinátor, který je pozval.</p>
+
+  <h3>O každém, kdo má pozvánku nebo účet</h3>
   <ul>
-    <li><strong>Telefonní číslo.</strong> Je to váš účet. Přihlašujete se jednorázovým kódem; testeři dostanou
-      pevný testovací kód od provozovatele.</li>
-    <li><strong>Jméno nebo přezdívka,</strong> jak vás zadal koordinátor, a řemesla, která děláte.</li>
+    <li><strong>Pozvánka:</strong> adresa a jméno, které koordinátor zadal, kdo vás pozval, k čemu (pracovní
+      prostor nebo zakázka) a kdy jste ji přijali.</li>
+    <li><strong>E-mailová adresa.</strong> Je to váš účet. Přihlašujete se jednorázovým kódem, který vám přijde
+      e-mailem; server si z kódu ukládá jen otisk. Telefonní číslo u účtu vedeme jen tehdy, když vás jím
+      koordinátor pozval místo e-mailu. SMS neposíláme.</li>
+    <li><strong>Jméno,</strong> jak ho koordinátor napsal do pozvánky nebo jak si ho sami upravíte, a jazyk,
+      ve kterém službu používáte.</li>
+    <li><strong>Přihlášení:</strong> u každého přihlášeného zařízení otisk přihlašovacího klíče, zda jde o appku
+      nebo web, čas přihlášení a čas poslední aktivity. Web používá nejvýš dvě cookies: přihlášení a zvolený jazyk.</li>
+    <li><strong>Záznam změn:</strong> u každé změny čas, kdo ji udělal, co se změnilo (i důvod, pokud ho napíšete)
+      a IP adresa, ze které požadavek na server přišel.</li>
+  </ul>
+
+  <h3>O řemeslníkovi</h3>
+  <ul>
+    <li><strong>Řemesla,</strong> která u vás koordinátor eviduje.</li>
+    <li><strong>Poznámka a hodnocení koordinátora.</strong> Koordinátor si o vás může vést vlastní poznámku
+      a hodnocení 1 až 5. Vidí je jen lidé z jeho pracovního prostoru; v appce je nevidíte vy ani jiní koordinátoři.</li>
     <li><strong>Šichty a vaše rozhodnutí:</strong> kdy a kde má být práce, zda jste ji vzali, odmítli nebo uvolnili,
       a důvod, pokud ho napíšete.</li>
-    <li><strong>Příchod a odchod ze stavby:</strong> čas a to, zda byl příchod ověřen na místě. Viz Poloha níže.</li>
-    <li><strong>Fotky práce</strong> pořízené fotoaparátem v appce (před a po), s časem pořízení. Z každé fotky
-      se spočítá otisk, podle kterého server pozná, že stejná fotka už byla použitá u jiné šichty.</li>
-    <li><strong>Deník:</strong> co je hotovo, materiál, poznámky a hlasové poznámky nahrané mikrofonem v appce.</li>
+    <li><strong>Cesta, příchod a odchod:</strong> čas, kdy jste stiskli Vyrážím, Jsem na místě a Odcházím,
+      a výsledek ověření na místě. Viz Poloha níže.</li>
+    <li><strong>Fotky práce</strong> pořízené fotoaparátem v appce (před, po, problém), s časem pořízení. Z každé fotky
+      se spočítá otisk, podle kterého server pozná, že stejná fotka už byla použitá u jiné šichty. Soubor ukládáme
+      tak, jak ho telefon vytvořil, i s technickými údaji, které do něj fotoaparát zapsal (například čas a typ
+      telefonu). Máte-li ve fotoaparátu telefonu zapnuté ukládání polohy do fotek, může soubor obsahovat i ji.
+      Soubor si může stáhnout koordinátor i zákazník zakázky.</li>
+    <li><strong>Deník:</strong> kolik je hotovo, poznámka, materiál, splněné úkoly a hlasové poznámky nahrané
+      mikrofonem v appce.</li>
     <li><strong>Nastavení soukromí:</strong> zda vaši koordinátoři vidí, že máte jinde obsazený čas.</li>
-    <li><strong>Záznam změn:</strong> u každé změny se ukládá čas, IP adresa a označení appky, ze které přišla.
-      Slouží k řešení sporů a k bezpečnosti.</li>
+  </ul>
+
+  <h3>O zákazníkovi zakázky</h3>
+  <ul>
+    <li><strong>Vaše role u zakázky</strong> (správce, obyvatel nebo důvěrník) a nastavení oznámení.</li>
+    <li><strong>Zakázka:</strong> název, termíny, rozpis prací, adresa místa a jeho poloha (podle ní se ověřuje
+      příchod řemeslníků), poznámka k přístupu a k domu.</li>
+  </ul>
+
+  <h3>O koordinátorovi</h3>
+  <ul>
+    <li><strong>Pracovní prostor:</strong> jeho název, kolegové, síť řemeslníků, zakázky, šichty a pozvánky,
+      které jste poslali.</li>
   </ul>
 
   <h2>Poloha</h2>
-  <p>Appka zjistí polohu jen během vaší šichty: když stisknete Příchod nebo Odchod. Mimo šichtu ji nezjišťuje
-  a nesleduje vás na pozadí. Server ověří, že jste v okruhu stavby, a souřadnice hned zahodí.
-  Neukládají se do databáze, logů ani záznamu změn a nikdo je nevidí. Uloží se jen čas a výsledek
-  „ověřeno na místě“ nebo „neověřeno“.</p>
+  <p>Appka zjistí polohu jen ve chvíli, kdy u šichty stisknete Jsem na místě nebo Odcházím. Jindy ji
+  nezjišťuje a nesleduje vás na pozadí. Server spočítá, jak daleko jste od místa zakázky, a souřadnice hned zahodí.
+  Neukládají se do databáze, logů ani záznamu změn a nikdo je nevidí. Uloží se čas, výsledek („ověřeno na místě“
+  nebo „neověřeno“), hrubá vzdálenost (na místě, do 500 metrů, dál), přesnost určení polohy v metrech a to,
+  zda telefon hlásil simulovanou polohu. Když nemáte signál, počká záznam i s polohou v appce ve vašem telefonu
+  a po odeslání se z ní smaže.</p>
 
   <h2>Fotoaparát a mikrofon</h2>
-  <p>Fotky jdou jen z fotoaparátu v appce, appka nečte vaši galerii. Mikrofon appka používá jen ve chvíli,
-  kdy nahráváte hlasovou poznámku do deníku. Fotky a nahrávky se ukládají na server provozovatele.</p>
+  <p>Fotky jdou jen z fotoaparátu v appce. Appka nečte vaši galerii a fotky do ní neukládá. Mikrofon appka používá
+  jen ve chvíli, kdy nahráváte hlasovou poznámku do deníku. Hlasové poznámky se ukládají jako nahrávky; automatický
+  přepis na text je vypnutý. Než ho zapneme, doplníme sem, kdo nahrávky zpracovává. Bez signálu počkají fotky
+  a nahrávky v appce ve vašem telefonu a odešlou se později.</p>
+
+  <h2>Kde údaje jsou a kdo nám s provozem pomáhá</h2>
+  <ul>
+    <li><strong>Server provozovatele.</strong> Údaje, fotky a nahrávky jsou na vlastním serveru provozovatele
+      v České republice. Databázi zálohujeme každou noc: záloha zůstává na serveru 14 dní a její šifrovaná kopie
+      na dalším počítači provozovatele asi 90 dní. Kopie fotek a nahrávek v zálohách se samy nemažou.</li>
+    <li><strong>E-maily.</strong> Přihlašovací kódy a pozvánky odesíláme přes externího poskytovatele e-mailových
+      služeb. Dostane adresu příjemce a text zprávy: kód, u pozvánky název pracovního prostoru, případně zakázky,
+      a odkaz.</li>
+    <li><strong>Cloudflare.</strong> Spojení mezi vaším zařízením a naším serverem zprostředkovává síť Cloudflare.
+      Procházejí přes ni přenášená data a zpracovává při tom vaši IP adresu.</li>
+    <li><strong>Hodnocení v obchodě.</strong> Appka vás může požádat o hodnocení. Okno patří obchodu (App Store,
+      Google Play); appka se nedozví, co jste do něj napsali.</li>
+  </ul>
 
   <h2>Co appka nedělá</h2>
   <ul>
     <li>Nemá reklamy, analytiku třetích stran ani sledování napříč appkami. Údaje neprodáváme.</li>
+    <li>Nečte vaše kontakty, kalendář ani galerii a polohu nezjišťuje na pozadí.</li>
   </ul>
 
   <h2>Kdo údaje vidí</h2>
   <ul>
-    <li>Koordinátor, který vás pozval, a jeho kolegové v pracovním prostoru: vaše jméno, telefon a šichty u nich.</li>
-    <li>Jiný koordinátor nevidí vaši práci pro ostatní. Vidí nejvýš obsazený čas, a to jen když to dovolíte.</li>
-    <li>Zákazník zakázky (kontakt, kterého koordinátor pozval): časy příchodu a odchodu, fotky, deník
-      a souhrn dne u jeho zakázky. Polohu nevidí nikdo.</li>
+    <li><strong>Koordinátor, který vás pozval, a jeho kolegové v pracovním prostoru:</strong> vaše jméno, e-mail
+      (případně telefon), řemesla, šichty u nich, časy a výsledek ověření, fotky, deník včetně nahrávek a záznam
+      změn ve svém prostoru (bez IP adres; u příchodu a odchodu je v něm i hrubá vzdálenost). Dostávají
+      oznámení, když šichtu odmítnete nebo uvolníte, když příchod nejde ověřit, když na šichtu nikdo nedorazí
+      a když se fotka shoduje s fotkou z jiné šichty. Vlastník pracovního prostoru si může stáhnout všechna
+      data svého prostoru v jednom souboru.</li>
+    <li><strong>Jiný koordinátor</strong> nevidí vaši práci pro ostatní. Vidí nejvýš to, že máte v daný čas
+      obsazeno, ne kde ani pro koho. V appce to můžete vypnout (Já → Soukromí).</li>
+    <li><strong>Zákazník zakázky:</strong> jméno řemeslníka, časy šichty, příchodu a odchodu, výsledek ověření,
+      fotky, kolik je hotovo, poznámku z deníku a splněné úkoly. V souhrnu, který si může stáhnout jako PDF,
+      je i zapsaný materiál. O příchodu a odchodu může dostávat oznámení. Nahrávky hlasových poznámek nedostane.</li>
+    <li><strong>Řemeslník, kterému koordinátor nabídl šichtu:</strong> název pracovního prostoru a zakázky;
+      adresu místa a poznámku k přístupu až po převzetí šichty.</li>
+    <li><strong>Provozovatel</strong> má k údajům technický přístup kvůli provozu, zálohám a podpoře.</li>
+    <li>Polohu, kterou appka zjistila, nevidí nikdo.</li>
   </ul>
 
   <h2>Jak dlouho a vaše práva</h2>
-  <p>Údaje držíme, dokud máte účet nebo dokud je potřebuje koordinátor k doložení odvedené práce.
-  Můžete požádat o přehled svých údajů, opravu nebo smazání účtu. Napište na adresu níže.</p>
+  <p>Údaje držíme, dokud máte účet nebo dokud je potřebuje koordinátor k doložení odvedené práce. Pevné lhůty
+  pro mazání služba zatím nemá. Samy se mažou jen zálohy databáze podle odstavce výše. Platit samy přestávají:
+  přihlašovací kód po 5 minutách, pozvánka po 14 dnech, přihlášení po 14 dnech bez použití na webu a po 90 dnech
+  v appce (nejdéle po roce). Záznam o nich zůstává uložený.</p>
+  <p>Můžete požádat o přehled svých údajů, opravu nebo smazání účtu. Smazání zatím nejde udělat přímo v appce:
+  napište na adresu níže. Jméno si upravíte sami v appce i na webu.</p>
   <div class="box">Provozovatel: Oldřich Vořechovský (ol1n) · <a href="mailto:business@olin.now">business@olin.now</a></div>
 
   <div class="lang" id="en">
   <h1>Privacy Policy</h1>
-  <p class="updated">Effective December 2, 2026</p>
+  <p class="updated">Effective January 1, 2027</p>
 
-  <p>This policy covers <strong>MegaJob</strong> (<code>com.ol1n.megajob</code>) by Oldřich Vořechovský (ol1n).
-  MegaJob is a work tool: a renovation coordinator offers shifts to craftspeople, who take or decline them
-  and keep a work diary. The customer follows how the work goes.
-  You can only join when a coordinator invites you. The app is in development; this policy describes the
-  version you are receiving now.</p>
+  <p>This policy covers <strong>MegaJob</strong>: the mobile app (<code>com.ol1n.megajob</code>) and the website
+  for coordinators, by Oldřich Vořechovský (ol1n). MegaJob is a work tool: a renovation coordinator plans jobs and
+  offers shifts to craftspeople, who take or decline them and keep a work diary. The customer of a job follows how
+  the work goes. You can only join when invited: the operator sets up access for coordinators, and coordinators
+  invite craftspeople and customers. The service is in trial operation; this policy describes the version you
+  are using now.</p>
 
   <h2>What we process</h2>
+  <p>Most data about craftspeople and customers is entered by the coordinator who invited them.</p>
+
+  <h3>About everyone who has an invitation or an account</h3>
   <ul>
-    <li><strong>Phone number.</strong> It is your account. You sign in with a one-time code; testers get a
-      fixed test code from the operator.</li>
-    <li><strong>Name or nickname</strong> as the coordinator entered it, and your trades.</li>
+    <li><strong>Invitation:</strong> the address and name the coordinator entered, who invited you, to what
+      (a workspace or a job) and when you accepted it.</li>
+    <li><strong>E-mail address.</strong> It is your account. You sign in with a one-time code sent to you by e-mail;
+      the server keeps only a hash of the code. We keep a phone number with an account only when the coordinator
+      invited you by it instead of an e-mail address. We send no SMS.</li>
+    <li><strong>Name,</strong> as the coordinator wrote it in the invitation or as you change it yourself, and the
+      language you use the service in.</li>
+    <li><strong>Sign-ins:</strong> for each signed-in device a hash of the session key, whether it is the app or
+      the website, the time of sign-in and the time of last activity. The website uses at most two cookies:
+      the sign-in and the chosen language.</li>
+    <li><strong>Change log:</strong> for each change the time, who made it, what changed (and the reason, if you
+      give one) and the IP address the request reached the server from.</li>
+  </ul>
+
+  <h3>About a craftsperson</h3>
+  <ul>
+    <li><strong>Trades</strong> the coordinator lists for you.</li>
+    <li><strong>The coordinator's note and rating.</strong> A coordinator may keep a note about you and a rating
+      from 1 to 5. Only people in that coordinator's workspace see them; in the app neither you nor other
+      coordinators do.</li>
     <li><strong>Shifts and your decisions:</strong> when and where the work is, whether you took, declined or
       released it, and the reason if you give one.</li>
-    <li><strong>Arrival and departure on site:</strong> the time and whether the arrival was verified on site.
-      See Location below.</li>
-    <li><strong>Work photos</strong> taken with the in-app camera (before and after), with the time taken. Each
-      photo gets a fingerprint so the server can tell when the same photo was already used for another shift.</li>
-    <li><strong>Diary:</strong> what is done, materials, notes, and voice notes recorded with the in-app microphone.</li>
+    <li><strong>Setting off, arrival and departure:</strong> the time you tapped On my way, I'm on site and
+      Leaving, and the result of the check on site. See Location below.</li>
+    <li><strong>Work photos</strong> taken with the in-app camera (before, after, problem), with the time taken.
+      Each photo gets a fingerprint so the server can tell when the same photo was already used for another shift.
+      We store the file as your phone made it, with the technical data its camera wrote into it (such as the time
+      and the phone model). If your phone's camera is set to save the location into photos, the file may contain
+      it too. The coordinator and the customer of the job can download the file.</li>
+    <li><strong>Diary:</strong> how much is done, a note, materials, the tasks done, and voice notes recorded
+      with the in-app microphone.</li>
     <li><strong>Privacy setting:</strong> whether your coordinators can see that your time is taken elsewhere.</li>
-    <li><strong>Change log:</strong> each change records the time, IP address and the app it came from, for
-      resolving disputes and for security.</li>
+  </ul>
+
+  <h3>About the customer of a job</h3>
+  <ul>
+    <li><strong>Your role in the job</strong> (manager, resident or trusted person) and your notification settings.</li>
+    <li><strong>The job:</strong> its title, dates, the outline of the work, the address of the site and its
+      position (the arrival of craftspeople is checked against it), and notes on access and on the building.</li>
+  </ul>
+
+  <h3>About a coordinator</h3>
+  <ul>
+    <li><strong>Workspace:</strong> its name, colleagues, the network of craftspeople, jobs, shifts and the
+      invitations you sent.</li>
   </ul>
 
   <h2>Location</h2>
-  <p>The app reads your location only during your shift, when you tap Arrival or Departure. It does not read
-  it outside a shift and does not track you in the background. The server checks that you are within the
-  site's radius and discards the coordinates right away. They are not stored in the database, logs or change
-  log, and nobody sees them. Only the time and the result, "verified on site" or "not verified", are kept.</p>
+  <p>The app reads your location only at the moment you tap I'm on site or Leaving on a shift. It does
+  not read it at other times and does not track you in the background. The server works out how far you are from
+  the site and discards the coordinates right away. They are not stored in the database, logs or change log, and
+  nobody sees them. What is kept: the time, the result ("verified on site" or "not verified"), a rough distance
+  (on site, within 500 metres, farther), the accuracy of the fix in metres, and whether the phone reported
+  a simulated location. Without signal the record waits, with the location, in the app on your phone and is
+  removed from it once sent.</p>
 
   <h2>Camera and microphone</h2>
-  <p>Photos come only from the in-app camera; the app does not read your photo library. The microphone is used
-  only while you record a voice note for the diary. Photos and recordings are stored on the operator's server.</p>
+  <p>Photos come only from the in-app camera. The app does not read your photo library and does not save photos
+  to it. The microphone is used only while you record a voice note for the diary. Voice notes are stored as
+  recordings; automatic transcription is switched off. Before we switch it on, we will state here who processes
+  the recordings. Without signal, photos and recordings wait in the app on your phone and are sent later.</p>
+
+  <h2>Where the data is and who helps us run the service</h2>
+  <ul>
+    <li><strong>The operator's server.</strong> Data, photos and recordings are on the operator's own server in
+      the Czech Republic. The database is backed up every night: a backup stays on the server for 14 days and its
+      encrypted copy on another computer of the operator for about 90 days. Copies of photos and recordings in
+      backups are not deleted automatically.</li>
+    <li><strong>E-mail.</strong> Sign-in codes and invitations are sent through an external e-mail service
+      provider. It receives the recipient's address and the text of the message: the code, and for an invitation
+      the name of the workspace, of the job where there is one, and a link.</li>
+    <li><strong>Cloudflare.</strong> The connection between your device and our server is carried by the
+      Cloudflare network. The transmitted data passes through it, and it processes your IP address in doing so.</li>
+    <li><strong>Store rating.</strong> The app may ask you to rate it. The window belongs to the store (App Store,
+      Google Play); the app does not learn what you wrote in it.</li>
+  </ul>
 
   <h2>What the app does not do</h2>
   <ul>
     <li>No ads, no third-party analytics, no cross-app tracking. We do not sell data.</li>
+    <li>It does not read your contacts, calendar or photo library, and does not read your location in the background.</li>
   </ul>
 
   <h2>Who sees it</h2>
   <ul>
-    <li>The coordinator who invited you and their colleagues in that workspace: your name, phone and their shifts.</li>
-    <li>Other coordinators do not see your work for others; at most they see busy time, and only if you allow it.</li>
-    <li>The customer of a job (a contact the coordinator invited): arrival and departure times, photos, the diary
-      and the day summary of their job. Nobody sees your location.</li>
+    <li><strong>The coordinator who invited you and their colleagues in that workspace:</strong> your name, e-mail
+      address (or phone), trades, their shifts, the times and the result of the check, photos, the diary
+      including recordings, and the change log of their workspace (without IP addresses; for an arrival and
+      a departure it also holds the rough distance). They are notified when you decline or release a shift,
+      when an arrival cannot be verified, when nobody arrives to a shift, and when a photo matches a photo of
+      another shift. The owner of a workspace can download all data of the workspace in one file.</li>
+    <li><strong>Other coordinators</strong> do not see your work for others. At most they see that your time is
+      taken, not where or for whom. You can switch this off in the app (Me → Privacy).</li>
+    <li><strong>The customer of a job:</strong> the craftsperson's name, the times of the shift, arrival and
+      departure, the result of the check, photos, how much is done, the diary note and the tasks done. The
+      summary they can download as a PDF also lists the materials entered. They may be notified of arrivals and
+      departures. They do not get the recordings of voice notes.</li>
+    <li><strong>A craftsperson offered a shift by a coordinator:</strong> the name of the workspace and of the
+      job; the address of the site and the access note only after taking the shift.</li>
+    <li><strong>The operator</strong> has technical access to the data for running the service, backups and support.</li>
+    <li>Nobody sees the location the app read.</li>
   </ul>
 
   <h2>Retention and your rights</h2>
-  <p>We keep data while you have an account, or while a coordinator needs it to document completed work.
-  You can ask for a copy of your data, a correction, or deletion of your account at the address below.</p>
+  <p>We keep data while you have an account, or while a coordinator needs it to document completed work. The
+  service has no fixed deletion periods yet. Only database backups are deleted automatically, as described
+  above. These stop being valid by themselves: a sign-in code after 5 minutes, an invitation after 14 days,
+  a sign-in after 14 days without use on the website and 90 days in the app (after a year at the latest).
+  The record of them stays stored.</p>
+  <p>You can ask for a copy of your data, a correction, or deletion of your account. Deletion cannot be done in
+  the app yet: write to the address below. You can change your name yourself in the app and on the website.</p>
   <div class="box">Operator: Oldřich Vořechovský (ol1n) · <a href="mailto:business@olin.now">business@olin.now</a></div>
   </div>
 
