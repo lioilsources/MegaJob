@@ -2,17 +2,18 @@ import { m } from '#lib/paraglide/messages.js';
 
 /** Api problem codes the console explains; anything else is a generic error. */
 const known: Record<string, () => string> = {
-	invalid_phone: m.err_invalid_phone,
+	// The console asks for an e-mail address only; whatever was typed
+	// without an @ reaches the api as a phone number.
+	invalid_phone: m.err_invalid_email,
 	invalid_name: m.err_invalid_name,
 	invalid_email: m.err_invalid_email,
-	phone_or_email: m.err_phone_or_email,
+	phone_or_email: m.err_email_required,
 	email_unavailable: m.err_email_unavailable,
 	invalid_code: m.err_invalid_code,
 	code_expired: m.err_code_expired,
 	too_many_attempts: m.err_too_many_attempts,
 	too_many_codes: m.err_too_many_codes,
 	resend_too_soon: m.err_resend_too_soon,
-	sms_unavailable: m.err_sms_unavailable,
 	too_many_invites: m.err_too_many_invites,
 	invite_not_found: m.err_invite_not_found,
 	invite_expired: m.err_invite_expired,

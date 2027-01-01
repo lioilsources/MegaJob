@@ -292,7 +292,7 @@
 			<form method="POST" action="?/invite" use:enhance class="card space-y-2">
 				<input type="hidden" name="key" value={k} />
 				<h4 class="font-semibold">{m.contact_invite()}</h4>
-				<input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required placeholder={m.login_phone_or_email()} />
+				<input class="input w-full" name="phone" inputmode="email" autocapitalize="none" autocomplete="off" required placeholder={m.login_email()} />
 				<input class="input w-full" name="name" maxlength="100" autocomplete="off" placeholder={m.person_name()} />
 				<p class="text-xs text-muted">{m.invite_name_hint()}</p>
 				<select class="input w-full" name="role">

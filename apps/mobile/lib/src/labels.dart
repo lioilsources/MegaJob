@@ -38,15 +38,15 @@ String errorText(AppLocalizations t, Object e) => codeText(
 
 String codeText(AppLocalizations t, String code) => switch (code) {
       'offline' => t.errOffline,
-      'invalid_phone' => t.errInvalidPhone,
-      'invalid_email' => t.errInvalidEmail,
+      // The app asks for an e-mail address only; whatever was typed without
+      // an @ reaches the api as a phone number.
+      'invalid_phone' || 'invalid_email' => t.errInvalidEmail,
       'phone_or_email' => t.errPhoneOrEmail,
       'email_unavailable' => t.errEmail,
       'invalid_name' => t.errInvalidName,
       'invalid_code' => t.errInvalidCode,
       'code_expired' => t.errCodeExpired,
       'too_many_attempts' || 'too_many_codes' || 'resend_too_soon' => t.errTooMany,
-      'sms_unavailable' => t.errSms,
       'reason_required' => t.errReasonRequired,
       'shift_not_offered' || 'shift_not_taken' => t.errShiftChanged,
       'shift_past' => t.errShiftPast,

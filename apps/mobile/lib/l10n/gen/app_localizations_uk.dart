@@ -13,7 +13,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get loginIntro =>
-      'Увійдіть за e-mail або номером телефону, на який прийшло запрошення.';
+      'Увійдіть за адресою e-mail, на яку прийшло запрошення.';
 
   @override
   String get phone => 'Телефон';
@@ -27,13 +27,13 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get code => 'Код із повідомлення';
+  String get code => 'Код з e-mail';
 
   @override
   String get signIn => 'Увійти';
 
   @override
-  String get otherNumber => 'Інший e-mail або номер';
+  String get otherNumber => 'Інший e-mail';
 
   @override
   String get tabToday => 'Сьогодні';
@@ -166,9 +166,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get errOffline => 'Немає з\'єднання. Спробуйте ще раз.';
 
   @override
-  String get errInvalidPhone => 'Недійсний номер телефону.';
-
-  @override
   String get errInvalidCode => 'Код не збігається.';
 
   @override
@@ -176,9 +173,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get errTooMany => 'Забагато спроб. Спробуйте трохи пізніше.';
-
-  @override
-  String get errSms => 'SMS зараз не вдається надіслати. Спробуйте пізніше.';
 
   @override
   String get errReasonRequired => 'Вкажіть причину.';
@@ -490,7 +484,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get myNameNote =>
-      'Його бачать координатор і замовник замість вашого номера.';
+      'Його бачать координатор і замовник замість вашої адреси e-mail.';
 
   @override
   String get nameSaved => 'Ім\'я збережено.';
@@ -499,7 +493,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get errInvalidName => 'Ім\'я порожнє або задовге.';
 
   @override
-  String get phoneOrEmail => 'E-mail або телефон';
+  String get phoneOrEmail => 'E-mail';
 
   @override
   String get errInvalidEmail => 'Недійсна адреса e-mail.';
@@ -509,5 +503,5 @@ class AppLocalizationsUk extends AppLocalizations {
       'E-mail зараз не вдається надіслати. Спробуйте пізніше.';
 
   @override
-  String get errPhoneOrEmail => 'Введіть e-mail або номер телефону.';
+  String get errPhoneOrEmail => 'Введіть e-mail.';
 }

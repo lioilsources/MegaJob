@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"os"
 	"strings"
@@ -142,8 +143,21 @@ func (c Config) Sender(log *slog.Logger) notify.Sender {
 	if c.SMSViaSMTP {
 		r.SMS = notify.SMSViaEmail{Email: relay}
 	}
-	log.Info("e-mail relay configured", "tls", c.SMTPTLS, "auth", c.SMTPUser != "", "sms_as_email", c.SMSViaSMTP)
+	// The name is what a recipient reads as the author. A relay shared with
+	// another product is copied with that product's name: the log shows it
+	// (never the address).
+	log.Info("e-mail relay configured", "tls", c.SMTPTLS, "auth", c.SMTPUser != "", "sms_as_email", c.SMSViaSMTP,
+		"from_name", senderName(c.SMTPFrom))
 	return r
+}
+
+// senderName is the display name of "Name <address>"; empty for a bare
+// address.
+func senderName(from string) string {
+	if a, err := mail.ParseAddress(from); err == nil {
+		return a.Name
+	}
+	return ""
 }
 
 // mailDomain is the domain of the sender, for Message-ID; empty for an

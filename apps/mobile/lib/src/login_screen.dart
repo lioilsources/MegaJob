@@ -6,7 +6,7 @@ import 'labels.dart';
 import 'repository.dart';
 import 'session.dart';
 
-/// R01 Přihlášení: e-mail or phone, then the code from the message.
+/// R01 Přihlášení: the e-mail address, then the code from the message.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -61,7 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             enabled: !_sent,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            autofillHints: const [AutofillHints.email, AutofillHints.telephoneNumber],
+            autofillHints: const [AutofillHints.email],
             decoration: InputDecoration(labelText: t.phoneOrEmail, border: const OutlineInputBorder()),
           ),
           if (_sent) ...[
