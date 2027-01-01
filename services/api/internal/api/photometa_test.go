@@ -156,7 +156,8 @@ func TestPhotoMetadata(t *testing.T) {
 				t.Fatalf("%s: %d", who, st)
 			}
 			for _, s := range append([]string{"Exif"}, phototest.Leaks...) {
-				if bytes.Contains(pdf, []byte(s)) {
+				// A PDF has an XMP packet of its own, with Adobe's namespaces.
+				if s != "ns.adobe.com" && bytes.Contains(pdf, []byte(s)) {
 					t.Fatalf("%s holds %q from the camera", who, s)
 				}
 			}
