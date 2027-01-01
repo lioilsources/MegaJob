@@ -41,6 +41,9 @@ abstract class CraftRepository {
   /// [login] is an e-mail address (it has an @) or a phone number.
   Future<void> requestCode(String login, String locale);
   Future<String> verify(String login, String code, String locale);
+
+  /// Ends this phone's session on the server: the token stops working.
+  Future<void> signOut();
   Future<List<api.CraftShift>> shifts({DateTime? from, DateTime? to});
   Future<api.CraftShift> accept(String id);
   Future<api.CraftShift> decline(String id);
@@ -109,6 +112,15 @@ class ApiCraftRepository implements CraftRepository {
   }
 
   @override
+  Future<void> signOut() async {
+    try {
+      await api.AuthApi(client).logout(_key);
+    } catch (e) {
+      throw AppError.from(e);
+    }
+  }
+
+  @override
   Future<List<api.CraftShift>> shifts({DateTime? from, DateTime? to}) => _call(() async {
         // Dates go as YYYY-MM-DD; the generated client would send a timestamp.
         final q = <api.QueryParam>[
@@ -170,6 +182,23 @@ final repositoryProvider = Provider<CraftRepository>((ref) {
   if (token != null) auth.accessToken = token;
   return ApiCraftRepository(api.ApiClient(basePath: ref.watch(apiBaseUrlProvider), authentication: auth));
 });
+
+/// How long signing out waits for the server before it gives up.
+const signOutTimeout = Duration(seconds: 8);
+
+/// Signs the phone out at once and tells the server to end the session, so
+/// the token stops working also for someone who copied it. Without signal
+/// the phone signs out all the same; the session then ends on the server by
+/// itself when it expires. [repo] must be read before the call: it holds
+/// the token that is being given up.
+Future<void> signOutEverywhere(CraftRepository repo, AuthSession session) async {
+  await session.signOut();
+  try {
+    await repo.signOut().timeout(signOutTimeout);
+  } catch (_) {
+    // No signal or the session was over already: the phone is signed out.
+  }
+}
 
 /// Shifts from today on (server default: two weeks).
 final upcomingShiftsProvider = FutureProvider<List<api.CraftShift>>((ref) => ref.watch(repositoryProvider).shifts());

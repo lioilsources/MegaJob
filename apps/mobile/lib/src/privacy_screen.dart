@@ -129,7 +129,8 @@ class PrivacyScreen extends ConsumerWidget {
       ),
       const SizedBox(height: 32),
       OutlinedButton(
-        onPressed: () => ref.read(authSessionProvider.notifier).signOut(),
+        onPressed: () =>
+            signOutEverywhere(ref.read(repositoryProvider), ref.read(authSessionProvider.notifier)),
         child: Text(t.signOut),
       ),
     ]);
