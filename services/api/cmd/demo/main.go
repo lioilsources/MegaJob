@@ -2,9 +2,11 @@
 // renovation "Koupelna Vinohrady" with its people, outline, shifts and diary
 // (docs/demo.md). It reads the same environment as the api.
 //
-//	demo                      the first seven numbers of TEST_LOGINS play it
-//	demo -phones +420…,+420…  seven numbers: coordinator, five craftsmen, customer
-//	demo -label B             a second demo on the same day
+//	demo                   the first seven addresses of TEST_LOGINS play it
+//	demo -logins a@…,b@…   seven logins: coordinator, five craftsmen, customer
+//	demo -label B          a second demo on the same day
+//
+// A login is an e-mail address or a phone number.
 //
 // It only adds data. Running it twice on one day changes nothing.
 package main
@@ -34,7 +36,12 @@ func main() {
 }
 
 func run() error {
-	phones := flag.String("phones", os.Getenv("DEMO_PHONES"), "seven phone numbers, comma separated: coordinator, five craftsmen, customer (default: the first seven of TEST_LOGINS)")
+	cast := os.Getenv("DEMO_LOGINS")
+	if cast == "" {
+		cast = os.Getenv("DEMO_PHONES") // the name before e-mail sign-in
+	}
+	logins := flag.String("logins", cast, "seven e-mail addresses or phone numbers, comma separated: coordinator, five craftsmen, customer (default: the first seven of TEST_LOGINS)")
+	flag.StringVar(logins, "phones", cast, "the former name of -logins")
 	label := flag.String("label", "", "tells a second demo of the same day apart")
 	flag.Parse()
 
@@ -42,19 +49,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	logins, err := auth.ParseTestLogins(cfg.TestLogins)
+	fixed, err := auth.ParseTestLogins(cfg.TestLogins)
 	if err != nil {
 		return err
 	}
 	in := demo.Input{Label: *label}
-	if *phones != "" {
-		in.Phones = strings.Split(*phones, ",")
-	} else if in.Phones = demo.FirstPhones(cfg.TestLogins); len(in.Phones) < demo.People {
-		return fmt.Errorf("TEST_LOGINS has %d numbers, the demo needs %d (coordinator, %d craftsmen, customer); add them or pass -phones",
-			len(in.Phones), demo.People, demo.Craftsmen)
+	if *logins != "" {
+		in.Logins = strings.Split(*logins, ",")
+	} else if in.Logins = demo.FirstLogins(cfg.TestLogins); len(in.Logins) < demo.People {
+		return fmt.Errorf("TEST_LOGINS has %d logins, the demo needs %d (coordinator, %d craftsmen, customer); add them or pass -logins",
+			len(in.Logins), demo.People, demo.Craftsmen)
 	}
-	for i := range in.Phones {
-		in.Phones[i] = strings.TrimSpace(in.Phones[i])
+	for i := range in.Logins {
+		in.Logins[i] = strings.TrimSpace(in.Logins[i])
 	}
 
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
@@ -82,12 +89,19 @@ func run() error {
 	}
 	fmt.Printf("workspace: %s (%s)\n", res.Workspace, state)
 	for _, p := range res.People {
-		// Numbers are personal data: the output shows only their ends.
-		note := ""
-		if n, err := auth.NormalizePhone(p.Phone); err == nil && !cfg.SMSViaSMTP && logins[n] == "" {
-			note = "  not in TEST_LOGINS: cannot sign in, SMS are not delivered"
+		// The output shows only a hint of an address: on a server it is
+		// half of a test login.
+		hint, note := workspaces.PhoneHint(p.Login), ""
+		email := strings.Contains(p.Login, "@")
+		if email {
+			hint = auth.EmailHint(p.Login)
 		}
-		fmt.Printf("  %-12s %-20s %s%s\n", p.Role, p.Name, workspaces.PhoneHint(p.Phone), note)
+		// A phone gets no SMS and a reserved domain no e-mail: without a
+		// fixed code nobody signs in as this person.
+		if fixed[p.Login] == "" && !cfg.SMSViaSMTP && (!email || auth.ReservedEmail(p.Login)) {
+			note = "  not in TEST_LOGINS: cannot sign in"
+		}
+		fmt.Printf("  %-12s %-20s %s%s\n", p.Role, p.Name, hint, note)
 	}
 	if res.Existing {
 		return nil

@@ -215,12 +215,12 @@ func at(day time.Time, clock string, prague *time.Location) time.Time {
 // FirstPhones returns the phone numbers of TEST_LOGINS ("phone:code,…") in
 // the order they are written, at most People of them: the default cast of
 // the demo. The codes are not read.
-func FirstPhones(testLogins string) []string {
+func FirstLogins(testLogins string) []string {
 	var out []string
 	for _, pair := range strings.Split(testLogins, ",") {
-		phone, _, _ := strings.Cut(strings.TrimSpace(pair), ":")
-		if phone = strings.TrimSpace(phone); phone != "" && len(out) < People {
-			out = append(out, phone)
+		login, _, _ := strings.Cut(strings.TrimSpace(pair), ":")
+		if login = strings.TrimSpace(login); login != "" && len(out) < People {
+			out = append(out, login)
 		}
 	}
 	return out

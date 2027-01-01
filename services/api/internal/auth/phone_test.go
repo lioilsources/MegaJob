@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestNormalizePhone(t *testing.T) {
 	for in, want := range map[string]string{
@@ -47,6 +50,32 @@ func TestParseTestLogins(t *testing.T) {
 	for _, bad := range []string{"777000001", "777000001:12345", "abc:123456", "777000001:12a456"} {
 		if _, err := ParseTestLogins(bad); err == nil {
 			t.Errorf("accepted %q", bad)
+		}
+	}
+
+	// An e-mail address with a fixed code: only where no mailbox can be.
+	got, err = ParseTestLogins("Petr.K7m2q9@Example.com:246810, jana@demo.megajob.test:135790, +420777000001:111111")
+	if err != nil || len(got) != 3 || got["petr.k7m2q9@example.com"] != "246810" || got["jana@demo.megajob.test"] != "135790" {
+		t.Fatalf("e-mail: %v, %v", got, err)
+	}
+	for _, bad := range []string{"petr@gmail.com:246810", "petr@example.com.evil.org:246810", "petr@notexample.com:246810",
+		"petr@example.com:12345", "petr@example.com", "a@example.com:111111,A@example.com:222222"} {
+		_, err := ParseTestLogins(bad)
+		if err == nil {
+			t.Errorf("accepted %q", bad)
+			continue
+		}
+		// The error ends in the start log: it names a position, never the
+		// address or the code.
+		if msg := err.Error(); strings.Contains(msg, "petr") || strings.Contains(msg, "246810") || strings.Contains(msg, "222222") {
+			t.Errorf("error tells too much: %v", err)
+		}
+	}
+	for addr, want := range map[string]bool{"a@example.com": true, "a@sub.example.org": true, "a@x.test": true, "a@x.invalid": true,
+		"a@x.example": true, "a@example.com.": true, "a@gmail.com": false, "a@myexample.com": false, "a@example.com.cz": false,
+		"a@test.cz": false, "+420777000001": false} {
+		if got := ReservedEmail(addr); got != want {
+			t.Errorf("ReservedEmail(%q) = %v, want %v", addr, got, want)
 		}
 	}
 }

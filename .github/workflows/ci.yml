@@ -106,8 +106,9 @@ jobs:
         run: |
           cp .env.example .env
           cp s3.json.example s3.json
-          # Seven test numbers: the cast of the demo job (docs/demo.md).
-          sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=+420777000001:246810,+420777000002:246810,+420777000003:246810,+420777000004:246810,+420777000005:246810,+420777000006:246810,+420777000007:246810|' .env
+          # Seven test logins by e-mail: the cast of the demo job (docs/demo.md).
+          # The eighth is a phone number: the api still takes one.
+          sed -i 's|^TEST_LOGINS=.*|TEST_LOGINS=klara@example.com:246810,petr@example.com:246810,mykola@example.com:246810,tomas@example.com:246810,jiri@example.com:246810,lenka@example.com:246810,jana@example.com:246810,+420777000001:246810|' .env
           # The backup directory belongs to who runs the backup.
           mkdir -p backups
           sed -i "s|^BACKUP_UID=.*|BACKUP_UID=$(id -u)|" .env
@@ -132,7 +133,7 @@ jobs:
       - name: Demo job
         # The demo command against the real database and object store: it
         # creates the job, a second run changes nothing, and the customer of
-        # the demo signs in with a test number and finds the job.
+        # the demo signs in with a test login by e-mail and finds the job.
         run: |
           docker compose run --rm -T api demo | tee demo.txt
           grep -q '^workspace: Koupelna Vinohrady (demo .*) (created)$' demo.txt
@@ -141,10 +142,10 @@ jobs:
           docker compose run --rm -T api demo | grep -q 'already there, nothing changed'
           curl() { docker run --rm --network megajob curlimages/curl:8.11.1 -fsS "$@"; }
           curl -X POST http://api:8080/v1/auth/otp/request \
-            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-r' -d '{"phone":"+420777000007"}'
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-r' -d '{"email":"jana@example.com"}'
           TOKEN=$(curl -X POST http://api:8080/v1/auth/otp/verify \
             -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-demo-v' \
-            -d '{"phone":"+420777000007","code":"246810","client":"mobile"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+            -d '{"email":"jana@example.com","code":"246810","client":"mobile"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
           curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | grep -q 'Koupelna Vinohrady'
       - name: Backup and restore
         # A backup of the stack with the demo job in it, and the restore of
@@ -171,10 +172,10 @@ jobs:
           # The customer of the demo signs in again: the job is back, and so
           # is a photo of its diary.
           curl -X POST http://api:8080/v1/auth/otp/request \
-            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-restore-r' -d '{"phone":"+420777000007"}'
+            -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-restore-r' -d '{"email":"jana@example.com"}'
           TOKEN=$(curl -X POST http://api:8080/v1/auth/otp/verify \
             -H 'Content-Type: application/json' -H 'Idempotency-Key: ci-restore-v' \
-            -d '{"phone":"+420777000007","code":"246810","client":"mobile"}' | jq -r .token)
+            -d '{"email":"jana@example.com","code":"246810","client":"mobile"}' | jq -r .token)
           JOB=$(curl http://api:8080/v1/projects -H "Authorization: Bearer $TOKEN" | jq -r '.[0].id')
           PHOTO=$(curl "http://api:8080/v1/projects/$JOB/shifts" -H "Authorization: Bearer $TOKEN" | jq -r '[.[].photos[].id][0]')
           curl "http://api:8080/v1/projects/$JOB/media/$PHOTO/content" -H "Authorization: Bearer $TOKEN" | head -c 3 | od -An -tx1 | tr -d ' \n' | grep -q '^ffd8ff$'

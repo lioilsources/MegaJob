@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log/slog"
 	"strings"
@@ -36,7 +37,11 @@ func TestMailConfig(t *testing.T) {
 		t.Fatalf("relay with a user: %v, tls %q", err, c.SMTPTLS)
 	}
 	r = c.Sender(log).(notify.Router)
-	relay, ok := r.Email.(*notify.SMTP)
+	guard, ok := r.Email.(unreserved)
+	if !ok {
+		t.Fatalf("a real relay is not guarded: %T", r.Email)
+	}
+	relay, ok := guard.next.(*notify.SMTP)
 	if !ok || !relay.RequireTLS || relay.ImplicitTLS || relay.Auth == nil || relay.IDDomain != "mail.example.test" ||
 		relay.Timeout == 0 || relay.Attempts != 2 {
 		t.Fatalf("relay: %+v", r.Email)
@@ -62,7 +67,7 @@ func TestMailConfig(t *testing.T) {
 	if c, err = Load(); err != nil {
 		t.Fatal(err)
 	}
-	if relay := c.Sender(log).(notify.Router).Email.(*notify.SMTP); !relay.ImplicitTLS || relay.RequireTLS {
+	if relay := c.Sender(log).(notify.Router).Email.(unreserved).next.(*notify.SMTP); !relay.ImplicitTLS || relay.RequireTLS {
 		t.Fatalf("implicit TLS: %+v", relay)
 	}
 
@@ -92,3 +97,27 @@ func TestMailConfig(t *testing.T) {
 		t.Fatalf("SMS in development go to %T", r.SMS)
 	}
 }
+
+// Mail for a reserved domain never reaches a real relay: test logins and
+// the people of the demo live there, and nothing can be delivered to them.
+func TestReservedDomainsStayHome(t *testing.T) {
+	var out bytes.Buffer
+	var sent []string
+	guard := unreserved{next: senderFunc(func(m notify.Message) { sent = append(sent, m.To) }),
+		log: slog.New(slog.NewTextHandler(&out, nil))}
+	for _, to := range []string{"petr.k7m2q9@example.com", "jana@megajob.test", "anna@firma.cz"} {
+		if err := guard.Send(context.Background(), notify.Message{Channel: notify.Email, To: to, Template: "invite_email"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(sent) != 1 || sent[0] != "anna@firma.cz" {
+		t.Fatalf("sent to %v", sent)
+	}
+	if log := out.String(); strings.Count(log, "message for a reserved domain not sent") != 2 || strings.Contains(log, "petr") || strings.Contains(log, "jana@") {
+		t.Fatalf("log: %s", log)
+	}
+}
+
+type senderFunc func(notify.Message)
+
+func (f senderFunc) Send(_ context.Context, m notify.Message) error { f(m); return nil }

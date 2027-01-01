@@ -1,7 +1,7 @@
 # Pilot: od dema k první ostré zakázce
 
 Postup pro jednoho koordinátora a jednu zakázku: demo, rozhovor, první ostrá zakázka. Navazuje na
-`docs/demo.md` (demo) a `docs/deploy.md` (stack, testovací čísla, zálohy). U každého kroku je, kdo ho dělá.
+`docs/demo.md` (demo) a `docs/deploy.md` (stack, testovací přihlášení, zálohy). U každého kroku je, kdo ho dělá.
 
 Pilot má odpovědět na tři otázky:
 
@@ -27,7 +27,7 @@ Pilot má odpovědět na tři otázky:
 |---|---|---|
 | Demo | dívá se, zkouší si appku | připraví a vede (`docs/demo.md`) |
 | Rozhovor | odpovídá | ptá se a zapisuje |
-| Čísla lidí | pošle seznam čísel: on, řemeslníci, zákazník | zapíše je do `TEST_LOGINS` a kódy předá |
+| Adresy lidí | pošle e-maily: svůj, řemeslníků a zákazníka | e-mail koordinátora zapíše do `SIGNUP_EMAILS`; ostatní pozve koordinátor |
 | Appka v telefonech | pošle e-maily lidí k pozvánce do testování | pozve je do TestFlightu (externí skupina) |
 | Pracovní prostor, místo, zakázka, osnova | zadá v konzoli | sedí u toho napoprvé |
 | Pozvánky řemeslníků a zákazníka | pozve, odkaz zkopíruje a pošle | nic |
@@ -39,9 +39,10 @@ Pilot má odpovědět na tři otázky:
 1. Stack běží: `https://<API_HOST>/v1/health` vrací 200 a `ssh <nas> 'docker ps --filter name=megajob'`
    ukazuje všechny služby, `megajob-backup` jako `healthy`.
 2. Záloha z dnešní noci existuje: `ssh <nas> 'ls -l ~/deploy/megajob/deploy/backups/db | tail -3'`.
-3. V `TEST_LOGINS` je sedm čísel pro demo a aspoň jedno navíc pro živou pozvánku.
+3. V `TEST_LOGINS` je sedm přihlášení pro demo (`docs/deploy.md`, Testovací přihlášení). Pro živou pozvánku
+   měj po ruce vlastní e-mail, který v MegaJobu ještě není.
 4. Ráno v den dema: `docker compose run --rm api demo` (`docs/demo.md`, Příprava).
-5. Na telefonech je appka z TestFlightu a jde se přihlásit 2. a 7. číslem.
+5. Na telefonech je appka z TestFlightu a jde se přihlásit 2. a 7. testovacím přihlášením.
 
 ## 2. Demo (30 minut)
 
@@ -83,7 +84,8 @@ Když některá podmínka neplatí, pilot nezačínej a domluv se, kdy se ozveš
    přidej do `SIGNUP_EMAILS` v `deploy/.env` na NAS a `docker compose up -d api worker`
    (`docs/deploy.md`, E-mail). Ostatní pozve koordinátor sám, do `.env` nepatří.
    Kdo e-mail nemá: jeho telefon přidej do `TEST_LOGINS` s vlastním šestimístným kódem
-   (`docs/deploy.md`, Testovací čísla). Kód je heslem toho čísla: předej ho každému zvlášť a nikam ho nepiš.
+   (`docs/deploy.md`, Testovací přihlášení); číslo pak píše do pole E-mail. Kód je heslem toho čísla:
+   předej ho každému zvlášť a nikam ho nepiš.
 2. **Appka.** Pozvi koordinátora, řemeslníky a zákazníka do testování appky (`docs/release.md`).
    Interní skupina TestFlightu je jen pro lidi z našeho vývojářského účtu. Lidé zvenku potřebují externí
    skupinu a ta chce jednorázovou beta recenzi Applu s přihlašovacím číslem a kódem pro recenzenta.
@@ -134,8 +136,8 @@ Ostrá zakázka začíná, až každý řemeslník potvrdil aspoň jednu šichtu
 
 | Co se stalo | Proč | Co udělat |
 |---|---|---|
-| Kód nepřišel, nejde se přihlásit | číslo není v `TEST_LOGINS`, nebo je zapsané jinak | Olin číslo doplní a restartuje API |
-| Odkaz pozvánky nefunguje | byl vydán novější, nebo se přihlašuje jiné číslo, než bylo pozváno | koordinátor vydá nový **Odkaz** a pošle ho znovu |
+| Kód nepřišel, nejde se přihlásit | adresu nikdo nepozval (kód chodí jen pozvaným), v adrese je překlep, nebo zpráva skončila ve spamu | koordinátor pozve správnou adresu; jinak Olin zkontroluje log API |
+| Odkaz pozvánky nefunguje | byl vydán novější, nebo se přihlašuje jiná adresa, než byla pozvána | koordinátor vydá nový **Odkaz** a pošle ho znovu |
 | Pozvánka vypršela | platí 14 dní | koordinátor pozve znovu |
 | Příchod je „neověřený“ | telefon byl mimo okruh místa nebo neměl polohu | nic se neztratilo, čas platí; koordinátor zváží větší okruh místa |
 | Řemeslník neměl signál | příchod, fotky i zápis čekají v telefonu | odešlou se samy, až signál bude; v konzoli je správný čas a značka pozdního odeslání |
@@ -149,4 +151,4 @@ Ostrá zakázka začíná, až každý řemeslník potvrdil aspoň jednu šichtu
 1. Vyhodnocení s koordinátorem podle tří otázek z úvodu a týdenních zápisů.
 2. Rozhodnutí: pokračovat další zakázkou, upravit a zkusit znovu, nebo skončit.
 3. Data patří koordinátorovi: vlastník prostoru si je kdykoli stáhne (**Exportovat všechna data**).
-4. Čísla, která už nemají mít přístup, Olin odebere z `TEST_LOGINS`.
+4. Testovací přihlášení, která už nemají platit, Olin vypne (`docs/deploy.md`, Testovací přihlášení).

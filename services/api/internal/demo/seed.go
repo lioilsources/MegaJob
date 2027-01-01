@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -62,17 +63,18 @@ type Seeder struct {
 
 // Input says who plays the demo.
 type Input struct {
-	// Phones in E.164: the coordinator, the five craftsmen in the order of
-	// the scenario, the customer. On a server without an SMS gateway they
-	// are numbers from TEST_LOGINS, or nobody could sign in as them.
-	Phones []string
+	// Logins are what the people sign in with, an e-mail address or a phone
+	// in E.164: the coordinator, the five craftsmen in the order of the
+	// scenario, the customer. On a server they are addresses from
+	// TEST_LOGINS, or nobody could sign in as them.
+	Logins []string
 	// Label tells a second demo of the same day apart.
 	Label string
 }
 
 // Person is one of the people of the demo.
 type Person struct {
-	Role, Name, Phone string
+	Role, Name, Login string
 }
 
 // Result is what was created.
@@ -86,7 +88,7 @@ type Result struct {
 	Photos   int
 }
 
-// outbox takes the invitation SMS of the demo: nothing is sent, the seeder
+// outbox takes the invitations of the demo: nothing is sent, the seeder
 // accepts the invitation itself with the link inside.
 type outbox struct {
 	mu   sync.Mutex
@@ -185,18 +187,18 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 	if err := s.init(); err != nil {
 		return Result{}, err
 	}
-	if len(in.Phones) != People {
-		return Result{}, fmt.Errorf("demo: %d phone numbers, want %d: the coordinator, %d craftsmen and the customer",
-			len(in.Phones), People, Craftsmen)
+	if len(in.Logins) != People {
+		return Result{}, fmt.Errorf("demo: %d logins, want %d: the coordinator, %d craftsmen and the customer",
+			len(in.Logins), People, Craftsmen)
 	}
-	phones := make([]string, People)
+	cast := make([]auth.Address, People)
 	seen := map[string]bool{}
-	for i, p := range in.Phones {
-		n, err := auth.NormalizePhone(p)
-		if err != nil || seen[n] {
-			return Result{}, fmt.Errorf("demo: phone number %d is not a phone number or repeats", i+1)
+	for i, l := range in.Logins {
+		a, ok := login(l)
+		if !ok || seen[a.String()] {
+			return Result{}, fmt.Errorf("demo: login %d is not an e-mail address or a phone number, or repeats", i+1)
 		}
-		seen[n], phones[i] = true, n
+		seen[a.String()], cast[i] = true, a
 	}
 	real := s.Now()
 	today := date(real.In(craft.Prague))
@@ -207,11 +209,11 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 	out := Result{Workspace: name, Shifts: map[string]int{}}
 
 	// People first: the coordinator must exist to own the workspace.
-	coord, err := s.person(ctx, phones[0], sc.Coordinator.Name, sc.Coordinator.Locale)
+	coord, err := s.person(ctx, cast[0], sc.Coordinator.Name, sc.Coordinator.Locale)
 	if err != nil {
 		return out, err
 	}
-	out.People = append(out.People, Person{"coordinator", sc.Coordinator.Name, phones[0]})
+	out.People = append(out.People, Person{"coordinator", sc.Coordinator.Name, cast[0].String()})
 	mine, err := s.ws.List(ctx, coord)
 	if err != nil {
 		return out, fmt.Errorf("demo: workspaces: %w", err)
@@ -245,20 +247,20 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 	// The craftsmen join the way real ones do: invited, they accept.
 	crew := map[string]member{}
 	for i, c := range sc.Craftsmen {
-		phone := phones[1+i]
-		id, err := s.person(ctx, phone, c.Name, c.Locale)
+		who := cast[1+i]
+		id, err := s.person(ctx, who, c.Name, c.Locale)
 		if err != nil {
 			return out, err
 		}
-		if err := s.invite(ctx, coord, id, w.ID, workspaces.InviteInput{Kind: workspaces.KindProvider, Phone: phone,
-			Locale: c.Locale}); err != nil {
+		if err := s.invite(ctx, coord, id, w.ID, workspaces.InviteInput{Kind: workspaces.KindProvider, Phone: who.Phone,
+			Email: who.Email, Locale: c.Locale}); err != nil {
 			return out, fmt.Errorf("demo: invite %s: %w", c.Key, err)
 		}
 		if err := s.nameCrew(ctx, id, c.Name); err != nil {
 			return out, err
 		}
-		crew[c.Key] = member{user: id, phone: phone}
-		out.People = append(out.People, Person{"craftsman", c.Name, phone})
+		crew[c.Key] = member{user: id, login: who}
+		out.People = append(out.People, Person{"craftsman", c.Name, who.String()})
 	}
 	entries, err := s.network.Network(ctx, coord, w.ID)
 	if err != nil {
@@ -267,7 +269,7 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 	for _, c := range sc.Craftsmen {
 		m := crew[c.Key]
 		for _, e := range entries {
-			if e.Phone == m.phone {
+			if (m.login.Email != "" && e.Email == m.login.Email) || (m.login.Phone != "" && e.Phone == m.login.Phone) {
 				m.provider = e.ProviderID
 			}
 		}
@@ -280,16 +282,16 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 			return out, fmt.Errorf("demo: network entry %s: %w", c.Key, err)
 		}
 	}
-	customer := phones[People-1]
+	customer := cast[People-1]
 	cid, err := s.person(ctx, customer, sc.Customer.Name, sc.Customer.Locale)
 	if err != nil {
 		return out, err
 	}
-	if err := s.invite(ctx, coord, cid, w.ID, workspaces.InviteInput{Kind: workspaces.KindCustomer, Phone: customer,
-		Locale: sc.Customer.Locale, ProjectID: &job.ID, ContactRole: sc.Customer.Role}); err != nil {
+	if err := s.invite(ctx, coord, cid, w.ID, workspaces.InviteInput{Kind: workspaces.KindCustomer, Phone: customer.Phone,
+		Email: customer.Email, Locale: sc.Customer.Locale, ProjectID: &job.ID, ContactRole: sc.Customer.Role}); err != nil {
 		return out, fmt.Errorf("demo: invite the customer: %w", err)
 	}
-	out.People = append(out.People, Person{"customer", sc.Customer.Name, customer})
+	out.People = append(out.People, Person{"customer", sc.Customer.Name, customer.String()})
 
 	nodes := map[string]uuid.UUID{}
 	if err := s.nodes(ctx, coord, w.ID, job.ID, nil, sc.Outline, today, nodes); err != nil {
@@ -312,25 +314,32 @@ func (s *Seeder) Run(ctx context.Context, in Input) (Result, error) {
 
 type member struct {
 	user, provider uuid.UUID
-	phone          string
+	login          auth.Address
 }
 
-// person makes sure the user with phone exists and has a name. Nobody can
-// enter a name in the product yet, so the demo writes it; a name somebody
-// already has stays.
-func (s *Seeder) person(ctx context.Context, phone, name, locale string) (uuid.UUID, error) {
+// login reads what a person of the demo signs in with: an e-mail address
+// (it has an @) or a phone number.
+func login(in string) (auth.Address, bool) {
+	phone, email := in, ""
+	if strings.Contains(in, "@") {
+		phone, email = "", in
+	}
+	a, problem := auth.ParseAddress(phone, email)
+	return a, problem == ""
+}
+
+// person makes sure the user of the address exists and has a name: the
+// demo writes it, as if the person had entered it; a name somebody already
+// has stays.
+func (s *Seeder) person(ctx context.Context, who auth.Address, name, locale string) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := tenancy.InTx(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
-		if err := q.EnsureUser(ctx, db.EnsureUserParams{Phone: phone, Locale: messages.Locale(locale)}); err != nil {
+		var err error
+		if id, err = auth.EnsureUser(ctx, q, who, messages.Locale(locale)); err != nil {
 			return err
 		}
-		u, err := q.UserByPhone(ctx, phone)
-		if err != nil {
-			return err
-		}
-		id = u.ID
-		n, err := q.NameUser(ctx, db.NameUserParams{Name: name, ID: u.ID})
+		n, err := q.NameUser(ctx, db.NameUserParams{Name: name, ID: id})
 		if err != nil || n == 0 {
 			return err
 		}

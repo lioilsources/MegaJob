@@ -69,25 +69,29 @@ func TestWorkdaySkipsWeekends(t *testing.T) {
 	}
 }
 
-func TestFirstPhones(t *testing.T) {
-	got := FirstPhones(" +420700000001:111111, +420700000002:222222 ,,+420700000003:333333")
-	if strings.Join(got, " ") != "+420700000001 +420700000002 +420700000003" {
+func TestFirstLogins(t *testing.T) {
+	got := FirstLogins(" klara@example.com:111111, +420700000002:222222 ,,petr@example.com:333333")
+	if strings.Join(got, " ") != "klara@example.com +420700000002 petr@example.com" {
 		t.Errorf("got %v", got)
 	}
-	nine := strings.Repeat("+420700000001:111111,", 9)
-	if n := len(FirstPhones(nine)); n != People {
-		t.Errorf("took %d numbers, want %d", n, People)
+	nine := strings.Repeat("klara@example.com:111111,", 9)
+	if n := len(FirstLogins(nine)); n != People {
+		t.Errorf("took %d logins, want %d", n, People)
 	}
 }
 
 // The cast is checked before anything is written.
 func TestRunNeedsItsCast(t *testing.T) {
 	s := &Seeder{}
-	if _, err := s.Run(context.Background(), Input{Phones: []string{"+420700000001"}}); err == nil || !strings.Contains(err.Error(), "phone numbers") {
-		t.Errorf("one number: %v", err)
+	if _, err := s.Run(context.Background(), Input{Logins: []string{"klara@example.com"}}); err == nil || !strings.Contains(err.Error(), "1 logins") {
+		t.Errorf("one login: %v", err)
 	}
-	twice := []string{"+420700000001", "+420700000001", "+420700000003", "+420700000004", "+420700000005", "+420700000006", "+420700000007"}
-	if _, err := s.Run(context.Background(), Input{Phones: twice}); err == nil || !strings.Contains(err.Error(), "repeats") {
-		t.Errorf("a number twice: %v", err)
+	twice := []string{"klara@example.com", "Klara@Example.com", "+420700000003", "+420700000004", "+420700000005", "+420700000006", "+420700000007"}
+	if _, err := s.Run(context.Background(), Input{Logins: twice}); err == nil || !strings.Contains(err.Error(), "login 2") {
+		t.Errorf("an address twice: %v", err)
+	}
+	bad := []string{"klara@example.com", "petr", "+420700000003", "+420700000004", "+420700000005", "+420700000006", "+420700000007"}
+	if _, err := s.Run(context.Background(), Input{Logins: bad}); err == nil || !strings.Contains(err.Error(), "login 2") {
+		t.Errorf("not an address: %v", err)
 	}
 }

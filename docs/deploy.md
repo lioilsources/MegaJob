@@ -37,10 +37,10 @@ Ověření zvenku: `curl https://megajob-api.ol1n.com/v1/health` vrátí `status
 5. Ověř `https://<API_HOST>/v1/health` a přihlášení do konzole.
 6. Mobilní release: `gh variable set API_URL --repo lioilsources/MegaJob --body "https://<API_HOST>"`.
 
-## Přihlášení: kód e-mailem, testovací čísla
+## Přihlášení: kód e-mailem, testovací přihlášení
 SMS brána není a nebude (rozhodnutí z 19. 12. 2026). Přihlašovací kód chodí **e-mailem**: člověk zadá
-svou adresu, dostane šestimístný kód a tím se přihlásí. Telefonní číslo se přihlásí jen tehdy, když je
-v `TEST_LOGINS` (recenze v obchodech a demo).
+svou adresu, dostane šestimístný kód a tím se přihlásí. Konzole i appka se ptají jen na e-mail.
+Recenze v obchodech a demo mají adresy s pevným kódem v `TEST_LOGINS`.
 
 ### E-mail
 Kód dostane jen adresa, která se přihlásit smí: patří už existujícímu uživateli, čeká na ni
@@ -72,19 +72,28 @@ Zkouška po každé změně pošty: přihlásit se v konzoli adresou ze `SIGNUP_
 zpráva přišla a jestli neskončila ve spamu. Bez `SMTP_ADDR` se e-maily nedoručují a v logu API po nich
 zůstane řádek `message (not delivered)` s maskovaným příjemcem a názvem šablony, bez kódu.
 
-### Testovací čísla
-`TEST_LOGINS=+420…:123456,+420…:654321`. Číslo z tohoto seznamu má pevný kód, nic se mu neposílá a kód
-se neloguje. Kódy jsou tajné a žijí jen v `.env` na NAS. Testovací číslo s kódem patří i do App Store
-Connect (přihlášení pro recenzi, `docs/release.md`). Číslo mimo seznam o kód požádat může, ale nedozví
-se ho: SMS se nedoručují.
+### Testovací přihlášení
+`TEST_LOGINS=klara.…@example.com:123456,petr.…@example.com:654321`. Adresa z tohoto seznamu má pevný
+kód: nepotřebuje pozvánku, nic se jí neposílá a kód se neloguje. Slouží demu a recenzi v obchodech
+(`docs/release.md`). Kódy jsou tajné a žijí jen v `.env` na NAS a ve formuláři recenze.
 
-Jestli jsou testovací čísla zapnutá, poznáš po startu API: v logu je řádek `test logins enabled`
-s počtem čísel.
+- **E-mailová adresa musí být na vyhrazené doméně:** `example.com`, `example.net`, `example.org` nebo
+  cokoli pod `.test`, `.example` a `.invalid` (RFC 2606 a 6761). Tyhle domény nikomu nepatří a pošta
+  na ně nejde doručit, takže pevný kód nikdy nesedí na schránce skutečného člověka. Jinou adresu
+  API při startu odmítne.
+- Zprávu pro vyhrazenou doménu (třeba pozvánku pro adresu z dema) ostrý relay nedostane; v logu API
+  po ní zůstane `message for a reserved domain not sent`.
+- Telefonní číslo API v seznamu vezme dál (`+420…:123456`), rozhraní ho ale nenabízí: člověk ho napíše
+  do pole E-mail. Jen pro někoho, kdo e-mail nemá, a jen jeho vlastní číslo.
+- Pevný kód je heslo, které se samo nemění. Platí pro něj stejné limity jako pro kód z e-mailu:
+  pět pokusů na kód a pět kódů za hodinu na adresu.
+- Jestli jsou testovací přihlášení zapnutá, poznáš po startu API: v logu je řádek `test logins enabled`
+  s počtem. Chybu v seznamu API při startu ohlásí pořadím položky (adresu ani kód nevypíše) a nenaběhne.
 
 Při vývoji: `SMTP_ADDR` na Mailpit a `SMS_VIA_SMTP=true`; e-maily i SMS jsou pak čitelné ve vývojové
 schránce.
 
-Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích čísel a zakládá ji
+Demo zakázka „Koupelna Vinohrady“ potřebuje sedm testovacích přihlášení a zakládá ji
 `docker compose run --rm api demo`. Postup a scénář na 30 minut: `docs/demo.md`.
 
 ### Pozvánky
@@ -94,7 +103,7 @@ pozvánka je to, co adrese přihlášení dovolí) a pozvánku přijme. Stejnou 
 
 Pozvánka na telefonní číslo se nikam neposílá. Odkaz si koordinátor vezme v konzoli: Síť řemeslníků
 → Pozvánky → **Odkaz** → Kopírovat, a pošle ho sám. Totéž udělá, když e-mail nedorazí. Číslo se ale
-přihlásí jen z `TEST_LOGINS`.
+přihlásí jen z `TEST_LOGINS` a konzole se na něj neptá: pole pozvánky je „E-mail“.
 
 - Odkaz platí jen pro pozvanou adresu nebo číslo a do konce platnosti pozvánky (14 dní).
 - V databázi je jen otisk odkazu, proto ho nejde ukázat znovu. Každé stisknutí vydá nový a dřívější
