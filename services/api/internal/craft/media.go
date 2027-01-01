@@ -14,6 +14,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/db"
 	"github.com/lioilsources/megajob/services/api/internal/phash"
+	"github.com/lioilsources/megajob/services/api/internal/photoclean"
 )
 
 // MaxPhotoBytes is the largest photo the app may upload.
@@ -42,6 +43,12 @@ type Media struct {
 // UploadMedia stores a photo of the caller's shift (A5) and marks a match
 // with a photo of another shift (A6). The Idempotency-Key makes a retry from
 // the app's queue answer the stored media.
+//
+// What is stored is the picture only: the camera's metadata (GPS position,
+// the phone's make and model, thumbnails, anything behind the image) is
+// taken out first, whatever build of the app sent the photo. A photo that
+// cannot be cleaned is refused; its original bytes are never stored. The
+// fingerprints and the size are those of the stored file.
 func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, key string, p Photo) (Media, error) {
 	if !mediaKinds[p.Kind] {
 		return Media{}, apperr.New(http.StatusBadRequest, "invalid_kind")
@@ -79,7 +86,11 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 		if err != nil {
 			return err
 		}
-		pr, err := phash.Fingerprint(p.Body)
+		body, err := photoclean.Clean(p.Body)
+		if err != nil {
+			return apperr.New(http.StatusUnsupportedMediaType, "unsupported_media")
+		}
+		pr, err := phash.Fingerprint(body)
 		if err != nil {
 			return apperr.New(http.StatusUnsupportedMediaType, "unsupported_media")
 		}
@@ -89,7 +100,7 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 			return fmt.Errorf("media id: %w", err)
 		}
 		row := db.InsertMediaParams{ID: id, OrgID: cur.OrgID, ProjectID: cur.ProjectID, ShiftID: cur.ID,
-			MemberID: cur.MemberID, UserID: userID, Kind: p.Kind, ContentType: "image/jpeg", Bytes: int32(len(p.Body)),
+			MemberID: cur.MemberID, UserID: userID, Kind: p.Kind, ContentType: "image/jpeg", Bytes: int32(len(body)),
 			Width: int32(pr.Width), Height: int32(pr.Height), Sha256: pr.SHA256, Phash: int64(pr.PHash),
 			StorageKey: fmt.Sprintf("media/%s/%s.jpg", cur.OrgID, id), CapturedAt: p.CapturedAt, ReceivedAt: now,
 			LateSync: now.Sub(p.CapturedAt) > lateAfter, IdempotencyKey: key}
@@ -107,7 +118,7 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 		}
 		// The object goes first; should the transaction fail after this, an
 		// unreferenced object is left behind, never a row without its photo.
-		if err := s.Blob.Put(ctx, row.StorageKey, row.ContentType, p.Body); err != nil {
+		if err := s.Blob.Put(ctx, row.StorageKey, row.ContentType, body); err != nil {
 			return fmt.Errorf("store photo: %w", err)
 		}
 		if err := q.InsertMedia(ctx, row); err != nil {
@@ -127,7 +138,7 @@ func (s *Service) UploadMedia(ctx context.Context, userID, shiftID uuid.UUID, ke
 			}
 		}
 		out = Media{ID: id, ShiftID: cur.ID, Kind: p.Kind, CapturedAt: p.CapturedAt, ReceivedAt: now,
-			SHA256: pr.SHA256, PHash: pr.PHash, Width: pr.Width, Height: pr.Height, Bytes: len(p.Body),
+			SHA256: pr.SHA256, PHash: pr.PHash, Width: pr.Width, Height: pr.Height, Bytes: len(body),
 			LateSync: row.LateSync}
 		return nil
 	})

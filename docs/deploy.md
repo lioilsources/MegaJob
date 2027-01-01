@@ -229,6 +229,26 @@ Obnovu zkouší CI při každém běhu (job `images`, krok Backup and restore): 
 smaže oba svazky, obnoví podle těchto kroků a ověří, že se zákaznice přihlásí a fotka z deníku se načte.
 Dump v CI nese i práva role `pilotboard_ro`; zkouška obnovy i obnova běží na serveru, kde role chybí.
 
+## Fotky bez metadat
+Server z každé nahrané fotky před uložením vyndá všechno, co do souboru zapsal fotoaparát telefonu: EXIF
+s polohou GPS, značku a typ telefonu, čas, náhled, XMP, IPTC, komentáře i data za koncem obrázku (druhý
+snímek, video). Obraz se nepřekódovává, kvalita zůstává. Jediné, co se přenese, je natočení. Čistí server
+(`internal/photoclean`, `craft.UploadMedia`), takže to platí pro každý build appky, i pro už rozeslané.
+Fotku, kterou vyčistit nejde, server odmítne (`unsupported_media`) a původní soubor neuloží. Otisk `sha256`
+a velikost v tabulce `media` patří uloženému souboru; stejný snímek s jinými metadaty je proto shoda „exact“.
+PDF si fotky zmenšuje a překódovává zvlášť, natočení při tom převede do obrazu.
+
+Fotky uložené před touto verzí server nemění. Kolik jich metadata má, spočítá příkaz, který jen čte:
+
+```
+ssh <nas> 'docker exec megajob-backup backup photos'
+```
+
+Vypíše počet fotek, kolik z nich nese metadata, a jejich klíče; s nenulovým počtem skončí chybou.
+Oprava starých fotek je ruční rozhodnutí, nástroj na ni záměrně není: vyčištěný soubor patří pod nový klíč
+(záloha bere objekt jako neměnný a starou kopii by si nechala), řádek v `media` dostane nový klíč, otisk
+a velikost, starý objekt se smaže ze skladu i z `backups/s3` a změna se zapíše do záznamu změn.
+
 ## Přepis hlasových poznámek
 Bez `TRANSCRIBE_URL` zůstávají poznámky jen jako zvuk (worker to po startu zaloguje). Než přepis
 zapneš, doplň do `docs/privacy.html`, kam nahrávky jdou: zásady dnes říkají, že zůstávají na serveru

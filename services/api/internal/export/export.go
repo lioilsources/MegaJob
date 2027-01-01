@@ -28,6 +28,7 @@ import (
 	"github.com/lioilsources/megajob/services/api/internal/apperr"
 	"github.com/lioilsources/megajob/services/api/internal/db"
 	"github.com/lioilsources/megajob/services/api/internal/messages"
+	"github.com/lioilsources/megajob/services/api/internal/photoclean"
 	"github.com/lioilsources/megajob/services/api/internal/workspaces"
 )
 
@@ -225,7 +226,9 @@ func (s *Service) build(ctx context.Context, projectID uuid.UUID, lang string) (
 	return doc, err
 }
 
-// shrink re-encodes a photo with its longest side at most photoSide.
+// shrink re-encodes a photo with its longest side at most photoSide, turned
+// the way its orientation says: the new file carries no EXIF, so the turn
+// has to be in the pixels for the PDF to show the photo as the phone did.
 func shrink(b []byte) ([]byte, error) {
 	src, err := jpeg.Decode(bytes.NewReader(b))
 	if err != nil {
@@ -238,11 +241,49 @@ func shrink(b []byte) ([]byte, error) {
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
 	draw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, r, draw.Src, nil)
+	dst = upright(dst, photoclean.Orientation(b))
 	var out bytes.Buffer
 	if err := jpeg.Encode(&out, dst, &jpeg.Options{Quality: 80}); err != nil {
 		return nil, fmt.Errorf("encode photo: %w", err)
 	}
 	return out.Bytes(), nil
+}
+
+// upright turns and mirrors a picture stored with the EXIF orientation o
+// (1 to 8) into the picture a viewer shows.
+func upright(src *image.RGBA, o int) *image.RGBA {
+	if o < 2 || o > 8 {
+		return src
+	}
+	w, h := src.Bounds().Dx(), src.Bounds().Dy()
+	ow, oh := w, h
+	if o >= 5 { // the four orientations that swap the sides
+		ow, oh = h, w
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, ow, oh))
+	for y := range oh {
+		for x := range ow {
+			var sx, sy int
+			switch o {
+			case 2: // mirrored left to right
+				sx, sy = w-1-x, y
+			case 3: // upside down
+				sx, sy = w-1-x, h-1-y
+			case 4: // mirrored top to bottom
+				sx, sy = x, h-1-y
+			case 5: // mirrored along the main diagonal
+				sx, sy = y, x
+			case 6: // needs a quarter turn clockwise
+				sx, sy = y, h-1-x
+			case 7: // mirrored along the other diagonal
+				sx, sy = w-1-y, h-1-x
+			case 8: // needs a quarter turn counter-clockwise
+				sx, sy = w-1-y, x
+			}
+			copy(dst.Pix[dst.PixOffset(x, y):dst.PixOffset(x, y)+4], src.Pix[src.PixOffset(sx, sy):src.PixOffset(sx, sy)+4])
+		}
+	}
+	return dst
 }
 
 // Render compiles the document to PDF with the typst CLI and its embedded

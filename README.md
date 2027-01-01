@@ -17,7 +17,7 @@ Fáze 1 je na `main` celá: přírůstky 1.0–1.11 z plánu (kap. 22.2) a nasaz
 | 1.4 | Konzole: síť, místa, zakázky, kontakty, osnova, šichty | B3, B4, B6, C4 | `TestOutlineInsertAndMove`, `TestTradesAndNetwork`, `TestOutlineDelegation`, `TestProjectContacts`, `TestShifts` |
 | 1.5 | Appka řemeslníka: Dnes, detail, kalendář, Beru / Nemůžu / Uvolnit | B2, C1–C3 | `TestCraftsmanShifts`, appka „B2“, „C1, C2“, „C3“ |
 | 1.6 | Přítomnost s frontou bez signálu | A1–A4 | `TestPresence`, appka „A3“ |
-| 1.7 | Fotky jen z fotoaparátu, otisky a shoda | A5, A6 | `TestMedia`, appka „A5“ |
+| 1.7 | Fotky jen z fotoaparátu, bez metadat fotoaparátu, otisky a shoda | A5, A6 | `TestMedia`, `TestPhotoMetadata`, appka „A5“ |
 | 1.8 | Deník a hlasová poznámka | A7 | `TestDiary`, appka „A7“ |
 | 1.9 | Zákazník v appce | A8, A9 | `TestCustomer`, appka „A8, A9“ |
 | 1.10 | Nástěnka a upozornění, koordinátor v appce | A10 | `TestBoard`, appka „A10“ |
