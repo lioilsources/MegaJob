@@ -29,11 +29,13 @@ func TestKoupelnaVinohrady(t *testing.T) {
 	// morning's short shift is overdue.
 	now := time.Date(2026, 11, 18, 10, 0, 0, 0, craft.Prague)
 	clock := func() time.Time { return now }
-	phones := []string{"+420700000001", "+420700000002", "+420700000003", "+420700000004", "+420700000005",
-		"+420700000006", "+420700000007"}
+	// The cast signs in by e-mail, as on the server; one craftsman has only
+	// a phone number, which the api still takes.
+	logins := []string{"klara@example.com", "petr@example.com", "mykola@example.com", "+420700000004", "jiri@example.com",
+		"lenka@example.com", "jana@example.com"}
 	run := func(label string) Result {
 		t.Helper()
-		res, err := (&Seeder{Pool: pool, Blob: blob, Now: clock}).Run(ctx, Input{Phones: phones, Label: label})
+		res, err := (&Seeder{Pool: pool, Blob: blob, Now: clock}).Run(ctx, Input{Logins: logins, Label: label})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -47,10 +49,10 @@ func TestKoupelnaVinohrady(t *testing.T) {
 		}
 		return n
 	}
-	user := func(phone string) uuid.UUID {
+	user := func(login string) uuid.UUID {
 		t.Helper()
 		var id uuid.UUID
-		if err := pool.QueryRow(ctx, "SELECT id FROM users WHERE phone = $1", phone).Scan(&id); err != nil {
+		if err := pool.QueryRow(ctx, "SELECT id FROM users WHERE email = $1 OR phone = $1", login).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		return id
@@ -78,7 +80,7 @@ func TestKoupelnaVinohrady(t *testing.T) {
 	}
 
 	// The coordinator: a network with names and trades, the outline, the board.
-	coord, customer := user(phones[0]), user(phones[6])
+	coord, customer := user(logins[0]), user(logins[6])
 	entries, err := (&network.Service{Pool: pool, Now: clock}).Network(ctx, coord, org)
 	if err != nil || len(entries) != Craftsmen {
 		t.Fatalf("network: %d %v", len(entries), err)
@@ -176,12 +178,12 @@ func TestKoupelnaVinohrady(t *testing.T) {
 	if again := run(""); !again.Existing || again.WorkspaceID != org || count("SELECT count(*) FROM shifts") != 16 {
 		t.Fatalf("second run: %+v", again)
 	}
-	if _, err := pool.Exec(ctx, "UPDATE users SET name = 'Petr N.' WHERE phone = $1", phones[1]); err != nil {
+	if _, err := pool.Exec(ctx, "UPDATE users SET name = 'Petr N.' WHERE email = $1", logins[1]); err != nil {
 		t.Fatal(err)
 	}
 	// A craftsman who joined before he had a name has a crew without one.
 	if _, err := pool.Exec(ctx, `UPDATE provider_members SET display_name = ''
-		WHERE user_id = (SELECT id FROM users WHERE phone = $1)`, phones[2]); err != nil {
+		WHERE user_id = (SELECT id FROM users WHERE email = $1)`, logins[2]); err != nil {
 		t.Fatal(err)
 	}
 	second := run("B")

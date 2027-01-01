@@ -2,6 +2,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +15,8 @@ import (
 
 	"github.com/lioilsources/ol1n_platform_kit/notify"
 	"github.com/lioilsources/ol1n_platform_kit/storage"
+
+	"github.com/lioilsources/megajob/services/api/internal/auth"
 )
 
 // Config is the process configuration.
@@ -140,6 +143,10 @@ func (c Config) Sender(log *slog.Logger) notify.Sender {
 		relay.Auth = smtp.PlainAuth("", c.SMTPUser, c.SMTPPassword, host)
 	}
 	r.Email = relay
+	if c.SMTPTLS != "none" {
+		// A real relay: mail for test logins and demo people stays here.
+		r.Email = unreserved{next: relay, log: log}
+	}
 	if c.SMSViaSMTP {
 		r.SMS = notify.SMSViaEmail{Email: relay}
 	}
@@ -149,6 +156,22 @@ func (c Config) Sender(log *slog.Logger) notify.Sender {
 	log.Info("e-mail relay configured", "tls", c.SMTPTLS, "auth", c.SMTPUser != "", "sms_as_email", c.SMSViaSMTP,
 		"from_name", senderName(c.SMTPFrom))
 	return r
+}
+
+// unreserved keeps messages for reserved domains (test logins, the people
+// of the demo) away from the relay: nothing can be delivered there, and a
+// bounce costs the sender's reputation.
+type unreserved struct {
+	next notify.Sender
+	log  *slog.Logger
+}
+
+func (u unreserved) Send(ctx context.Context, m notify.Message) error {
+	if auth.ReservedEmail(m.To) {
+		u.log.Info("message for a reserved domain not sent", "template", m.Template)
+		return nil
+	}
+	return u.next.Send(ctx, m)
 }
 
 // senderName is the display name of "Name <address>"; empty for a bare

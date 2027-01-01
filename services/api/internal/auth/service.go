@@ -34,7 +34,8 @@ type Config struct {
 	MobileTTL       time.Duration // sliding session lifetime, mobile
 	MaxAge          time.Duration // absolute session lifetime
 	TouchEvery      time.Duration // how often activity extends a session
-	// TestLogins maps phones (E.164) to a fixed code that is never sent:
+	// TestLogins maps addresses (an e-mail address on a reserved domain, or a
+	// phone in E.164) to a fixed code that is never sent:
 	// testers and the store review sign in without an SMS gateway.
 	TestLogins map[string]string
 	// SignupEmails may sign in by e-mail without an invitation (the first
@@ -92,9 +93,11 @@ func (s *Service) RequestCode(ctx context.Context, key string, to Address, local
 		now := s.Now()
 		out = Requested{Phone: to.Phone, Email: to.Email, ExpiresIn: seconds(s.Cfg.CodeTTL), ResendAfter: seconds(s.Cfg.ResendAfter)}
 		// An unknown e-mail address goes the same way with the same limits,
-		// but its code is never sent and matches nothing.
+		// but its code is never sent and matches nothing. A test login needs
+		// no invitation: its fixed code is the permission.
+		code, test := s.Cfg.TestLogins[addr]
 		allowed := true
-		if to.Email != "" && !s.Cfg.SignupEmails[to.Email] {
+		if to.Email != "" && !test && !s.Cfg.SignupEmails[to.Email] {
 			var err error
 			if allowed, err = q.EmailKnown(ctx, db.EmailKnownParams{Email: to.Email, Now: now}); err != nil {
 				return fmt.Errorf("known e-mail: %w", err)
@@ -114,7 +117,6 @@ func (s *Service) RequestCode(ctx context.Context, key string, to Address, local
 		if int(n) >= s.Cfg.MaxCodesPerHour {
 			return &apperr.Error{Status: http.StatusTooManyRequests, Code: "too_many_codes", RetryAfter: 3600}
 		}
-		code, test := s.Cfg.TestLogins[addr]
 		if !test {
 			if code, err = s.NewCode(); err != nil {
 				return err
@@ -233,7 +235,7 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 		if err := q.UseLoginCode(ctx, db.UseLoginCodeParams{Now: now, ID: c.ID}); err != nil {
 			return fmt.Errorf("use code: %w", err)
 		}
-		userID, err := ensureUser(ctx, q, in.To, messages.Locale(in.Locale))
+		userID, err := EnsureUser(ctx, q, in.To, messages.Locale(in.Locale))
 		if err != nil {
 			return err
 		}
@@ -262,8 +264,8 @@ func (s *Service) Verify(ctx context.Context, key string, in VerifyInput) (Sessi
 	return out, nil
 }
 
-// ensureUser returns the user of the address; the first sign-in creates it.
-func ensureUser(ctx context.Context, q *db.Queries, to Address, locale string) (uuid.UUID, error) {
+// EnsureUser returns the user of the address; the first sign-in creates it.
+func EnsureUser(ctx context.Context, q *db.Queries, to Address, locale string) (uuid.UUID, error) {
 	if to.Email != "" {
 		if err := q.EnsureUserByEmail(ctx, db.EnsureUserByEmailParams{Email: to.Email, Locale: locale}); err != nil {
 			return uuid.Nil, fmt.Errorf("ensure user: %w", err)

@@ -22,7 +22,7 @@ Fáze 1 je na `main` celá: přírůstky 1.0–1.11 z plánu (kap. 22.2) a nasaz
 | 1.9 | Zákazník v appce | A8, A9 | `TestCustomer`, appka „A8, A9“ |
 | 1.10 | Nástěnka a upozornění, koordinátor v appce | A10 | `TestBoard`, appka „A10“ |
 | 1.11 | Export PDF, export dat prostoru, audit | A11, A12, B7 | `TestExport`, `TestAuditAndExport` |
-| 1.12 | Nasazení na NAS, testovací čísla bez SMS | — | `TestTestLogins`, CI job `images` |
+| 1.12 | Nasazení na NAS, testovací přihlášení s pevným kódem | — | `TestTestLogins`, `TestTestLoginByEmail`, CI job `images` |
 
 Přírůstky pro pilot (nad plán fáze 1):
 
